@@ -4,6 +4,7 @@ import { Icon, Caret } from "../shared/Icon";
 import { BackButton } from "../shared/BackButton";
 import { EvolutionV3, evolutionSeries } from "./EvolutionV3";
 import { BodyPhotos } from "./BodyPhotos";
+import { AchievementsV3, achievementTracks, achievementSummary } from "./AchievementsV3";
 import { fmtMemberNo, fmtSince } from "../../utils/members";
 import { todayISO } from "../../utils/date";
 import { computeDayRecords } from "../../utils/records";
@@ -65,16 +66,19 @@ function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTa
     const series = useMemo(() => loadSeries(week), [week]);
     const records = useMemo(() => series.map((s) => { const b = s.pts.reduce((m, p) => (p.v > m.v ? p : m), s.pts[0]); return { name: s.name, best: b.v, date: b.date }; }).sort((a, b) => b.best - a.best), [series]);
     const evo = useMemo(() => evolutionSeries(week).map((x) => ({ name: x.name, pts: x.pts.map((p) => ({ date: p.date, v: p.best })) })), [week]);
+    // bloco Evolução (20/nov): o exercício que mais subiu desde o começo; sem subida, o mais recente
+    const evoTop = useMemo(() => evo.filter((x) => x.pts.length > 1).reduce((m, x) => { const g = x.pts[x.pts.length - 1].v - x.pts[0].v; return !m || g > m.g ? { x, g } : m; }, null), [evo]);
     // recordes DE VERDADE: quantas vezes o aluno bateu a própria melhor marca, dia a dia, com a mesma
     // regra da comemoração no fim do treino (computeDayRecords: salto > 12 kg é tratado como erro).
     // `records` (acima) continua sendo a melhor carga por exercício, usada no bloco e na lista.
-    const prCount = useMemo(() => {
-        let n = 0;
+    const prDates = useMemo(() => {
+        const out = [];
         Object.values(week || {}).forEach((list) => (Array.isArray(list) ? list : []).forEach((ex) => {
-            new Set((ex.history || []).map((h) => h.date)).forEach((d) => { n += computeDayRecords([ex], d).length; });
+            new Set((ex.history || []).map((h) => h.date)).forEach((d) => { computeDayRecords([ex], d).forEach(() => out.push(d)); });
         }));
-        return n;
+        return out.sort();
     }, [week]);
+    const prCount = prDates.length;
     // ym no fuso do aparelho (toISOString é UTC: virava o mês às 21h no último dia)
     const now = new Date(), ym = todayISO().slice(0, 7), dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
     const monthSet = new Set((checkins || []).filter((d) => String(d).startsWith(ym)).map((d) => Number(String(d).slice(8, 10))));
@@ -86,18 +90,16 @@ function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTa
         weeklyTarget != null && { id: "_freq", name: `${weeklyTarget} treinos por semana`, cur: freqWeek, target: weeklyTarget, fixed: true },
         ...goals.map((g) => { const r = records.find((x) => x.name.trim().toLowerCase() === String(g.exercise).trim().toLowerCase()); return { id: g.id, name: `${g.exercise} ${kgs(g.target)} kg`, cur: r ? r.best : 0, target: g.target, unit: "kg" }; }),
     ].filter(Boolean);
-    const BADGES = [["1º", "1º treino", freqTotal >= 1], ["10", "10 treinos", freqTotal >= 10], ["25", "25 treinos", freqTotal >= 25], ["50", "50 treinos", freqTotal >= 50], ["100", "100 treinos", freqTotal >= 100],
-        ["★", "1º recorde", prCount >= 1], ["5★", "5 recordes", prCount >= 5], ["10★", "10 recordes", prCount >= 10],
-        ["7d", "7 dias seguidos", bestStreak >= 7], ["14d", "14 dias seguidos", bestStreak >= 14], ["30d", "30 dias seguidos", bestStreak >= 30], ["4x", "4 meses no clube", (Date.now() - new Date(student.memberSince || student.startDate || student.assessmentAt || Date.now()).getTime()) / 864e5 >= 120]]
-        .map(([n, l, on]) => ({ n, l, on }));
-    const won = BADGES.filter((b) => b.on), next = BADGES.find((b) => !b.on);
-    const badge = (b, size) => React.createElement("div", { key: b.l, style: { width: size, height: size, flexShrink: 0, borderRadius: "50%", background: C.panel, boxShadow: `inset 0 0 0 1.5px ${C.silver}`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontVariantNumeric: "tabular-nums", fontSize: size * 0.32, color: C.silver, opacity: b.on ? 1 : 0.3 } }, b.n);
+    // conquistas (20/nov): três trilhas com data e progresso — ver AchievementsV3
+    const tracks = achievementTracks({ freqTotal, bestStreak, checkins, prDates, memberSince: student.memberSince || student.startDate || student.assessmentAt });
+    const ach = achievementSummary(tracks);
     const phone = student.contactPhone ?? a.whatsapp ?? "", email = student.contactEmail ?? "";
 
     const shell = (title, body) => React.createElement("div", { role: "dialog", "aria-modal": "true", style: { position: "fixed", inset: 0, zIndex: 96, background: C.ink, overflowY: "auto" } },
-        React.createElement("div", { style: { maxWidth: 540, margin: "0 auto", padding: "calc(env(safe-area-inset-top) + 18px) 20px calc(env(safe-area-inset-bottom) + 32px)", display: "flex", flexDirection: "column", gap: 20, color: C.text, fontFamily: F.body } },
+        React.createElement("div", { style: { maxWidth: 540, margin: "0 auto", padding: "calc(env(safe-area-inset-top) + 18px) 20px calc(env(safe-area-inset-bottom) + 112px)", display: "flex", flexDirection: "column", gap: 20, color: C.text, fontFamily: F.body } },
             React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } },
-                React.createElement(BackButton, { onClick: () => (view ? setView(null) : onClose()), label: view ? "Perfil" : "Treino" }),
+                // no começo do Perfil as abas de baixo fazem o papel de voltar; dentro de uma seção, volta pro Perfil
+                view ? React.createElement(BackButton, { onClick: () => setView(null), label: "Perfil" }) : React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 13, letterSpacing: "0.14em", color: C.text3 } }, "PERFIL"),
                 !view && React.createElement("button", { className: "cc-tap", onClick: () => setView("editar"), style: { minHeight: 44, padding: 0, border: "none", background: "none", color: C.silver, fontWeight: 600, fontFamily: F.body, fontSize: 15, cursor: "pointer" } }, "Editar")),
             title && React.createElement("div", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 24, lineHeight: 1 } }, title),
             body));
@@ -109,7 +111,7 @@ function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTa
         React.createElement("span", { style: { display: "flex", alignItems: "baseline", gap: 8, flexShrink: 0 } }, React.createElement("span", { style: { fontSize: 13, color: C.muted } }, dShort(r.date)), React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontVariantNumeric: "tabular-nums", fontSize: 24 } }, kgs(r.best)), React.createElement("span", { style: { fontSize: 13, color: C.muted } }, "kg")))))
         : React.createElement("div", { style: small }, "Seus recordes aparecem aqui assim que você registrar carga."));
 
-    if (view === "evolucao") return shell("EVOLUÇÃO", React.createElement(EvolutionV3, { week }));
+    if (view === "evolucao") return shell("EVOLUÇÃO", React.createElement(EvolutionV3, { week, initial: evoTop && evoTop.g > 0 ? evoTop.x.name : undefined }));
 
     if (view === "metas") {
         const opts = records.map((r) => r.name);
@@ -142,9 +144,7 @@ function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTa
             React.createElement("button", { className: "cc-tap", onClick: onOpenReassess, style: { minHeight: 52, borderRadius: 16, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.line2}`, color: C.silver, fontFamily: F.body, fontWeight: 600, fontSize: 15, cursor: "pointer" } }, "Fazer reavaliação")));
     }
 
-    if (view === "conquistas") return shell("CONQUISTAS", React.createElement(React.Fragment, null,
-        React.createElement("div", { style: small }, `${won.length} de ${BADGES.length}` + (next ? ` · próxima: ${next.l}` : "")),
-        React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: "18px 10px" } }, BADGES.map((b) => React.createElement("div", { key: b.l, style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 6 } }, badge(b, 62), React.createElement("span", { style: { fontSize: 11, lineHeight: 1.25, textAlign: "center", color: b.on ? "#AEB7C6" : "#5A6273" } }, b.l))))));
+    if (view === "conquistas") return shell("CONQUISTAS", React.createElement(AchievementsV3, { tracks }));
 
     if (view === "anamnese") return shell(null, student.assessment ? React.createElement(AssessmentSummary, { assessment: student.assessment, assessmentAt: student.assessmentAt }) : React.createElement("div", { style: small }, "Anamnese ainda não respondida."));
 
@@ -170,42 +170,58 @@ function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTa
         row("Meus dados", "LGPD · baixar ou pedir exclusão", onOpenMyData),
         row("Sair", null, onLogout, C.warn)));
 
-    // ----- perfil -----
-    const first = String(student.name || "").trim().split(/\s+/);
-    const nameLines = first.length > 1 ? [first[0], first.slice(1).join(" ")] : [first[0] || ""];
-    const top = records[0], evo0 = evo[0];
+    // ----- perfil (refeito 20/nov) -----
+    // topo: um cartão compacto (foto, nome numa linha, membro desde) que abre a carteirinha — antes o nome
+    // gigante em duas linhas e o "MEMBRO Nº —" ocupavam meia tela. Números numa faixa só. Grade de quatro
+    // blocos com o mesmo desenho (rótulo, número grande, linha curta) e, vazios, um convite pra começar.
+    const top = records[0], evo0 = evoTop && evoTop.g > 0 ? evoTop.x : evo[0];
     const g0 = goalRows[0];
+    const hasNo = Number.isInteger(student.memberNo);
+    const since = fmtSince(student.memberSince || student.startDate || student.assessmentAt);
+    const tile = (key, title, value, sub, onClick, empty) => React.createElement("button", { key, className: "cc-tap", onClick, style: { ...block, minHeight: 118, gap: 4 } },
+        React.createElement("span", { style: { ...label, display: "flex", justifyContent: "space-between", alignItems: "center" } }, title, React.createElement(Icon, { name: "caretRight", size: 14, color: C.text4 })),
+        empty
+            ? React.createElement("span", { style: { marginTop: "auto", fontSize: 15, fontWeight: 600, lineHeight: 1.3, color: C.text2 } }, empty)
+            : React.createElement(React.Fragment, null, React.createElement("span", { style: { ...big, fontSize: 32 } }, value), sub && React.createElement("span", { style: { ...small, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, sub)));
+    const evoDelta = evo0 && evo0.pts.length > 1 ? evo0.pts[evo0.pts.length - 1].v - evo0.pts[0].v : null;
+    const pesoDelta = lastM && lastM.peso && prevM && prevM.peso ? lastM.peso - prevM.peso : null;
+    const bodyN = (student.bodyPhotos || []).length + (student.reassessments || []).filter((r) => r.foto).length;
+    const hasBody = !!(lastM && lastM.peso);
     return shell(null, React.createElement(React.Fragment, null,
         todayDone && React.createElement("button", { className: "cc-tap", onClick: todayDone.onView, style: { display: "flex", alignItems: "center", gap: 14, padding: "14px 16px", borderRadius: 16, border: "none", cursor: "pointer", textAlign: "left", background: C.text, color: C.ink, fontFamily: F.body } },
-            React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(2,14px)", gap: 3, flexShrink: 0 } }, [0, 1, 2, 3].map((i) => React.createElement("span", { key: i, style: { width: 14, height: 14, borderRadius: 3, background: "linear-gradient(135deg,#6E7889,#05060A)" } }))),
             React.createElement("span", { style: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 } },
                 React.createElement("span", { style: { fontSize: 11, fontWeight: 700, letterSpacing: "0.16em", color: "#3A404C" } }, "TREINO DE HOJE FEITO"),
                 React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 18, lineHeight: 1.05, textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, todayDone.name)),
-            React.createElement("span", { style: { marginLeft: "auto", flexShrink: 0, fontSize: 13, fontWeight: 700 } }, "Ver e compartilhar", React.createElement(Caret, null))),
-        React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 16, paddingBottom: 20, borderBottom: `1px solid ${C.line}` } },
-            React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 14 } }, React.createElement(Avatar, { src: student.photo, name: student.name, size: 72 }),
-                React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 4 } }, React.createElement("span", { style: label }, "MEMBRO Nº " + fmtMemberNo(student.memberNo)), React.createElement("span", { style: { fontSize: 13, color: "#AEB7C6" } }, "desde " + fmtSince(student.memberSince || student.startDate) + " · Prof. Cancio"))),
-            React.createElement("div", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: nameLines.some((l) => l.length > 9) ? 40 : 52, lineHeight: 0.88, letterSpacing: "-0.02em", textTransform: "uppercase", overflowWrap: "anywhere" } },
-                nameLines[0], nameLines[1] && React.createElement("br"), nameLines[1], React.createElement("img", { src: SIL_URL, alt: "", style: { width: "0.58em", height: "0.58em", marginLeft: "0.1em", verticalAlign: "baseline" } })),
-            React.createElement("div", { style: { display: "flex", gap: 28 } }, [[freqTotal, freqTotal === 1 ? "TREINO" : "TREINOS"], [bestStreak, "MAIOR SEQ."], [prCount, prCount === 1 ? "RECORDE" : "RECORDES"]].map(([v, l]) => React.createElement("div", { key: l, style: { display: "flex", flexDirection: "column", gap: 2 } }, React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontVariantNumeric: "tabular-nums", fontSize: 40, lineHeight: 1 } }, v), React.createElement("span", { style: { fontSize: 11, letterSpacing: "0.12em", color: C.muted } }, l)))),
-            React.createElement("button", { className: "cc-tap", onClick: onOpenCard, style: { alignSelf: "flex-start", minHeight: 44, padding: 0, border: "none", background: "none", color: C.text2, fontFamily: F.body, fontWeight: 700, fontSize: 15, cursor: "pointer" } }, "Ver carteirinha", React.createElement(Caret, null))),
+            React.createElement("span", { style: { marginLeft: "auto", flexShrink: 0, fontSize: 13, fontWeight: 700 } }, "Compartilhar", React.createElement(Caret, null))),
+        // cartão de membro: tocar abre a carteirinha
+        React.createElement("button", { className: "cc-tap", onClick: onOpenCard, "aria-label": "Abrir a carteirinha", style: { position: "relative", overflow: "hidden", display: "flex", alignItems: "center", gap: 14, padding: 16, borderRadius: 20, border: "none", cursor: "pointer", textAlign: "left", background: C.panel, boxShadow: "inset 0 0 0 1px " + C.line2, color: C.text, fontFamily: F.body } },
+            React.createElement("img", { src: SIL_URL, alt: "", "aria-hidden": "true", style: { position: "absolute", right: -44, top: -24, width: 130, height: 130, opacity: 0.05, pointerEvents: "none" } }),
+            React.createElement(Avatar, { src: student.photo, name: student.name, size: 60 }),
+            React.createElement("span", { style: { position: "relative", flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 } },
+                React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "110%", fontSize: 22, lineHeight: 1.05, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, student.name),
+                React.createElement("span", { style: { fontSize: 13, color: C.text3 } }, (hasNo ? "Membro nº " + fmtMemberNo(student.memberNo) + " · desde " : "Membro desde ") + since),
+                React.createElement("span", { style: { marginTop: 2, fontSize: 13, fontWeight: 700, color: C.text2 } }, "Ver carteirinha", React.createElement(Caret, null)))),
+        // números numa faixa
+        React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(3,1fr)", padding: "14px 0", boxShadow: "inset 0 1px 0 " + C.line + ", inset 0 -1px 0 " + C.line } },
+            [[freqTotal, freqTotal === 1 ? "treino" : "treinos"], [bestStreak, "maior sequência"], [prCount, prCount === 1 ? "recorde batido" : "recordes batidos"]].map(([v, l], i) => React.createElement("div", { key: l, style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 3, textAlign: "center", boxShadow: i ? "inset 1px 0 0 " + C.line : "none", padding: "0 6px" } },
+                React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontVariantNumeric: "tabular-nums", fontSize: 30, lineHeight: 1 } }, v || 0),
+                React.createElement("span", { style: { fontSize: 11, lineHeight: 1.3, color: C.text3 } }, l)))),
+        // grade: os quatro com o mesmo desenho
         React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 10 } },
-            React.createElement("button", { className: "cc-tap", onClick: () => setView("recordes"), style: { ...block, minHeight: 124 } }, React.createElement("span", { style: label }, "RECORDES"),
-                top ? React.createElement(React.Fragment, null, React.createElement("span", { style: big }, kgs(top.best), React.createElement("span", { style: unit }, " kg")), React.createElement("span", { style: small }, `${top.name} · sua maior carga`)) : React.createElement("span", { style: { ...small, marginTop: "auto" } }, "Ainda sem carga registrada")),
-            React.createElement("button", { className: "cc-tap", onClick: () => setView("evolucao"), style: { ...block, minHeight: 124 } }, React.createElement("span", { style: label }, "EVOLUÇÃO"),
-                evo0 && evo0.pts.length > 1 ? React.createElement(React.Fragment, null, React.createElement("div", { style: { marginTop: "auto" } }, React.createElement(Spark, { pts: evo0.pts, h: 44, stroke: 2.5 })), React.createElement("span", { style: small }, `${evo0.name} ${evo0.pts[evo0.pts.length - 1].v - evo0.pts[0].v >= 0 ? "+" : "\u2212"}${kgs(Math.abs(evo0.pts[evo0.pts.length - 1].v - evo0.pts[0].v))} kg`)) : React.createElement("span", { style: { ...small, marginTop: "auto" } }, "Aparece com 2 registros")),
-            React.createElement("button", { className: "cc-tap", onClick: () => setView("corpo"), style: { ...block, minHeight: 124 } }, React.createElement("span", { style: label }, "CORPO"),
-                lastM && lastM.peso ? React.createElement(React.Fragment, null, React.createElement("span", { style: big }, kgs(lastM.peso), React.createElement("span", { style: unit }, " kg")), React.createElement("span", { style: small }, (prevM && prevM.peso ? `${lastM.peso - prevM.peso > 0 ? "+" : lastM.peso - prevM.peso < 0 ? "\u2212" : ""}${kgs(Math.abs(lastM.peso - prevM.peso))} kg · ` : "") + dShort(String(lastM.date)))) : React.createElement("span", { style: { ...small, marginTop: "auto" } }, "Sem medidas ainda")),
-            React.createElement("button", { className: "cc-tap", onClick: () => setView("conquistas"), style: { ...block, minHeight: 124 } },
-                React.createElement("div", { style: { display: "flex" } }, (won.length ? won.slice(-3) : BADGES.slice(0, 3)).map((b) => React.createElement("div", { key: b.l, style: { marginRight: -10 } }, badge(b, 44)))),
-                React.createElement("span", { style: { display: "flex", flexDirection: "column", gap: 2, marginTop: "auto" } }, React.createElement("span", { style: { fontSize: 15, fontWeight: 600 } }, "Conquistas"), React.createElement("span", { style: { fontSize: 13, color: C.muted } }, `${won.length} de ${BADGES.length}` + (next ? ` · próxima: ${next.l}` : ""))),
-                null)),
+            tile("rec", "RECORDES", top && React.createElement(React.Fragment, null, kgs(top.best), React.createElement("span", { style: unit }, " kg")), top && top.name, () => setView("recordes"), !top && "Seu primeiro recorde aparece aqui"),
+            tile("evo", "EVOLUÇÃO", evoDelta != null && (evoDelta >= 0 ? "+" : "−") + kgs(Math.abs(evoDelta)) + " kg", evo0 && evo0.name, () => setView("evolucao"), evoDelta == null && "Aparece depois de 2 treinos"),
+            tile("corpo", "CORPO", hasBody && React.createElement(React.Fragment, null, kgs(lastM.peso), React.createElement("span", { style: unit }, " kg")), hasBody && ((pesoDelta != null ? (pesoDelta > 0 ? "+" : pesoDelta < 0 ? "−" : "") + kgs(Math.abs(pesoDelta)) + " kg · " : "") + (bodyN ? bodyN + (bodyN === 1 ? " foto" : " fotos") : dShort(String(lastM.date)))), () => setView("corpo"), !hasBody && "Medidas e fotos: comece aqui"),
+            tile("conq", "CONQUISTAS", React.createElement(React.Fragment, null, ach.won.length, React.createElement("span", { style: unit }, " de " + ach.all.length)), ach.next ? "próxima: " + ach.next.label + " (" + ach.next.line.value + "/" + ach.next.n + ")" : "todas conquistadas", () => setView("conquistas"))),
+        // lista curta ("Meu professor" saiu: já é a aba Recados)
         React.createElement("div", { style: { display: "flex", flexDirection: "column" } },
             onOpenWeek && row("Resumo da semana", "Treinos, recordes e séries da semana", onOpenWeek),
             diaryView && row("Diário", diaryCount ? diaryCount + (diaryCount === 1 ? " treino registrado" : " treinos registrados") : "Seus treinos dia a dia", () => setView("diario")),
             row("Metas", g0 ? (g0.unit ? kgs(g0.cur) + " de " + kgs(g0.target) + " kg" : g0.cur + " de " + g0.target) + " · " + (g0.fixed ? "treinos nesta semana" : g0.name || "sua meta") : "Criar uma meta", () => setView("metas")),
-            row("Meu professor", "Mandar recado", onMessage),
-            row("Indicar um amigo", "Convide alguém pra treinar no Club", inviteFriend),
-            row("Ajustes", "Contato, anamnese, avisos e seus dados", () => setView("ajustes")))));
+            row("Ajustes", "Contato, anamnese, avisos e seus dados", () => setView("ajustes"))),
+        // convite: um cartão próprio no fim, em vez de mais uma linha da lista
+        React.createElement("button", { className: "cc-tap", onClick: inviteFriend, style: { display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 16, border: "none", cursor: "pointer", textAlign: "left", background: "transparent", boxShadow: "inset 0 0 0 1px " + C.outline, color: C.text, fontFamily: F.body } },
+            React.createElement(Icon, { name: "share", size: 20, color: C.text2 }),
+            React.createElement("span", { style: { flex: 1, display: "flex", flexDirection: "column", gap: 2 } }, React.createElement("span", { style: { fontSize: 15, fontWeight: 700 } }, "Indicar um amigo"), React.createElement("span", { style: { fontSize: 13, color: C.text3 } }, "Treinar junto é mais fácil")),
+            React.createElement(Icon, { name: "caretRight", size: 16, color: C.text3 }))));
 }
 export { StudentProfile, Avatar };

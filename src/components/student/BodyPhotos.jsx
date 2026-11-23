@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { createPortal } from "react-dom";
 import { C, F, KICKER } from "../../styles/tokens";
 import { Icon } from "../shared/Icon";
 import { haptic } from "../../utils/misc";
@@ -53,7 +54,7 @@ function BodyPhotos({ photos, onAdd, onRemove }) {
                 <Icon name="plus" size={16} color={list.length ? C.text : C.bg} />{busy ? "Preparando…" : list.length ? "Adicionar foto de hoje" : "Tirar a primeira foto"}
                 <input type="file" accept="image/*" onChange={pick} disabled={busy} style={{ display: "none" }} />
             </label>
-            {view && (
+            {view && createPortal(
                 <div role="dialog" aria-modal="true" aria-label={"Foto de " + dShort(view.date)} onClick={() => setView(null)} style={{ position: "fixed", inset: 0, zIndex: 140, background: "rgba(5,6,10,.94)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, padding: "calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 20px)" }}>
                     <img src={view.img} alt="" style={{ maxWidth: "100%", maxHeight: "74vh", borderRadius: 16, objectFit: "contain" }} />
                     <span style={{ ...KICKER, color: C.text2 }}>{dShort(view.date)}{view.source === "reav" ? " · reavaliação" : ""}</span>
@@ -61,7 +62,8 @@ function BodyPhotos({ photos, onAdd, onRemove }) {
                         <button type="button" onClick={() => setView(null)} style={{ minHeight: 44, padding: "0 18px", borderRadius: 999, border: "none", background: C.text, color: C.bg, fontFamily: F.body, fontWeight: 800, fontSize: 13, cursor: "pointer" }}>Fechar</button>
                         {view.source === "own" && onRemove && <button type="button" onClick={(e) => { e.stopPropagation(); onRemove(view.id); setView(null); }} style={{ minHeight: 44, padding: "0 18px", borderRadius: 999, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.accentLine}`, color: C.accent, fontFamily: F.body, fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Apagar foto</button>}
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
         </div>
     );

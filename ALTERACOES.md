@@ -242,3 +242,11 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - **Ações à vista:** Recado, Pular série e Pular exercício embaixo das séries (sem "Mais opções").
 - A tela anterior (WorkoutV3) continua no projeto, caso precise voltar.
 - Cache v68.
+
+## v69 — Perfil refeito
+- **Abas sempre à mostra no Perfil** (antes o Perfil cobria a barra). Tocar em Perfil dentro de uma seção volta pro começo.
+- **Topo:** cartão de membro compacto (foto, nome, "membro desde") que abre a carteirinha; sem o nome gigante e sem "Nº —". Números numa faixa só.
+- **Blocos** com o mesmo desenho e convites quando vazios. Lista mais curta (Meu professor saiu: é a aba Recados); "Indicar um amigo" virou um cartão no fim.
+- **Evolução:** o exercício se escolhe numa lista por grupo muscular (com busca), sem rolar uma fila de nomes. O bloco mostra o que mais evoluiu.
+- **Conquistas:** três trilhas (Constância, Força, Clube) com a data de cada medalha e uma barra até a próxima.
+- Cache v69.
