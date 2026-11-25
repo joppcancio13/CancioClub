@@ -35,7 +35,9 @@ function evolutionSeries(week) {
     return Object.values(g).map((o) => {
         const pts = Object.values(o.byDate).sort((a, b) => (a.date < b.date ? -1 : 1));
         let best = 0; pts.forEach((p) => { p.pr = p.load > best; best = Math.max(best, p.load); p.best = best; });
-        return { name: o.name, group: o.group, pts, last: pts[pts.length - 1], gain: best - pts[0].load };
+        // correção 24/nov: exercício da ficha sem nenhuma carga registrada não tem pts[0] — antes isso
+        // quebrava o Perfil inteiro; agora ele só fica fora da lista (o filtro logo abaixo)
+        return { name: o.name, group: o.group, pts, last: pts[pts.length - 1], gain: pts.length ? best - pts[0].load : 0 };
     }).filter((x) => x.pts.length).sort((a, b) => (a.last.date < b.last.date ? 1 : a.last.date > b.last.date ? -1 : b.pts.length - a.pts.length));
 }
 

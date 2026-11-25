@@ -250,3 +250,7 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - **Evolução:** o exercício se escolhe numa lista por grupo muscular (com busca), sem rolar uma fila de nomes. O bloco mostra o que mais evoluiu.
 - **Conquistas:** três trilhas (Constância, Força, Clube) com a data de cada medalha e uma barra até a próxima.
 - Cache v69.
+
+## v70 — correção urgente
+- **Perfil quebrava** ("Algo deu errado nesta tela") para quem tinha na ficha um exercício sem nenhuma carga registrada: a Evolução calculava a subida a partir de um primeiro treino que não existia. Agora esses exercícios só ficam fora da Evolução.
+- Cache v70.
