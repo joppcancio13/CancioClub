@@ -29,12 +29,17 @@ const SECTIONS = [
         { type: "yn", key: "diabetes", q: "Tem diabetes?", alert: "Diabetes" },
         { type: "yn", key: "cirurgia", q: "Fez alguma cirurgia nos últimos 12 meses?", alert: "Cirurgia recente" },
         { type: "yn", key: "gestacao", q: "Está grávida ou no pós-parto?", alert: "Gestação/pós-parto", showIf: (f) => f.sexo !== "Masculino" },
+        { type: "choice", key: "cicloMenstrual", q: "Seu ciclo menstrual costuma afetar seu treino?", options: opt(["Não percebo diferença", "Um pouco", "Bastante", "Não se aplica"]), showIf: (f) => f.sexo !== "Masculino" },
         { type: "text", key: "lesoes", q: "Tem lesão, dor ou restrição?", ph: "Onde, há quanto tempo, o que piora. Se não tiver, escreva \u201cNenhuma\u201d." },
         { type: "text", key: "medicamentos", q: "Usa algum medicamento contínuo?", ph: "Se não usar, escreva \u201cNenhum\u201d." },
     ] },
-    { key: "historico", title: "Histórico", sub: "tempo de treino, modalidades, restrições", steps: [
+    { key: "historico", title: "Histórico", sub: "onde treina, cargas atuais, restrições", steps: [
         { type: "choice", key: "tempoTreino", q: "Há quanto tempo treina sem parar?", options: opt(ASSESSMENT_TEMPO_TREINO_OPTIONS), req: true },
         { type: "choice", key: "ultimaVez", q: "Quando treinou pela última vez?", options: opt(["Esta semana", "Este mês", "Há alguns meses", "Há mais de um ano", "Nunca"]) },
+        { type: "choice", key: "localTreino", q: "Onde você vai treinar?", options: opt(["Academia completa", "Academia pequena ou de condomínio", "Em casa", "Ao ar livre"]), req: true },
+        { type: "text", key: "equipamentos", q: "Quais equipamentos você tem por lá?", ph: "Ex.: halteres até 20 kg, barra, banco, polia, elástico. Se for academia completa, pode pular.", showIf: (f) => f.localTreino !== "Academia completa" },
+        { type: "text", key: "cargasAtuais", q: "Quanto você levanta hoje?", ph: "Carga × repetições em 3 a 5 exercícios. Ex.: Agachamento 60 kg × 10, Supino 40 kg × 8, Puxada 50 kg × 10. Se não souber, pode pular.", showIf: (f) => f.tempoTreino !== "Nunca treinou" },
+        { type: "text", key: "motivoParou", q: "Já parou de treinar antes? O que fez você parar?", ph: "Falta de tempo, lesão, desânimo… Opcional." },
         { type: "text", key: "modalidades", q: "Pratica outra atividade?", ph: "Corrida, luta, futebol, pilates…" },
         { type: "text", key: "naoPode", q: "Algum exercício que você não pode fazer?", ph: "Opcional" },
         { type: "text", key: "naoGosta", q: "E algum que você não gosta?", ph: "Opcional" },
@@ -55,6 +60,12 @@ const SECTIONS = [
         { type: "text", key: "gruposEnfase", q: "Algum grupo muscular pra dar ênfase?", ph: "Ex.: posterior de coxa, ombro…" },
         { type: "text", key: "sucesso", q: "O que faria você sentir que deu certo?", ph: "Opcional" },
     ] },
+    { key: "movimento", title: "Movimento e fotos", sub: "vídeos curtos e fotos de corpo", steps: [
+        { type: "info", q: "Agora, seu corpo em movimento", help: "Como o acompanhamento é online, esses vídeos substituem a avaliação presencial. Grave com o celular apoiado e o corpo inteiro aparecendo, e mande pelo WhatsApp do seu professor.",
+            items: ["Agachamento sem peso: 5 repetições de lado e 5 de frente", "Flexão de braço (pode ser com o joelho no chão): 5 repetições, de lado", "Braços subindo acima da cabeça, devagar: de frente e de lado", "Prancha: 15 segundos, de lado"], cta: "Combinado" },
+        { type: "info", q: "E as fotos de corpo", help: "Elas mostram sua evolução melhor que a balança. Depois de entrar no app, vá em Perfil › Corpo e tire as três.",
+            items: ["Frente, lado e costas", "Roupa de treino e mesma luz", "Celular na altura do peito, corpo inteiro"], cta: "Entendi" },
+    ] },
     { key: "enviar", title: "Revisar e enviar", sub: "termo de responsabilidade", steps: [{ type: "review" }] },
 ];
 
@@ -62,7 +73,7 @@ const EMPTY = { nome: "", nascimento: "", whatsapp: "", peso: "", altura: "", em
 const ageFrom = (br) => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(br || ""); if (!m) return ""; const b = new Date(+m[3], +m[2] - 1, +m[1]); const n = new Date(); let a = n.getFullYear() - b.getFullYear(); if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--; return a > 0 && a < 110 ? String(a) : ""; };
 const maskDate = (v) => { const d = v.replace(/\D/g, "").slice(0, 8); return [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join("/"); };
 const stepsOf = (s, f) => s.steps.filter((st) => !st.showIf || st.showIf(f));
-const isAnswered = (st, f) => { if (st.type === "photo" || st.type === "review") return st.type === "photo" ? !!f.foto : !!f.termo; if (st.type === "fields") return st.fields.filter((x) => x.req).every((x) => String(f[x.key] || "").trim()); return !!String(f[st.key] || "").trim(); };
+const isAnswered = (st, f) => { if (st.type === "info") return true; if (st.type === "photo" || st.type === "review") return st.type === "photo" ? !!f.foto : !!f.termo; if (st.type === "fields") return st.fields.filter((x) => x.req).every((x) => String(f[x.key] || "").trim()); return !!String(f[st.key] || "").trim(); };
 const sectionDone = (s, f) => stepsOf(s, f).every((st) => isAnswered(st, f) || (!st.req && st.type !== "fields" && st.type !== "review" && st.type !== "yn"));
 
 // reduz a foto a 320px JPEG (~25 KB) — cabe no registro do aluno e sincroniza sem bucket extra
@@ -136,7 +147,7 @@ function AssessmentInicial({ onSubmit, onEnter, defaultName }) {
     const pick = (k, v, autoAdvance) => { set(k, v); if (autoAdvance) setTimeout(next, 180); };
 
     async function submit() {
-        const missing = SECTIONS.slice(0, 5).find((s) => !sectionDone(s, f));
+        const missing = SECTIONS.slice(0, -1).find((s) => !sectionDone(s, f));
         if (missing) { setErr(`Falta completar: ${missing.title}.`); return; }
         setSubmitting(true); setErr("");
         try {
@@ -172,10 +183,10 @@ function AssessmentInicial({ onSubmit, onEnter, defaultName }) {
         return shell([
             React.createElement("div", { key: "h", style: { display: "flex", justifyContent: "space-between", alignItems: "baseline" } },
                 React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 24, color: C.text } }, "ANAMNESE"),
-                React.createElement("span", { style: { fontFamily: F.body, fontSize: 13, color: C.muted } }, `${completed} de 6`)),
+                React.createElement("span", { style: { fontFamily: F.body, fontSize: 13, color: C.muted } }, `${completed} de ${SECTIONS.length}`)),
             React.createElement(MemberCard, { key: "c", f }),
             React.createElement("div", { key: "l", style: { display: "flex", flexDirection: "column" } }, SECTIONS.map((s, i) => {
-                const ok = sectionDone(s, f) && i < 5; const now = i === firstOpen;
+                const ok = sectionDone(s, f) && i < SECTIONS.length - 1; const now = i === firstOpen;
                 return React.createElement("button", { key: s.key, className: "cc-tap", onClick: () => open(i), style: { display: "grid", gridTemplateColumns: "30px 1fr auto", gap: 12, alignItems: "center", padding: "13px 0", minHeight: 56, border: "none", borderBottom: "1px solid #171B22", background: "transparent", textAlign: "left", cursor: "pointer" } },
                     React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontVariantNumeric: "tabular-nums", fontSize: 18, color: ok ? C.text : "#3A404C" } }, String(i + 1).padStart(2, "0")),
                     React.createElement("span", { style: { display: "flex", flexDirection: "column", gap: 2 } },
@@ -221,6 +232,11 @@ function AssessmentInicial({ onSubmit, onEnter, defaultName }) {
     } else if (step.type === "text") {
         body = [React.createElement("h2", { key: "q", style: T.q }, step.q), React.createElement("textarea", { key: "t", rows: 4, value: f[step.key] || "", placeholder: step.ph, onFocus: () => setFocus(step.key), onBlur: () => setFocus(null), onChange: (e) => set(step.key, e.target.value), style: { ...T.input(focus === step.key), resize: "none", lineHeight: 1.45 } })];
         footer = [React.createElement("button", { key: "n", className: "cc-tap", onClick: next, style: T.primary(false) }, String(f[step.key] || "").trim() ? "Próximo" : "Pular")];
+    } else if (step.type === "info") {
+        body = [React.createElement("h2", { key: "q", style: T.q }, step.q), React.createElement("p", { key: "h", style: { fontFamily: F.body, fontSize: 15, color: "#AEB7C6", lineHeight: 1.5, margin: "-6px 0 0" } }, step.help),
+            React.createElement("ol", { key: "l", style: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column" } }, step.items.map((it, i) => React.createElement("li", { key: i, style: { display: "grid", gridTemplateColumns: "28px 1fr", gap: 10, padding: "13px 0", borderBottom: "1px solid #171B22", fontFamily: F.body, fontSize: 15, lineHeight: 1.4, color: C.text } },
+                React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontVariantNumeric: "tabular-nums", color: C.muted } }, String(i + 1).padStart(2, "0")), it)))];
+        footer = [React.createElement("button", { key: "n", className: "cc-tap", onClick: next, style: T.primary(false) }, step.cta || "Continuar")];
     } else if (step.type === "review") {
         const rows = [["Nome", f.nome], ["Idade", ageFrom(f.nascimento) && `${ageFrom(f.nascimento)} anos`], ["Peso · altura", f.peso && `${f.peso} kg · ${f.altura} cm`], ["Treina há", f.tempoTreino], ["Dias · tempo", f.diasSemana && `${f.diasSemana}× · ${(ASSESSMENT_TEMPO_SESSAO_OPTIONS.find((o) => o.value === f.tempoSessao) || {}).label || ""}`], ["Objetivo", f.objetivo]];
         const alerts = SECTIONS[1].steps.filter((st) => st.type === "yn" && f[st.key] === "sim").map((st) => st.alert);

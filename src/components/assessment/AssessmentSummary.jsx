@@ -12,13 +12,13 @@ function AssessmentSummary({ assessment: a, assessmentAt, onRequestNew }) {
         const rows = [];
         s.steps.forEach((st) => {
             if (st.showIf && !st.showIf(a)) return;
-            if (st.type === "photo") return;
+            if (st.type === "photo" || st.type === "info") return;
             if (st.type === "fields") { st.fields.forEach((fd) => { const v = fmt(fd, a[fd.key]); if (v) rows.push({ q: fd.label, v }); }); if (s.key === "voce" && a.idade) rows.splice(1, 0, { q: "Idade", v: a.idade + " anos" }); return; }
             if (st.type === "yn") { const yes = a[st.key] === "sim"; if (a[st.key] == null) return; rows.push({ q: st.q, v: yes ? "Sim" + (a[st.key + "Detalhe"] ? " \u2014 " + a[st.key + "Detalhe"] : "") : "N\u00E3o", alert: yes }); return; }
             const v = fmt(st, a[st.key]); rows.push({ q: st.q, v: v || "\u2014", empty: !v });
         });
         return { title: s.title, rows };
-    });
+    }).filter((g) => g.rows.length);
     const flags = (a.saudeAlertas || []).length;
     const quick = [["Idade", a.idade && a.idade + " anos"], ["Peso", a.peso && a.peso + " kg"], ["Altura", a.altura && a.altura + " cm"], ["Objetivo", a.objetivo]].filter((x) => x[1]);
     const btn = { minHeight: 44, fontFamily: F.body, fontSize: 13, fontWeight: 600, background: "none", border: "none", padding: 0, cursor: "pointer" };

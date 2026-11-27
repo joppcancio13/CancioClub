@@ -41,7 +41,11 @@ function mapAnamneseToFicha(formData, student) {
     if (formData.medicamentos && formData.medicamentos.trim() && formData.medicamentos.trim().toLowerCase() !== "nenhum")
         clinicalParts.push("Medicamento contínuo: " + formData.medicamentos.trim());
     const clinicalAlert = [student.clinicalAlert, clinicalParts.join("\n")].filter(Boolean).join("\n\n") || undefined;
-    const obs = [student.obs, formData.gruposEnfase && formData.gruposEnfase.trim() ? "Grupos com ênfase (relatado pelo aluno): " + formData.gruposEnfase.trim() : ""].filter(Boolean).join("\n\n") || undefined;
+    const t = (v) => (v && String(v).trim()) || "";
+    const obs = [student.obs,
+        t(formData.localTreino) ? "Local de treino: " + t(formData.localTreino) + (t(formData.equipamentos) ? " (" + t(formData.equipamentos) + ")" : "") : "",
+        t(formData.cargasAtuais) ? "Cargas atuais (relatado pelo aluno): " + t(formData.cargasAtuais) : "",
+        t(formData.gruposEnfase) ? "Grupos com ênfase (relatado pelo aluno): " + t(formData.gruposEnfase) : ""].filter(Boolean).join("\n\n") || undefined;
     const { foto, ...assessment } = formData;
     return {
         assessment,

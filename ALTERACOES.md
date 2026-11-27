@@ -254,3 +254,10 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 ## v70 — correção urgente
 - **Perfil quebrava** ("Algo deu errado nesta tela") para quem tinha na ficha um exercício sem nenhuma carga registrada: a Evolução calculava a subida a partir de um primeiro treino que não existia. Agora esses exercícios só ficam fora da Evolução.
 - Cache v70.
+
+## v71 — anamnese pro acompanhamento online
+- **Histórico:** novas perguntas "Onde você vai treinar?" (obrigatória), "Quais equipamentos você tem por lá?" (some para academia completa), "Quanto você levanta hoje?" (carga × repetições; some para quem nunca treinou) e "O que fez você parar?".
+- **Saúde:** "Seu ciclo menstrual costuma afetar seu treino?" (não aparece para quem marcou Masculino).
+- **Seção nova "Movimento e fotos"**, antes de enviar: lista os 4 vídeos curtos a mandar pelo WhatsApp (agachamento, flexão, braços acima da cabeça, prancha) e explica as 3 fotos de corpo em Perfil › Corpo. Só orienta; não sobe vídeo.
+- Local, equipamentos e cargas atuais entram nas observações da ficha (como os grupos com ênfase). Tudo aparece em "Ver todas as respostas" e na ficha impressa.
+- Cache v71.
