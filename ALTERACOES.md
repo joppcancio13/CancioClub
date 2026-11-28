@@ -261,3 +261,10 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - **Seção nova "Movimento e fotos"**, antes de enviar: lista os 4 vídeos curtos a mandar pelo WhatsApp (agachamento, flexão, braços acima da cabeça, prancha) e explica as 3 fotos de corpo em Perfil › Corpo. Só orienta; não sobe vídeo.
 - Local, equipamentos e cargas atuais entram nas observações da ficha (como os grupos com ênfase). Tudo aparece em "Ver todas as respostas" e na ficha impressa.
 - Cache v71.
+
+## v72 — Fundador, Primeira-dama e os 5 membros fundadores
+- **João Pedro Cancio** aparece como **Fundador · nº 0000**; **Ana Bia** como **Primeira-dama** (sem número).
+- **0001 a 0005** ficam para os 5 membros fundadores: os próximos alunos cadastrados recebem esses números e aparecem como "Membro fundador".
+- Quem já tinha número vai para **0006 em diante, na mesma ordem de antes** (Lucas 0006, Guilherme 0007, Clara 0008, Gabriel 0009, Neymar 0010, Emanuel 0011). A renumeração roda uma vez, quando o professor abre o app (marca `memberNoRev: 2` em cada aluno).
+- Carteirinha, Perfil, boas-vindas e o card de compartilhar mostram o título no lugar de "Membro".
+- Cache v72.

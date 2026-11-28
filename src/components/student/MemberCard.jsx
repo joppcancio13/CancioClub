@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { C, F, SIL_URL } from "../../styles/tokens";
-import { fmtMemberNo, fmtSince } from "../../utils/members";
+import { fmtMemberNo, fmtSince, memberKind } from "../../utils/members";
 
 // Carteirinha do membro — só para mostrar (não é acesso à academia).
 // Frente: crachá vertical com selo e frequência do mês. Verso: cartão prata.
@@ -42,7 +42,7 @@ function MemberCard({ student, trainedDays, onClose }) {
         React.createElement("div", { style: { flex: 1, minHeight: 0, width: "100%", display: "flex", alignItems: "center", justifyContent: "center" } },
             side === "front"
                 ? React.createElement("div", { key: "f", className: "cc-fade-in", style: { width: 316, height: 500, maxHeight: "100%", borderRadius: 24, background: "#0E1015", boxShadow: "inset 0 0 0 1px #2A2E37, 0 20px 50px rgba(0,0,0,.5)", display: "flex", flexDirection: "column", alignItems: "center", padding: "30px 26px 26px", boxSizing: "border-box", color: C.text } },
-                    React.createElement("div", { style: { alignSelf: "stretch", display: "flex", justifyContent: "space-between", fontFamily: F.body, fontWeight: 700, fontSize: 11, letterSpacing: "0.18em", color: C.muted } }, React.createElement("span", null, "MEMBRO"), React.createElement("span", null, "Nº " + no)),
+                    React.createElement("div", { style: { alignSelf: "stretch", display: "flex", justifyContent: "space-between", fontFamily: F.body, fontWeight: 700, fontSize: 11, letterSpacing: "0.18em", color: C.muted } }, React.createElement("span", null, memberKind(student).toUpperCase()), Number.isInteger(student.memberNo) && React.createElement("span", null, "Nº " + no)),
                     React.createElement("div", { style: { marginTop: 28 } }, React.createElement(Seal, { size: 170, color: "#C6D2E4" })),
                     React.createElement("div", { style: { marginTop: 26, fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 28, lineHeight: 0.95, textAlign: "center", textTransform: "uppercase", textWrap: "balance" } }, student.name),
                     React.createElement("div", { style: { marginTop: 8, fontFamily: F.body, fontSize: 13, color: "#AEB7C6" } }, "Membro desde " + since + " · Prof. Cancio"),

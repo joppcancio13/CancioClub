@@ -5,7 +5,7 @@ import { BackButton } from "../shared/BackButton";
 import { EvolutionV3, evolutionSeries } from "./EvolutionV3";
 import { BodyPhotos } from "./BodyPhotos";
 import { AchievementsV3, achievementTracks, achievementSummary } from "./AchievementsV3";
-import { fmtMemberNo, fmtSince } from "../../utils/members";
+import { fmtMemberNo, fmtSince, memberKind, memberLine } from "../../utils/members";
 import { todayISO } from "../../utils/date";
 import { computeDayRecords } from "../../utils/records";
 import { AssessmentSummary } from "../assessment/AssessmentSummary";
@@ -199,7 +199,7 @@ function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTa
             React.createElement(Avatar, { src: student.photo, name: student.name, size: 60 }),
             React.createElement("span", { style: { position: "relative", flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 } },
                 React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "110%", fontSize: 22, lineHeight: 1.05, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, student.name),
-                React.createElement("span", { style: { fontSize: 13, color: C.text3 } }, (hasNo ? "Membro nº " + fmtMemberNo(student.memberNo) + " · desde " : "Membro desde ") + since),
+                React.createElement("span", { style: { fontSize: 13, color: C.text3 } }, (hasNo || memberKind(student) !== "Membro" ? memberLine(student) + " · desde " : "Membro desde ") + since),
                 React.createElement("span", { style: { marginTop: 2, fontSize: 13, fontWeight: 700, color: C.text2 } }, "Ver carteirinha", React.createElement(Caret, null)))),
         // números numa faixa
         React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(3,1fr)", padding: "14px 0", boxShadow: "inset 0 1px 0 " + C.line + ", inset 0 -1px 0 " + C.line } },

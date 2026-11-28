@@ -31,7 +31,7 @@ import { buildDemo } from "./utils/demoData";
 import { rendSummary } from "./utils/rendimento";
 import { StudentMessages } from "./components/student/StudentMessages";
 import { Reassessment, reassessDue, nextReassess } from "./components/student/Reassessment";
-import { assignMemberNumbers, fmtSince } from "./utils/members";
+import { assignMemberNumbers, fmtSince, memberKind, MEMBER_REV } from "./utils/members";
 import { ccConfirm, ccAlert } from "./utils/confirm";
 import { restrictionFor } from "./utils/restrictions";
 // impressão da ficha só do professor: o módulo (que puxa as perguntas da anamnese) vem sob demanda
@@ -1331,7 +1331,7 @@ function CancioClub() {
         numberedRef.current = true;
         const ids = Object.keys(nums);
         if (!ids.length) return;
-        setData((p) => { const next = { ...p, students: p.students.map((st) => (nums[st.id] != null ? { ...st, memberNo: nums[st.id], memberSince: st.memberSince || st.startDate || todayISO() } : st)) }; ids.forEach((id) => syncStudentToCloud(next, id)); return next; });
+        setData((p) => { const next = { ...p, students: p.students.map((st) => (st.id in nums ? { ...st, memberNo: nums[st.id], memberNoRev: MEMBER_REV, memberSince: st.memberSince || st.startDate || todayISO() } : st)) }; ids.forEach((id) => syncStudentToCloud(next, id)); return next; });
     }, [role, ready, profUnlocked, rosterLoaded, students]);
     const memberTrainedDays = React.useMemo(() => {
         const out = new Set(); if (!alunoId) return out;
@@ -1451,7 +1451,7 @@ function CancioClub() {
         null,
         null,
         role === "aluno" && alunoStudent && welcomeOpen && React.createElement(WelcomeV3, { student: alunoStudent, onStart: () => { setWelcomeOpen(false); setAlunoTab("hoje"); window.scrollTo(0, 0); },
-            onShare: () => { setWelcomeOpen(false); setShareCard({ isMember: true, name: alunoStudent.name, memberNo: Number.isInteger(alunoStudent.memberNo) ? alunoStudent.memberNo : null, sinceLabel: fmtSince(alunoStudent.memberSince || alunoStudent.startDate || todayISO()) }); } }),
+            onShare: () => { setWelcomeOpen(false); setShareCard({ isMember: true, name: alunoStudent.name, kind: memberKind(alunoStudent), memberNo: Number.isInteger(alunoStudent.memberNo) ? alunoStudent.memberNo : null, sinceLabel: fmtSince(alunoStudent.memberSince || alunoStudent.startDate || todayISO()) }); } }),
         recordCel && React.createElement(RecordCelebration, { records: recordCel.records, sound: recordCel.sound, onShare: () => { const s = recordCel.shareData; setRecordCel(null); setShareCard({ ...s, isRecord: true, records: recordCel.records, firstName: String((s && s.name) || "").split(" ")[0] }); }, onClose: () => setRecordCel(null) }),
         celebration && React.createElement(Celebration, { ...celebration, onClose: () => setCelebration(null), onDone: () => { const t = celebration.then; setCelebration(null); if (t)
                 t(); } }),

@@ -175,7 +175,7 @@ function drawMember(ctx, data, ball) {
     ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H);
     const glow = ctx.createRadialGradient(W / 2, 760, 60, W / 2, 760, 820); glow.addColorStop(0, "rgba(198,210,228,.16)"); glow.addColorStop(1, "rgba(198,210,228,0)"); ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = "center";
-    ctx.fillStyle = "#C6D2E4"; font(ctx, 700, 28); spaced(ctx, data.memberNo != null ? "MEMBRO Nº " + String(data.memberNo).padStart(4, "0") : "NOVO MEMBRO", W / 2, 420, 10, "center");
+    ctx.fillStyle = "#C6D2E4"; font(ctx, 700, 28); spaced(ctx, (data.kind && data.kind !== "Membro" ? data.kind.toUpperCase() + (data.memberNo != null ? " · " : "") : data.memberNo != null ? "MEMBRO " : "NOVO MEMBRO") + (data.memberNo != null ? "Nº " + String(data.memberNo).padStart(4, "0") : ""), W / 2, 420, 10, "center");
     const S = 560; safeDraw(ctx, ball.selo || hq(ball.big, S), W / 2 - S / 2, 500, S, S);
     const nm = String(data.name || "").toUpperCase();
     ctx.fillStyle = TEXT; fitSize(ctx, nm, 900, 104, W - 160, 56, "expanded"); ctx.textAlign = "center"; ctx.fillText(nm, W / 2, 1200);

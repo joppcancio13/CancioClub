@@ -1,7 +1,7 @@
 import React, { useEffect } from "react";
 import { C, F, KICKER } from "../../styles/tokens";
 import { Seal } from "./MemberCard";
-import { fmtMemberNo, fmtSince } from "../../utils/members";
+import { fmtSince, memberKind, memberLine } from "../../utils/members";
 import { haptic } from "../../utils/misc";
 
 // Boas-vindas (frente 4, 18/nov): logo depois da anamnese, o aluno "ganha" a carteirinha. O selo surge,
@@ -17,7 +17,7 @@ function WelcomeV3({ student, onShare, onStart }) {
         <div role="dialog" aria-modal="true" aria-label="Boas-vindas ao Cancio Club" style={{ position: "fixed", inset: 0, zIndex: 120, background: C.bg, color: C.text, fontFamily: F.body, display: "flex", flexDirection: "column", overflow: "hidden" }}>
             <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "radial-gradient(60% 42% at 50% 34%, rgba(198,210,228,.16), transparent 70%)", pointerEvents: "none" }} />
             <div style={{ position: "relative", flex: 1, minHeight: 0, overflowY: "auto", padding: "calc(env(safe-area-inset-top) + 48px) 24px 16px", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
-                <span style={{ ...KICKER, ...anim("cc-fade", 0.05) }}>{hasNo ? "Membro nº " + fmtMemberNo(student.memberNo) : "Novo membro"}</span>
+                <span style={{ ...KICKER, ...anim("cc-fade", 0.05) }}>{hasNo || memberKind(student) !== "Membro" ? memberLine(student) : "Novo membro"}</span>
                 <div style={{ marginTop: 28, ...anim("cc-reveal", 0.15) }}><Seal size={220} color="#C6D2E4" /></div>
                 <div style={{ marginTop: 30, fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 34, lineHeight: 1, textTransform: "uppercase", textWrap: "balance", ...anim("cc-fade", 0.55) }}>{first ? first + ", você está no Club" : "Você está no Club"}</div>
                 <div style={{ marginTop: 12, maxWidth: 340, fontSize: 15, lineHeight: 1.5, color: C.text3, ...anim("cc-fade", 0.7) }}>
