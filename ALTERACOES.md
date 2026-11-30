@@ -268,3 +268,9 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - Quem já tinha número vai para **0006 em diante, na mesma ordem de antes** (Lucas 0006, Guilherme 0007, Clara 0008, Gabriel 0009, Neymar 0010, Emanuel 0011). A renumeração roda uma vez, quando o professor abre o app (marca `memberNoRev: 2` em cada aluno).
 - Carteirinha, Perfil, boas-vindas e o card de compartilhar mostram o título no lugar de "Membro".
 - Cache v72.
+
+## v73 — fotos de corpo em três posições
+- **Perfil › Corpo › Fotos de hoje:** três espaços (Frente, Lado, Costas). Dá pra escolher as três de uma vez na galeria (entram nessa ordem) ou tocar em cada uma; também dá pra salvar só uma ou duas.
+- **Antes e agora** compara a mesma posição (troca Frente / Lado / Costas); embaixo, as sessões por data. Fotos antigas contam como Frente.
+- Fotos um pouco menores (640 px) e até 18 guardadas (6 sessões).
+- Cache v73.
