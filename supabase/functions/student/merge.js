@@ -112,6 +112,10 @@ function mergeStudentRow(cloud, incoming) {
     out.workouts = mergeWorkouts(c.workouts, i.workouts);
     out.checkins = Array.from(new Set([...(c.checkins || []), ...(i.checkins || [])])).sort();
     out.sessions = unionById(c.sessions, i.sessions, (a, b) => ({ ...a, ...b })).sort(byDate); // b pode trazer o feedback
+    // sessão apagada pelo professor (removedSessions { id: carimbo }, só a nuvem manda): a cópia
+    // velha do celular do aluno não traz de volta
+    const goneS = new Set(Object.entries(c.removedSessions || {}).filter(([, t]) => t > 0).map(([id]) => id));
+    if (goneS.size) out.sessions = out.sessions.filter((x) => !goneS.has(x.id));
     out.cardioLog = unionById(c.cardioLog, i.cardioLog);
     out.recoveryLog = { ...(c.recoveryLog || {}), ...(i.recoveryLog || {}) }; // por data; o aluno marca/desmarca
     out.bestStreak = Math.max(c.bestStreak || 0, i.bestStreak || 0);

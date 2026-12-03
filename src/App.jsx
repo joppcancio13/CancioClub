@@ -835,6 +835,22 @@ function CancioClub() {
             return;
         setData((p) => { const next = { ...p, archives: { ...(p.archives || {}), [profId]: (((p.archives || {})[profId]) || []).filter((a) => a.id !== id) } }; syncStudentToCloud(next, profId); return next; });
     };
+    // sessão finalizada por engano (ex.: aluno abriu o treino de outro dia e tocou em finalizar).
+    // Sai da lista e ganha uma marca em removedSessions, pra cópia do celular do aluno não trazer de
+    // volta. O check-in do dia e as séries registradas ficam como estão.
+    const removeSession = async (sess) => {
+        const sid = profId;
+        if (!sid || !sess) return;
+        if (!(await ccConfirm("A sessão de " + fmtDate(sess.date) + " sai do histórico e da contagem de treinos. As séries anotadas continuam.", { title: "Apagar esta sessão?", ok: "Apagar", danger: true })))
+            return;
+        setData((p) => {
+            const sessions = { ...(p.sessions || {}), [sid]: (((p.sessions || {})[sid]) || []).filter((x) => x.id !== sess.id) };
+            const students = (p.students || []).map((s) => (s.id === sid ? { ...s, removedSessions: { ...(s.removedSessions || {}), [sess.id]: Date.now() } } : s));
+            const next = { ...p, sessions, students };
+            syncStudentToCloud(next, sid);
+            return next;
+        });
+    };
     // nome ficou de antes de aceitar uma data explícita — hoje também cobre o check-in de um dia
     // atrasado (ver dayDate), não só "hoje" no sentido literal
     const checkInTodayFor = (p, sid, dt) => {
@@ -1238,6 +1254,17 @@ function CancioClub() {
                     // roster inteiro toda vez que o professor loga, quando quase sempre já está tudo igual).
                     const needsCloudSync = [];
                     merged.students = merged.students.map((s) => { const ls = (local.students || []).find((x) => x.id === s.id); const tomb = mergeTombstones(ls && ls.removedEx, s.removedEx); return Object.keys(tomb).length ? { ...s, removedEx: tomb } : s; });
+                    // sessões apagadas pelo professor: soma as marcas dos dois lados e tira a sessão de vez
+                    merged.students = merged.students.map((s) => {
+                        const ls = (local.students || []).find((x) => x.id === s.id);
+                        const tomb = mergeTombstones(ls && ls.removedSessions, s.removedSessions);
+                        if (!Object.keys(tomb).length) return s;
+                        const gone = removedSet(tomb);
+                        if ((merged.sessions[s.id] || []).some((x) => gone.has(x.id))) merged.sessions[s.id] = merged.sessions[s.id].filter((x) => !gone.has(x.id));
+                        const cloudSt = cloud.students.find((x) => x.id === s.id);
+                        if (cloudSt && JSON.stringify(cloudSt.removedSessions || {}) !== JSON.stringify(tomb)) needsCloudSync.push(s.id);
+                        return { ...s, removedSessions: tomb };
+                    });
                     merged.students.forEach((s) => {
                         const cloudWk = cloud.workouts[s.id] || {};
                         const cloudSt = cloud.students.find((x) => x.id === s.id);
@@ -1658,7 +1685,7 @@ function CancioClub() {
                                 rend: rendSummary({ exercises: allEx, checkins: (data.checkins && data.checkins[profId]) || [], startDate: ps.startDate, week: wkP, cardio: data.cardio && data.cardio[profId] }),
                                 exId: rendEx, onOpenEx: (id) => { setRendEx(id); window.scrollTo(0, 0); },
                                 onEditDay: (k) => { setRendEx(null); setDay(k); setExpanded(null); setProfViewMode("edit"); setFichaTab("treino"); window.scrollTo(0, 0); },
-                                onSaveNote: (ex, val) => setData((p) => { const w = { ...p.workouts[profId] }; w[ex._day] = (w[ex._day] || []).map((e) => (e.id === ex.id ? { ...e, profNote: val } : e)); const next = { ...p, workouts: { ...p.workouts, [profId]: w } }; syncStudentToCloud(next, profId); return next; }),
+                                onRemoveSession: removeSession, onSaveNote: (ex, val) => setData((p) => { const w = { ...p.workouts[profId] }; w[ex._day] = (w[ex._day] || []).map((e) => (e.id === ex.id ? { ...e, profNote: val } : e)); const next = { ...p, workouts: { ...p.workouts, [profId]: w } }; syncStudentToCloud(next, profId); return next; }),
                             });
                         }
                         else if (fichaTab === "volume") {

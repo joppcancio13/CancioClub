@@ -54,7 +54,7 @@ function mergeCloudRows(rows) {
             const sid = rd.id;
             if (!sid)
                 return;
-            out.students.push({ id: rd.id, name: rd.name, code: rd.code, goal: rd.goal, obs: rd.obs, ackAt: rd.ackAt, freqWeekly: rd.freqWeekly, targetDuration: rd.targetDuration, startDate: rd.startDate, clinicalAlert: rd.clinicalAlert, assessment: rd.assessment, assessmentAt: rd.assessmentAt, photo: rd.photo, reassessments: rd.reassessments, reassessEvery: rd.reassessEvery, consentAt: rd.consentAt, deletionRequestedAt: rd.deletionRequestedAt, memberNo: rd.memberNo, memberNoRev: rd.memberNoRev, memberSince: rd.memberSince, goals: rd.goals, contactPhone: rd.contactPhone, contactEmail: rd.contactEmail });
+            out.students.push({ id: rd.id, name: rd.name, code: rd.code, goal: rd.goal, obs: rd.obs, ackAt: rd.ackAt, freqWeekly: rd.freqWeekly, targetDuration: rd.targetDuration, startDate: rd.startDate, clinicalAlert: rd.clinicalAlert, assessment: rd.assessment, assessmentAt: rd.assessmentAt, photo: rd.photo, reassessments: rd.reassessments, reassessEvery: rd.reassessEvery, consentAt: rd.consentAt, deletionRequestedAt: rd.deletionRequestedAt, memberNo: rd.memberNo, memberNoRev: rd.memberNoRev, memberSince: rd.memberSince, goals: rd.goals, contactPhone: rd.contactPhone, contactEmail: rd.contactEmail, removedSessions: rd.removedSessions });
             out.checkins[sid] = rd.checkins || [];
             out.bestStreak[sid] = rd.bestStreak || 0;
             out.archives[sid] = rd.archives || [];
@@ -189,6 +189,10 @@ function mergeLocalActivityInto(merged, local, sid) {
     if (addC.length) { merged.checkins[sid] = [...cc, ...addC].sort(); changed = true; }
     const sess = unionById(merged.sessions[sid], local.sessions && local.sessions[sid]);
     if (sess) { merged.sessions[sid] = sess.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)); changed = true; }
+    // sessão que o professor apagou (registrada por engano) não volta pela cópia deste aparelho
+    const st = (merged.students || []).find((x) => x.id === sid);
+    const goneS = removedSet(st && st.removedSessions);
+    if (goneS.size && (merged.sessions[sid] || []).some((x) => goneS.has(x.id))) merged.sessions[sid] = merged.sessions[sid].filter((x) => !goneS.has(x.id));
     const cl = unionById(merged.cardioLog[sid], local.cardioLog && local.cardioLog[sid]);
     if (cl) { merged.cardioLog[sid] = cl; changed = true; }
     const lr = (local.recoveryLog && local.recoveryLog[sid]) || {};

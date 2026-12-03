@@ -48,7 +48,7 @@ function Chart({ points }) {
     );
 }
 
-function RendimentoV3({ allEx, week, dayNames, sessions, rend, exId, onOpenEx, onEditDay, onSaveNote }) {
+function RendimentoV3({ allEx, week, dayNames, sessions, rend, exId, onOpenEx, onEditDay, onSaveNote, onRemoveSession }) {
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const weekIdx = (iso) => Math.floor((today - new Date(iso + "T00:00:00")) / (7 * 86400000));
     const nameOf = (k) => String((dayNames && dayNames[k]) || (DAYS.find((d) => d.key === k) || {}).full || "").split("·")[0].trim();
@@ -168,7 +168,10 @@ function RendimentoV3({ allEx, week, dayNames, sessions, rend, exId, onOpenEx, o
                     <div key={x.id} style={{ padding: "11px 0", ...divider }}>
                         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 13 }}>
                             <span>{fmtDate(x.date) + " · " + (real.short || "") + (ficha && x.day !== realKey ? " · ficha de " + ficha.full : "")}</span>
-                            <span style={{ color: C.text4 }}>{[x.durationSec ? Math.max(1, Math.round(x.durationSec / 60)) + " min" : "", EFF[x.effort] || ""].filter(Boolean).join(" · ")}</span>
+                            <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                                <span style={{ color: C.text4 }}>{[x.durationSec ? (x.durationSec < 60 ? x.durationSec + " s" : Math.round(x.durationSec / 60) + " min") : "", EFF[x.effort] || ""].filter(Boolean).join(" · ")}</span>
+                                {onRemoveSession && <button type="button" onClick={() => onRemoveSession(x)} aria-label={"Apagar sessão de " + fmtDate(x.date)} style={{ minWidth: 44, minHeight: 44, margin: "-12px -10px -12px 0", border: "none", background: "transparent", color: C.text4, fontSize: 18, lineHeight: 1, cursor: "pointer" }}>×</button>}
+                            </span>
                         </div>
                         {x.feedback && <div style={{ fontSize: 13, lineHeight: 1.4, color: C.text2, marginTop: 4 }}>“{x.feedback}”</div>}
                     </div>

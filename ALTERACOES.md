@@ -274,3 +274,9 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - **Antes e agora** compara a mesma posição (troca Frente / Lado / Costas); embaixo, as sessões por data. Fotos antigas contam como Frente.
 - Fotos um pouco menores (640 px) e até 18 guardadas (6 sessões).
 - Cache v73.
+
+## v74 — apagar sessão registrada por engano
+- **Rendimento › Sessões:** cada sessão tem um × pra apagar (com confirmação). Sessão com menos de 1 min mostra os segundos, pra achar a finalizada sem querer.
+- A sessão apagada ganha uma marca no aluno (`removedSessions`), então a cópia do celular do aluno não traz de volta. O check-in do dia e as séries anotadas continuam.
+- **Edge Function `student`:** o `sync` agora respeita `removedSessions` (publicar `merge.js` junto com o site).
+- Cache v74.
