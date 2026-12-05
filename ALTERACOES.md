@@ -280,3 +280,8 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - A sessão apagada ganha uma marca no aluno (`removedSessions`), então a cópia do celular do aluno não traz de volta. O check-in do dia e as séries anotadas continuam.
 - **Edge Function `student`:** o `sync` agora respeita `removedSessions` (publicar `merge.js` junto com o site).
 - Cache v74.
+
+## v75 — exercício tirado não volta mais (de verdade)
+- **Causa:** o app do professor baixava cada ficha com uma lista fixa de campos que não incluía a marca de exercício tirado (`removedEx`), nem o combinado fixado (`pinnedNote`) e as fotos de corpo. Ao salvar, a ficha voltava pra nuvem sem eles — e uma cópia antiga do treino (no celular do aluno) devolvia o exercício. Nenhum aluno tinha a marca guardada.
+- **Correção:** a ficha agora vem inteira (só as coleções guardadas à parte ficam de fora). Atualize o app em todos os aparelhos do professor e tire de novo pelo app os exercícios que voltaram: dessa vez fica.
+- Cache v75.

@@ -54,7 +54,12 @@ function mergeCloudRows(rows) {
             const sid = rd.id;
             if (!sid)
                 return;
-            out.students.push({ id: rd.id, name: rd.name, code: rd.code, goal: rd.goal, obs: rd.obs, ackAt: rd.ackAt, freqWeekly: rd.freqWeekly, targetDuration: rd.targetDuration, startDate: rd.startDate, clinicalAlert: rd.clinicalAlert, assessment: rd.assessment, assessmentAt: rd.assessmentAt, photo: rd.photo, reassessments: rd.reassessments, reassessEvery: rd.reassessEvery, consentAt: rd.consentAt, deletionRequestedAt: rd.deletionRequestedAt, memberNo: rd.memberNo, memberNoRev: rd.memberNoRev, memberSince: rd.memberSince, goals: rd.goals, contactPhone: rd.contactPhone, contactEmail: rd.contactEmail, removedSessions: rd.removedSessions });
+            // correção 05/dez: antes era uma lista fixa de campos, que nunca recebeu `removedEx` (a marca
+            // de exercício tirado), `pinnedNote`, `bodyPhotos`, `reassessDoneAt`... O professor baixava a
+            // ficha sem eles e, ao salvar, apagava da nuvem — e o exercício tirado voltava. Agora vai tudo,
+            // menos as coleções guardadas à parte (logo abaixo) e o carimbo de atualização.
+            const { checkins, bestStreak, archives, sessions, dayNames, cardio, cardioLog, recoveryLog, freezes, workouts, messages, updatedAt, ...studentFields } = rd;
+            out.students.push(studentFields);
             out.checkins[sid] = rd.checkins || [];
             out.bestStreak[sid] = rd.bestStreak || 0;
             out.archives[sid] = rd.archives || [];
