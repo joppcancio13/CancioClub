@@ -7,7 +7,7 @@ import { todayISO } from "../../utils/date";
 
 // diário em forma de calendário, separado por mês — cada dia com marcação vira um cartão ao tocar.
 // os recordes ficam junto, como uma fileira de chips acima do mês, em vez de uma tela à parte.
-function DiaryCalendar({ diary, records, month, onMonthChange }) {
+function DiaryCalendar({ diary, records, month, onMonthChange, onShare }) {
     const [selectedDate, setSelectedDate] = useState(null);
     const byDate = {};
     diary.forEach((e) => { byDate[e.date] = e; });
@@ -56,7 +56,9 @@ function DiaryCalendar({ diary, records, month, onMonthChange }) {
                     entry && entry.hasRecord && React.createElement("span", { style: { position: "absolute", top: 3, right: 3 } }, React.createElement(Icon, { name: "star", size: 9, stroke: 10, fill: true, color: "currentColor" })));
             }))),
         selectedEntry
-            ? React.createElement("div", { style: { borderTop: `1px solid ${C.line}`, paddingTop: 14 } }, React.createElement(DiaryEntryCard, { entry: selectedEntry, bare: true }))
+            ? React.createElement("div", { style: { borderTop: `1px solid ${C.line}`, paddingTop: 14 } }, React.createElement(DiaryEntryCard, { entry: selectedEntry, bare: true }),
+                // 11/dez: qualquer treino do diário pode virar card, não só o de hoje
+                onShare && React.createElement("button", { type: "button", className: "cc-tap", onClick: () => onShare(selectedEntry), style: { width: "100%", height: 52, marginTop: 16, borderRadius: 16, border: "none", background: C.text, color: C.ink, fontFamily: F.body, fontWeight: 800, fontSize: 15, cursor: "pointer" } }, "Compartilhar este treino"))
             : !monthHasEntries && React.createElement(PremiumEmptyState, { icon: "calendar", title: "Nenhum treino registrado neste mês.", sub: "Toque num dia com marcação pra ver os detalhes." })));
 }
 export { DiaryCalendar };

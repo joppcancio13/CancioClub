@@ -1394,13 +1394,17 @@ function CancioClub() {
     const hojeKey = loggedTodayKey || (hojeSwap && hojeSwap.date === todayISO() && hojeSwap.sid === alunoId && ((week[hojeSwap.key] || []).length || (cardioFocus && cardioFocus[hojeSwap.key])) ? hojeSwap.key : todayKey);
     const swapHoje = (k) => { const v = { date: todayISO(), sid: alunoId, key: k }; setHojeSwap(v); try { localStorage.setItem("cancio:hoje", JSON.stringify(v)); } catch (e) { } setDay(k); setExpanded(null); };
     const todaySessionAluno = role === "aluno" && alunoId ? ((data && data.sessions && data.sessions[alunoId]) || []).filter((x) => x.date === todayISO()).slice(-1)[0] : null;
-    // compartilhar o treino feito hoje a partir da tela Hoje (mesmo card do fim do treino)
-    const shareTodaySession = () => {
-        const s = todaySessionAluno; if (!s || !alunoStudent) return;
+    // compartilhar uma sessão registrada (hoje pela tela Hoje, ou qualquer dia pelo Diário) — mesmo card
+    // do fim do treino, com a data e a sequência daquele dia
+    const shareSession = (s) => {
+        if (!s || !alunoStudent) return;
         const wk = (data.workouts && data.workouts[alunoId]) || {}; const lst = wk[s.day] || [];
         const dn = ((data.dayNames || {})[alunoId] || {})[s.day] || (DAYS.find((d) => d.key === s.day) || {}).full || "Treino";
-        setShareCard({ name: alunoStudent.name, workoutName: dn, durationLabel: s.durationSec ? fmtDur(s.durationSec) : "—", dateLabel: fmtDate(s.date), targetDate: s.date, streak, tint: tier.tint, isRestDay: s.effort === "descanso", exercises: lst.map((e) => ({ id: e.id, name: e.name, history: e.history, sets: e.sets, setPlan: e.setPlan })) });
+        const ch = (data.checkins && data.checkins[alunoId]) || [];
+        const st = s.date === todayISO() ? streak : computeStreak(trainingWds(wk, data.cardio && data.cardio[alunoId]), new Set(ch), s.date);
+        setShareCard({ name: alunoStudent.name, workoutName: dn, durationLabel: s.durationSec ? fmtDur(s.durationSec) : "—", dateLabel: fmtDate(s.date), targetDate: s.date, streak: st, tint: tier.tint, isRestDay: s.effort === "descanso", exercises: lst.map((e) => ({ id: e.id, name: e.name, history: e.history, sets: e.sets, setPlan: e.setPlan })) });
     };
+    const shareTodaySession = () => shareSession(todaySessionAluno);
     // abrir a aba Recados conta como ler os recados do professor
     useEffect(() => { if (role === "aluno" && alunoId && alunoTab === "recados") markProfRead(alunoId); }, [role, alunoId, alunoTab]);
     const focusStudent = students.find((s) => s.id === focusId);
@@ -1524,7 +1528,7 @@ function CancioClub() {
         role === "aluno" && alunoStudent && avisosOpen && React.createElement("div", { role: "dialog", "aria-modal": "true", "aria-label": "Avisos", style: { position: "fixed", inset: 0, zIndex: 130, background: C.bg, overflowY: "auto" } }, React.createElement("div", { style: { maxWidth: 620, margin: "0 auto", padding: "calc(16px + env(safe-area-inset-top, 0px)) 20px 40px" } }, React.createElement(AvisosV3, { kind: "student", auth: { code: alunoStudent.code }, backLabel: "Perfil", onBack: () => setAvisosOpen(false) }))),
         role === "aluno" && alunoStudent && monthOpen && React.createElement(MonthRecap, { studentName: alunoStudent.name, week, sessions: (data.sessions || {})[alunoId] || [], year: monthOpen.year, month: monthOpen.month, onClose: () => setMonthOpen(null) }),
         role === "aluno" && alunoStudent && weekOpen && React.createElement(WeekSummary, { studentName: alunoStudent.name, week, sessions: (data.sessions || {})[alunoId] || [], weeklyTarget, onClose: () => setWeekOpen(false) }),
-        role === "aluno" && alunoStudent && profileOpen && React.createElement(StudentProfile, { key: "perfil-" + profileKey, onOpenWeek: () => setWeekOpen(true), onOpenAvisos: () => setAvisosOpen(true), student: alunoStudent, diaryCount: (diary || []).length, diaryView: React.createElement(DiaryCalendar, { diary: diary, records: records, month: diaryMonth, onMonthChange: changeDiaryMonth }), week: (data.workouts || {})[alunoId] || emptyWeek(), checkins: (data.checkins || {})[alunoId] || [], freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify: async () => setNotifPerm(await askNotify()), onUpdate: (patch) => updateStudent(alunoId, patch), onOpenCard: () => setMemberCardOpen(true), onOpenSelo: () => setLogoCard(true), onOpenMyData: () => setMyDataOpen(true), onOpenReassess: () => setReassessOpen(true), onMessage: () => { setProfileOpen(false); setAlunoTab("recados"); window.scrollTo(0, 0); }, onLogout: () => { setProfileOpen(false); logout(); }, onClose: () => setProfileOpen(false),
+        role === "aluno" && alunoStudent && profileOpen && React.createElement(StudentProfile, { key: "perfil-" + profileKey, onOpenWeek: () => setWeekOpen(true), onOpenAvisos: () => setAvisosOpen(true), student: alunoStudent, diaryCount: (diary || []).length, diaryView: React.createElement(DiaryCalendar, { diary: diary, records: records, month: diaryMonth, onMonthChange: changeDiaryMonth, onShare: role === "aluno" ? shareSession : null }), week: (data.workouts || {})[alunoId] || emptyWeek(), checkins: (data.checkins || {})[alunoId] || [], freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify: async () => setNotifPerm(await askNotify()), onUpdate: (patch) => updateStudent(alunoId, patch), onOpenCard: () => setMemberCardOpen(true), onOpenSelo: () => setLogoCard(true), onOpenMyData: () => setMyDataOpen(true), onOpenReassess: () => setReassessOpen(true), onMessage: () => { setProfileOpen(false); setAlunoTab("recados"); window.scrollTo(0, 0); }, onLogout: () => { setProfileOpen(false); logout(); }, onClose: () => setProfileOpen(false),
             todayDone: todaySessionAluno ? { name: ((data.dayNames || {})[alunoId] || {})[todaySessionAluno.day] || "Treino", onView: () => { setDay(todaySessionAluno.day); setAlunoTab("treino"); setProfileOpen(false); window.scrollTo(0, 0); } } : null }),
         // abas (20/nov): no nível de cima, pra continuarem à mostra com o Perfil aberto. Só depois do termo e da anamnese.
         role === "aluno" && alunoStudent && alunoStudent.ackAt && alunoStudent.consentAt && alunoStudent.assessmentAt && !assessmentJustDone && React.createElement(TabBarV3, {
@@ -1857,7 +1861,7 @@ function CancioClub() {
                 }),
                 alunoTab === "diario" && React.createElement("div", { style: { paddingBottom: 110 } },
                     React.createElement(BackButton, { onClick: () => setAlunoTab("hoje"), label: "Hoje", style: { marginBottom: 8 } }),
-                    React.createElement(DiaryCalendar, { diary: diary, records: records, month: diaryMonth, onMonthChange: changeDiaryMonth })),
+                    React.createElement(DiaryCalendar, { diary: diary, records: records, month: diaryMonth, onMonthChange: changeDiaryMonth, onShare: role === "aluno" ? shareSession : null })),
                 alunoTab === "recados" && React.createElement("div", { id: "cc-chat" },
                     React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 18 } },
                         React.createElement(PersonAvatar, { photo: data.profPhoto, name: "Prof Cancio", size: 44 }),

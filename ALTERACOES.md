@@ -285,3 +285,10 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - **Causa:** o app do professor baixava cada ficha com uma lista fixa de campos que não incluía a marca de exercício tirado (`removedEx`), nem o combinado fixado (`pinnedNote`) e as fotos de corpo. Ao salvar, a ficha voltava pra nuvem sem eles — e uma cópia antiga do treino (no celular do aluno) devolvia o exercício. Nenhum aluno tinha a marca guardada.
 - **Correção:** a ficha agora vem inteira (só as coleções guardadas à parte ficam de fora). Atualize o app em todos os aparelhos do professor e tire de novo pelo app os exercícios que voltaram: dessa vez fica.
 - Cache v75.
+
+## v76 — compartilhar treino de outro dia
+- **Antes:** passou o dia, o treino não dava mais pra compartilhar (o botão só existia pro treino de hoje).
+- **Agora:** Perfil › Diário › toca no dia › **Compartilhar este treino**. Abre a mesma tela do fim do treino, com a data, as cargas e os recordes daquele dia, e a sequência como estava naquele dia.
+- A lista vem da ficha atual: exercício tirado da ficha depois daquele dia não aparece no card.
+  Arquivos: `App.jsx`, `components/student/DiaryCalendar.jsx`, `utils/streak.js`
+- Cache v76.
