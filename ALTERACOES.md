@@ -314,3 +314,12 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - O cardio livre continua sem contar como treino da semana / sequência.
   Arquivos: `utils/cardioStats.js`, `components/cardio/CardioHistory.jsx`, `cardio/CardioLive.jsx`, `share/ShareStudio.jsx`, `student/StudentProfile.jsx`, `student/DiaryEntryCard.jsx`, `utils/workout.js`, `utils/merge.js`, `supabase/functions/student/merge.js`, `App.jsx`
 - Cache v78.
+
+## v79 — cardio etapa 3: o professor vê o cardio do aluno
+- **Ficha do aluno (resumo):** bloco **Cardio** abaixo do Rendimento ("N atividades no mês" · última atividade); só aparece se o aluno tem cardio.
+- Abre a mesma tela "Seu cardio" (totais, km por semana, recordes, gráfico, percursos), sem Gravar/Apagar/Compartilhar.
+- **Comentar a atividade:** frases prontas ou texto livre; chega pro aluno como recado ("Sobre a sua corrida de 5,2 km de segunda (14/12): …"). O recado guarda `cardioId`/`note`; na lista a atividade fica "· comentado".
+- **Lista de alunos:** cardio de hoje no status ("✓ corrida 5,2 km hoje" ou "✓ feito hoje · 54 min + corrida 5,2 km").
+- Função do aluno (Supabase) sem mudança.
+  Arquivos: `cardio/CardioHistory.jsx`, `professor/FichaV3.jsx`, `professor/AlunosV3.jsx`, `App.jsx`
+- Cache v79.

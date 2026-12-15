@@ -443,6 +443,7 @@ function CancioClub() {
     // cardio com GPS (15/dez): { type, planned, fromPlan } — reabre sozinho se havia atividade gravando
     const [cardioLive, setCardioLive] = useState(() => { try { const v = JSON.parse(localStorage.getItem("cancio:cardioLive") || "null"); return v ? { type: v.type, resume: true } : null; } catch (e) { return null; } });
     const [cardioHistOpen, setCardioHistOpen] = useState(false); // área de cardio (etapa 2)
+    const [profCardioOpen, setProfCardioOpen] = useState(false); // cardio do aluno visto pelo professor (etapa 3)
     const [cardioAuto, setCardioAuto] = useState(false); // "Começar cardio" no Hoje já liga o cronômetro
     const addLibrary = (name, url, tag, catalogId) => setData((p) => { const next = { ...p, library: [...(p.library || []), { id: uid(), name, url: url || "", tag: tag || "", ...(catalogId ? { catalogId } : {}) }] }; syncGlobalToCloud(next); return next; });
     // Biblioteca (18/nov): ligar um nome ao catálogo do volume vale pra biblioteca e pra todas as fichas com esse nome
@@ -1012,8 +1013,8 @@ function CancioClub() {
     const notifyStudentMsg = (text) => { if (role !== "aluno" || !alunoStudent) return; pushEvent("student", { code: alunoStudent.code, type: /senti dor|\bdor\b|doeu|doendo/i.test(text) ? "dor" : "recado", text }); };
     const sendMessage = (text, sid) => { notifyStudentMsg(text); return sendMessageRaw(text, sid); };
     const sendMessageRaw = (text, sid) => setData((p) => { const next = { ...p, messages: [...(p.messages || []), { id: uid(), studentId: sid || focusId, text, date: new Date().toISOString(), read: false }] }; syncStudentToCloud(next, sid || focusId); return next; });
-    const replyMessage = (text, sid) => { if (!demoRealRef.current) pushEvent("prof", { type: "resposta", studentId: sid, text }); return replyMessageRaw(text, sid); };
-    const replyMessageRaw = (text, sid) => setData((p) => { const next = { ...p, messages: [...(p.messages || []), { id: uid(), studentId: sid, fromProf: true, text, date: new Date().toISOString(), read: false }] }; syncStudentToCloud(next, sid); return next; });
+    const replyMessage = (text, sid, extra) => { if (!demoRealRef.current) pushEvent("prof", { type: "resposta", studentId: sid, text }); return replyMessageRaw(text, sid, extra); };
+    const replyMessageRaw = (text, sid, extra) => setData((p) => { const next = { ...p, messages: [...(p.messages || []), { ...(extra || {}), id: uid(), studentId: sid, fromProf: true, text, date: new Date().toISOString(), read: false }] }; syncStudentToCloud(next, sid); return next; });
     const markThreadRead = (sid) => setData((p) => { const next = { ...p, messages: (p.messages || []).map((m) => (m.studentId === sid && !m.fromProf ? { ...m, read: true } : m)) }; syncStudentToCloud(next, sid); return next; });
     const markProfRead = (sid) => setData((p) => { const next = { ...p, messages: (p.messages || []).map((m) => (m.studentId === sid && m.fromProf && !m.read ? { ...m, read: true } : m)) }; syncStudentToCloud(next, sid); return next; });
     const markRead = (id) => setData((p) => { const msg = (p.messages || []).find((m) => m.id === id); const next = { ...p, messages: (p.messages || []).map((m) => (m.id === id ? { ...m, read: true } : m)) }; if (msg)
@@ -1569,6 +1570,9 @@ function CancioClub() {
         feedbackModal && React.createElement(FeedbackModal, { question: feedbackModal.question, onSend: (txt) => { submitFeedback(feedbackModal.sessionId, txt); const sd = feedbackModal.shareData; setFeedbackModal(null); if (sd)
                 setShareCard(sd); }, onSkip: () => { const sd = feedbackModal.shareData; setFeedbackModal(null); if (sd)
                 setShareCard(sd); } }),
+        role === "prof" && profUnlocked && profStudent && profCardioOpen && React.createElement(CardioHistory, { list: cardioList(data, profId), today: todayISO(), onClose: () => setProfCardioOpen(false), onNew: () => { }, onShare: () => { }, onDelete: () => { },
+            prof: { name: profStudent.name, comments: (eid) => (data.messages || []).filter((m) => m.studentId === profId && m.fromProf && m.cardioId === eid),
+                onComment: (e, note) => { const WDs = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"]; const d = new Date(e.date + "T12:00:00"); const what = String(e.activity || "cardio").toLowerCase() + (cardioKm(e) ? " de " + String(Math.round(cardioKm(e) * 100) / 100).replace(".", ",") + " km" : ""); const when = e.date === todayISO() ? "de hoje" : "de " + WDs[d.getDay()] + " (" + d.getDate() + "/" + (d.getMonth() + 1) + ")"; replyMessage("Sobre a sua " + what + " " + when + ": " + note, profId, { cardioId: e.id, note }); } } }),
         role === "aluno" && alunoStudent && cardioHistOpen && React.createElement(CardioHistory, { list: cardioList(data, alunoId), today: todayISO(), onClose: () => setCardioHistOpen(false), onNew: () => { setCardioHistOpen(false); setCardioLive({ type: "corrida" }); }, onShare: shareCardioEntry, onDelete: deleteCardio }),
         role === "aluno" && alunoStudent && cardioLive && React.createElement(CardioLive, { onHistory: cardioLive.fromPlan ? null : () => { setCardioLive(null); setCardioHistOpen(true); }, initialType: cardioLive.type, planned: cardioLive.planned && typeof cardioLive.planned === "object" ? cardioLive.planned : null, onClose: () => setCardioLive(null), onSave: saveCardioLive }),
         shareCard && React.createElement(React.Suspense, { fallback: React.createElement("div", { className: "cc-fade-in", style: { position: "fixed", inset: 0, zIndex: 100, background: "rgba(5,6,10,.92)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: F.mono, fontSize: 13, color: C.muted } }, "carregando…") }, React.createElement(ShareCard, { data: shareCard, onClose: () => setShareCard(null) })),
@@ -1728,6 +1732,7 @@ function CancioClub() {
                                 onEdit: (k) => { setDay(k); setExpanded(null); setProfViewMode("edit"); setFichaTab("treino"); window.scrollTo(0, 0); },
                                 onOpenRend: () => { setRendEx(null); setFichaTab("rend"); window.scrollTo(0, 0); },
                                 onOpenVol: () => { setFichaTab("volume"); window.scrollTo(0, 0); },
+                                cardioBlock: (() => { const cl = cardioList(data, profId); if (!cl.length) return null; const m = cardioTotals(cl, todayISO()).month; const last = cl[0]; const WDs = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"]; const when = last.date === todayISO() ? "hoje" : WDs[new Date(last.date + "T12:00:00").getDay()] + " " + Number(last.date.slice(8)) + "/" + Number(last.date.slice(5, 7)); return { kicker: "Cardio · " + (m.count ? m.count + (m.count === 1 ? " atividade" : " atividades") + " no mês" : cl.length + " no histórico"), line: "Última: " + String(last.activity || "cardio").toLowerCase() + (cardioKm(last) ? " " + String(Math.round(cardioKm(last) * 100) / 100).replace(".", ",") + " km" : "") + " · " + when, onOpen: () => setProfCardioOpen(true) }; })(),
                             });
                         }
                         else if (fichaTab === "rend") {

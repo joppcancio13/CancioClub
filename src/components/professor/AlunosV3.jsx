@@ -116,9 +116,17 @@ function AlunosV3({ rows, data, now, search, onSearch, onAdd, onOpen, onAttn, on
     const FILTERS = [["todos", "Todos", enriched.length], ["hoje", "Treinam hoje", enriched.filter(trainsToday).length], ["atencao", "Atenção", attn.length]];
     const list = enriched.filter((r) => (!q || r.s.name.toLowerCase().includes(q)) && (filter === "todos" || (filter === "hoje" ? trainsToday(r) : !!r.alert)))
         .sort((a, b) => String(a.s.name).localeCompare(String(b.s.name), "pt-BR"));
+    // cardio registrado hoje (15/dez): "corrida 5,2 km" — sem as atividades que o aluno apagou
+    const cardioToday = (s) => {
+        const gone = new Set(Object.entries(s.removedCardio || {}).filter(([, t]) => t > 0).map(([id]) => id));
+        const cs = ((data.cardioLog && data.cardioLog[s.id]) || []).filter((c) => c && c.date === today && !gone.has(c.id));
+        return cs.length ? cs.map((c) => String(c.activity || "cardio").toLowerCase() + (Number(c.km) ? " " + br(Number(c.km)) + " km" : " " + (c.minutes || 0) + " min")).join(" + ") : null;
+    };
     const status = (r) => {
+        const ct = cardioToday(r.s);
         if (r.onPista) return { t: "treinando agora", strong: true };
-        if (r.done || (r.live && r.live.finished)) return { t: "✓ feito hoje" + (r.sessToday && r.sessToday.durationSec ? " · " + Math.round(r.sessToday.durationSec / 60) + " min" : "") };
+        if (r.done || (r.live && r.live.finished)) return { t: "✓ feito hoje" + (r.sessToday && r.sessToday.durationSec ? " · " + Math.round(r.sessToday.durationSec / 60) + " min" : "") + (ct ? " + " + ct : "") };
+        if (ct) return { t: "✓ " + ct + " hoje" };
         if (r.alert) return { t: r.alert.t, warn: WARN.has(r.alert.k) };
         return { t: r.sub || "" };
     };

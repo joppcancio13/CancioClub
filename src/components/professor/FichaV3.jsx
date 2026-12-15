@@ -30,7 +30,7 @@ function statusOf(r) {
     return low ? { t: "abaixo", c: C.accent } : high ? { t: "no teto", c: C.text } : { t: "no alvo", c: C.text2 };
 }
 
-function FichaV3({ student, week, dayNames, sessions, todayKey, cardio, rend, onAula, onEdit, onOpenRend, onOpenVol }) {
+function FichaV3({ student, week, dayNames, sessions, todayKey, cardio, rend, onAula, onEdit, onOpenRend, onOpenVol, cardioBlock }) {
     const [openEx, setOpenEx] = useState(null);
     const days = DAYS.filter((d) => (week[d.key] || []).length);
     const nameOf = (k) => String((dayNames && dayNames[k]) || (DAYS.find((d) => d.key === k) || {}).full || "").split("·")[0].trim();
@@ -141,6 +141,17 @@ function FichaV3({ student, week, dayNames, sessions, todayKey, cardio, rend, on
                 </span>
                 <span aria-hidden="true" style={{ color: C.text3 }}>›</span>
             </button>
+
+            {/* 15/dez: cardio do aluno (GPS, esteira…) — abre o histórico com recordes e percursos */}
+            {cardioBlock && (
+                <button type="button" onClick={cardioBlock.onOpen} style={{ marginTop: 10, width: "100%", minHeight: 60, display: "flex", alignItems: "center", gap: 12, padding: "0 14px", borderRadius: 16, border: "none", background: C.panel, color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
+                    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
+                        <span style={kicker}>{cardioBlock.kicker}</span>
+                        <span style={{ fontSize: 15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{cardioBlock.line}</span>
+                    </span>
+                    <span aria-hidden="true" style={{ color: C.text3 }}>›</span>
+                </button>
+            )}
 
             <div style={{ marginTop: 26, display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
                 <span style={kicker}>{"Volume · " + rangeLabel}</span>
