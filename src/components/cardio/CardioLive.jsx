@@ -32,7 +32,7 @@ function RouteSvg({ route, h = 220 }) {
     );
 }
 
-function CardioLive({ initialType, planned, onClose, onSave }) {
+function CardioLive({ initialType, planned, onClose, onSave, onHistory }) {
     const saved = useRef(load()).current;
     const [type, setType] = useState(saved ? saved.type : initialType || "corrida");
     const act = activityOf(type);
@@ -136,7 +136,10 @@ function CardioLive({ initialType, planned, onClose, onSave }) {
 
     if (phase === "pick") return shell(
         <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "8px 20px calc(env(safe-area-inset-bottom) + 20px)", display: "flex", flexDirection: "column", gap: 18 }}>
-            <span style={{ fontFamily: F.display, fontSize: 38, fontWeight: 900, fontStretch: "125%", lineHeight: 1 }}>BORA?</span>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 12 }}>
+                <span style={{ fontFamily: F.display, fontSize: 38, fontWeight: 900, fontStretch: "125%", lineHeight: 1 }}>BORA?</span>
+                {onHistory && <button type="button" onClick={onHistory} style={{ minHeight: 40, padding: 0, border: "none", background: "none", color: C.text2, fontFamily: F.body, fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Seu cardio ›</button>}
+            </div>
             {[["NA RUA · COM GPS", ACTIVITIES.filter((a) => a.gps)], ["NA ACADEMIA · SEM GPS", ACTIVITIES.filter((a) => !a.gps)]].map(([label, list]) => (
                 <div key={label} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     <span style={COL_LABEL}>{label}</span>

@@ -80,10 +80,21 @@ function computeRecords(week) {
 function buildDiary(data, studentId) {
     const sessions = (data && data.sessions && data.sessions[studentId]) || [];
     const workouts = (data && data.workouts && data.workouts[studentId]) || emptyWeek();
-    const cardioLog = (data && data.cardioLog && data.cardioLog[studentId]) || [];
+    const stu = ((data && data.students) || []).find((x) => x.id === studentId);
+    const goneC = new Set(Object.entries((stu && stu.removedCardio) || {}).filter(([, t]) => t > 0).map(([id]) => id));
+    const cardioLog = ((data && data.cardioLog && data.cardioLog[studentId]) || []).filter((c) => c && !goneC.has(c.id));
     const recoveryLog = (data && data.recoveryLog && data.recoveryLog[studentId]) || {};
     const dayNames = (data && data.dayNames && data.dayNames[studentId]) || {};
-    return [...sessions].sort((a, b) => (a.date < b.date ? 1 : -1)).map((s) => {
+    // 15/dez: dia só de cardio (corrida pelo GPS, esteira…) sem treino finalizado também vira um dia do diário
+    const sessDates = new Set(sessions.map((s) => s.date));
+    const cardioDays = [...new Set(cardioLog.filter((c) => !sessDates.has(c.date)).map((c) => c.date))].map((date) => {
+        const cs = cardioLog.filter((c) => c.date === date);
+        const recovery = recoveryLog[date];
+        const label = cs.map((c) => c.activity + (Number(c.km) ? " " + String(Math.round(Number(c.km) * 10) / 10).replace(".", ",") + " km" : "")).join(" + ");
+        return { id: "cardio-" + date, date, day: null, cardioOnly: true, dayLabel: label || "Cardio", exercises: [], cardio: cs, durationSec: cs.reduce((n, c) => n + (Number(c.durationSec) || (Number(c.minutes) || 0) * 60), 0), recovery: recovery && (recovery.hydration || recovery.sleep || recovery.mobility) ? recovery : null, hasRecord: false };
+    });
+    return [...sessions.map((s) => ({ s })), ...cardioDays.map((c) => ({ c }))].sort((a, b) => ((a.s || a.c).date < (b.s || b.c).date ? 1 : -1)).map(({ s, c }) => {
+        if (c) return c;
         const dayInfo = DAYS.find((d) => d.key === s.day);
         const dayLabel = (dayNames && dayNames[s.day]) || (dayInfo ? dayInfo.full : s.day);
         const exercises = (workouts[s.day] || []).map((ex) => {

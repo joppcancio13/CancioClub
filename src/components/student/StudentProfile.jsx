@@ -59,7 +59,7 @@ function Spark({ pts, h, stroke }) {
     return React.createElement("svg", { viewBox: `0 0 320 ${h}`, width: "100%", height: h, preserveAspectRatio: "none", "aria-hidden": "true" }, React.createElement("polyline", { points: d, fill: "none", stroke: C.silver, strokeWidth: stroke || 2.5, strokeLinejoin: "round", vectorEffect: "non-scaling-stroke" }));
 }
 
-function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify, onUpdate, onOpenCard, onOpenSelo, onOpenMyData, onOpenReassess, onMessage, onLogout, onClose, todayDone, diaryView, diaryCount, onOpenWeek, onOpenAvisos }) {
+function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify, onUpdate, onOpenCard, onOpenSelo, onOpenMyData, onOpenReassess, onMessage, onLogout, onClose, todayDone, diaryView, diaryCount, onOpenWeek, onOpenAvisos, cardioRow }) {
     const [view, setView] = useState(null);
     const [contact, setContact] = useState(null);
     const [goalForm, setGoalForm] = useState(null);
@@ -216,6 +216,7 @@ function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTa
         React.createElement("div", { style: { display: "flex", flexDirection: "column" } },
             onOpenWeek && row("Resumo da semana", "Treinos, recordes e séries da semana", onOpenWeek),
             diaryView && row("Diário", diaryCount ? diaryCount + (diaryCount === 1 ? " treino registrado" : " treinos registrados") : "Seus treinos dia a dia", () => setView("diario")),
+            cardioRow && row("Cardio", cardioRow.sub, cardioRow.onOpen),
             row("Metas", g0 ? (g0.unit ? kgs(g0.cur) + " de " + kgs(g0.target) + " kg" : g0.cur + " de " + g0.target) + " · " + (g0.fixed ? "treinos nesta semana" : g0.name || "sua meta") : "Criar uma meta", () => setView("metas")),
             row("Ajustes", "Contato, anamnese, avisos e seus dados", () => setView("ajustes"))),
         // convite: um cartão próprio no fim, em vez de mais uma linha da lista

@@ -237,6 +237,7 @@ function summarizeCardio(data) {
         title: String(e.activity || a.label || "Cardio").toUpperCase(), km: km ? km.toFixed(2).replace(".", ",") : null,
         time: sec ? fmtClock(sec) : null, rate: rateOf({ ...e, km, durationSec: sec }), route: Array.isArray(e.route) ? e.route : [],
         best: best ? (a.unit === "speed" ? fmtSpeed(1000, best) + " km/h" : fmtPace(best) + " /km") : null, splits, date: dateTag(data.targetDate),
+        records: Array.isArray(data.records) ? data.records.filter((r) => typeof r === "string") : [],
     };
 }
 function drawRoute(ctx, route, x, y, w, h, lw) {
@@ -259,7 +260,7 @@ function drawCardioCard(ctx, c, ball, phrase) {
     safeDraw(ctx, hq(ball.small, 64), L, SAFE_T - 40, 64, 64);
     ctx.fillStyle = TEXT; font(ctx, 900, 30, "expanded"); spaced(ctx, "CANCIO CLUB", L + 84, SAFE_T + 4, 5);
     ctx.fillStyle = MUTED; font(ctx, 500, 26); spaced(ctx, c.date, R, SAFE_T + 4, 2, "right");
-    ctx.fillStyle = "#C6D2E4"; font(ctx, 700, 24); spaced(ctx, c.title, L, 470, 6);
+    ctx.fillStyle = "#C6D2E4"; font(ctx, 700, 24); spaced(ctx, c.title + (c.records.length ? "  ·  ★ " + c.records[0].toUpperCase() : ""), L, 470, 6);
     // número principal: a distância (ou o tempo, quando não tem km)
     const main = c.km || c.time || "—", unit = c.km ? "km" : "";
     ctx.fillStyle = TEXT; font(ctx, 900, 230, "condensed"); ctx.textAlign = "left"; ctx.fillText(main, L - 8, 690);
@@ -287,6 +288,7 @@ function drawCardioNumbers(ctx, c, ball) {
     let y = SAFE_T + Math.max(0, (SAFE_B - SAFE_T - blockH) / 2);
     shadowOn(ctx); safeDraw(ctx, hq(ball.big, 170), cx - 85, y, 170, 170); y += 250;
     ctx.fillStyle = "#FFFFFF"; fitSize(ctx, c.title, 900, 72, W - 140, 40, "expanded"); ctx.textAlign = "center"; ctx.fillText(c.title, cx, y); y += 110;
+    if (c.records.length) { font(ctx, 800, 28); spaced(ctx, "★ " + c.records[0].toUpperCase(), cx, y - 40, 5, "center"); y += 30; }
     items.forEach(([v, l]) => { font(ctx, 700, 24); spaced(ctx, l, cx, y, 6, "center"); font(ctx, 900, 92, "condensed"); ctx.textAlign = "center"; ctx.fillText(v, cx, y + 92); y += 170; });
     font(ctx, 900, 26, "expanded"); spaced(ctx, "CANCIO CLUB", cx, y + 20, 8, "center");
     shadowOff(ctx); ctx.textAlign = "left";

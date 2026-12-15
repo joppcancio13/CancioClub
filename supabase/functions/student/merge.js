@@ -117,6 +117,14 @@ function mergeStudentRow(cloud, incoming) {
     const goneS = new Set(Object.entries(c.removedSessions || {}).filter(([, t]) => t > 0).map(([id]) => id));
     if (goneS.size) out.sessions = out.sessions.filter((x) => !goneS.has(x.id));
     out.cardioLog = unionById(c.cardioLog, i.cardioLog);
+    // cardio apagado pelo aluno (removedCardio { id: carimbo }, 15/dez): as marcas dos dois lados se
+    // somam e a atividade sai de vez — a cópia de outro aparelho não traz de volta
+    const remC = { ...(c.removedCardio || {}), ...(i.removedCardio || {}) };
+    if (Object.keys(remC).length) {
+        out.removedCardio = remC;
+        const goneC = new Set(Object.entries(remC).filter(([, t]) => t > 0).map(([id]) => id));
+        out.cardioLog = out.cardioLog.filter((x) => !goneC.has(x.id));
+    }
     out.recoveryLog = { ...(c.recoveryLog || {}), ...(i.recoveryLog || {}) }; // por data; o aluno marca/desmarca
     out.bestStreak = Math.max(c.bestStreak || 0, i.bestStreak || 0);
     const cf = c.freezes || { month: "", used: 0 }, inf = i.freezes || { month: "", used: 0 };

@@ -303,3 +303,14 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - Ainda não: o cardio livre não aparece no Diário nem conta como treino da semana (etapa 2, junto com histórico e recordes).
   Arquivos: `utils/gps.js`, `components/cardio/CardioLive.jsx`, `share/ShareStudio.jsx`, `student/HojeV3.jsx`, `student/CardioV3.jsx`, `shared/Icon.jsx`, `App.jsx`
 - Cache v77.
+
+## v78 — cardio etapa 2: "Seu cardio"
+- **Onde:** Perfil › **Cardio** e, na tela de gravação, **Seu cardio ›**.
+- **Por esporte** (Corrida inclui esteira · Caminhada · Bike inclui ergométrica): semana, mês e ano (km, atividades, tempo), km por semana (8 semanas), recordes (melhor 1/5/10/21 km pelas parciais do GPS, maior distância, melhor ritmo médio, mais tempo), gráfico do ritmo médio e a lista com a miniatura do percurso.
+- **Atividade:** percurso, números, parciais, selos de recorde, Compartilhar e **Apagar** (marca `removedCardio` no cadastro do aluno; a atividade não volta pela cópia de outro aparelho).
+- **Diário:** dias só de cardio entram no calendário e podem ser compartilhados; no dia de treino o cardio mostra também os km.
+- **Card do cardio:** mostra o recorde batido (o mais importante), ex.: "★ MELHOR 5 KM".
+- **Função do aluno (Supabase) atualizada junto:** soma as marcas de cardio apagado dos dois lados e tira a atividade.
+- O cardio livre continua sem contar como treino da semana / sequência.
+  Arquivos: `utils/cardioStats.js`, `components/cardio/CardioHistory.jsx`, `cardio/CardioLive.jsx`, `share/ShareStudio.jsx`, `student/StudentProfile.jsx`, `student/DiaryEntryCard.jsx`, `utils/workout.js`, `utils/merge.js`, `supabase/functions/student/merge.js`, `App.jsx`
+- Cache v78.

@@ -200,6 +200,9 @@ function mergeLocalActivityInto(merged, local, sid) {
     if (goneS.size && (merged.sessions[sid] || []).some((x) => goneS.has(x.id))) merged.sessions[sid] = merged.sessions[sid].filter((x) => !goneS.has(x.id));
     const cl = unionById(merged.cardioLog[sid], local.cardioLog && local.cardioLog[sid]);
     if (cl) { merged.cardioLog[sid] = cl; changed = true; }
+    // cardio apagado (marca removedCardio no cadastro do aluno) não volta pela cópia deste aparelho
+    const goneC = removedSet(st && st.removedCardio);
+    if (goneC.size && (merged.cardioLog[sid] || []).some((x) => goneC.has(x.id))) merged.cardioLog[sid] = merged.cardioLog[sid].filter((x) => !goneC.has(x.id));
     const lr = (local.recoveryLog && local.recoveryLog[sid]) || {};
     const cr = merged.recoveryLog[sid] || {};
     const missingDates = Object.keys(lr).filter((dt) => !(dt in cr));
