@@ -328,3 +328,11 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - Na tela de cardio do aluno (ficha › Cardio), cada atividade tem **Apagar atividade** (com confirmação). Usa a mesma marca `removedCardio` do aluno: sai do histórico e dos recordes e não volta pela cópia do celular.
   Arquivos: `cardio/CardioHistory.jsx`, `App.jsx`
 - Cache v80.
+
+## v81 — foto do painel no cardio manual
+- No registro manual (esteira, bike, elíptico, ou GPS que não pegou), botão opcional **Foto do painel**: comprovante; nada é lido da foto.
+- A foto é comprimida no aparelho (720 px, JPEG) e sobe pela função do aluno (ação `cardioPhoto`) pro bucket público `cardio-photos` (só JPEG, até 500 KB, nome aleatório na pasta do aluno). A atividade guarda só o link — o cadastro e o armazenamento do aparelho não incham.
+- Sem conexão na hora de salvar: a atividade fica sem a foto e o aluno é avisado.
+- A foto aparece no detalhe da atividade e como miniatura na lista (aluno e professor). Compartilhar abre em **Números** sobre a foto.
+  Arquivos: `utils/cardioStats.js`, `cardio/CardioLive.jsx`, `cardio/CardioHistory.jsx`, `share/ShareStudio.jsx`, `supabase/functions/student/index.ts`, `App.jsx`
+- Cache v81.

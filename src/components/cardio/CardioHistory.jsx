@@ -18,7 +18,8 @@ const dLabel = (iso) => { const [y, m, d] = iso.split("-").map(Number); return W
 const km2 = (v) => (Math.round(v * 100) / 100).toFixed(v >= 100 ? 0 : v >= 10 ? 1 : 2).replace(".", ",");
 const hours = (sec) => { const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60); return h ? h + "h" + String(m).padStart(2, "0") : m + " min"; };
 
-function Thumb({ route }) {
+function Thumb({ route, photo }) {
+    if (photo) return <img src={photo} alt="" style={{ flex: "none", width: 56, height: 44, borderRadius: 10, objectFit: "cover" }} />;
     const lines = projectRoute(route, 56, 44, 4);
     return (
         <span style={{ flex: "none", width: 56, height: 44, borderRadius: 10, background: C.bg, display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -73,6 +74,7 @@ function CardioHistory({ list, today, onClose, onNew, onShare, onDelete, prof })
             <>
                 <span style={{ fontSize: 15, color: C.text3, marginTop: -6 }}>{dLabel(open.date)}{open.mode === "gps" ? " · GPS" : ""}</span>
                 {Array.isArray(open.route) && open.route.length > 0 && <div style={{ padding: 12, borderRadius: 16, background: C.panel }}><RouteSvg route={open.route} /></div>}
+                {open.photo && <a href={open.photo} target="_blank" rel="noreferrer" style={{ display: "block", borderRadius: 16, overflow: "hidden", background: C.panel }}><img src={open.photo} alt="Foto do painel" style={{ display: "block", width: "100%", maxHeight: 320, objectFit: "contain" }} /></a>}
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8 }}>
                     {[[kmOf(open) ? km2(kmOf(open)) : "—", "KM"], [fmtClock(secOf(open)), "TEMPO"], [rate ? rate.split(" ")[0] : "—", og.unit === "speed" ? "KM/H" : "RITMO /KM"]].map(([v, l]) => <div key={l} style={{ display: "flex", flexDirection: "column", gap: 4 }}><span style={COL_LABEL}>{l}</span>{num(v, 34)}</div>)}
                 </div>
@@ -191,7 +193,7 @@ function CardioHistory({ list, today, onClose, onNew, onShare, onDelete, prof })
             <div style={{ display: "flex", flexDirection: "column" }}>
                 {mine.map((e) => { const rate = rateTxt(e); return (
                     <button key={e.id} type="button" onClick={() => setOpenId(e.id)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", border: "none", background: "none", boxShadow: `inset 0 -1px 0 ${C.line}`, color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
-                        <Thumb route={e.route} />
+                        <Thumb route={e.route} photo={e.photo} />
                         <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                             <span style={{ fontSize: 15, fontWeight: 700 }}>{e.activity || g.label}{effortsOf(e)[5] && rec.efforts[5] && rec.efforts[5].id === e.id ? " ★" : ""}{prof && prof.comments(e.id).length ? <span style={{ fontSize: 11, fontWeight: 600, color: C.text3 }}>{"  · comentado"}</span> : null}</span>
                             <span style={{ fontSize: 13, color: C.text3, fontVariantNumeric: "tabular-nums" }}>{[dLabel(e.date), kmOf(e) ? km2(kmOf(e)) + " km" : null, fmtClock(secOf(e)), rate].filter(Boolean).join(" · ")}</span>

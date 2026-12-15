@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { C, F, KICKER, COL_LABEL, SILVER } from "../../styles/tokens";
 import { haptic } from "../../utils/misc";
+import { readPanelPhoto } from "../../utils/cardioStats";
 import { todayISO } from "../../utils/date";
 import { ACTIVITIES, activityOf, newTrack, addPoint, breakSegment, currentPace, packRoute, projectRoute, fmtKm, fmtClock, fmtPace, fmtSpeed } from "../../utils/gps";
 
@@ -37,6 +38,7 @@ function CardioLive({ initialType, planned, onClose, onSave, onHistory }) {
     const [type, setType] = useState(saved ? saved.type : initialType || "corrida");
     const act = activityOf(type);
     const [phase, setPhase] = useState(saved ? "live" : "pick"); // pick → live → summary
+    const [photoBusy, setPhotoBusy] = useState(false);
     const [t, setT] = useState(saved ? saved.t : null);
     const track = useRef(saved ? saved.track : newTrack());
     const [, bump] = useState(0);
@@ -101,6 +103,7 @@ function CardioLive({ initialType, planned, onClose, onSave, onHistory }) {
         const entry = { date: todayISO(), activity: act.label, type, minutes: Math.max(1, Math.round(durationSec / 60)), durationSec, km: km || undefined, effort: log.effort || undefined, mode: act.gps && log.route.length ? "gps" : "manual" };
         if (log.route.length) entry.route = log.route;
         if (log.splits.length) entry.splits = log.splits;
+        if (log.photo) entry.photo = log.photo; // foto do painel (comprovante)
         haptic("confirm"); onSave(entry, share);
     };
 
@@ -233,6 +236,26 @@ function CardioLive({ initialType, planned, onClose, onSave, onHistory }) {
                     </label>
                 </div>
             )}
+            {/* foto do painel (16/dez): comprovante opcional do registro manual — nada é lido dela */}
+            {(!act.gps || !log.route.length) && (log.photo ? (
+                <div style={{ display: "flex", alignItems: "center", gap: 12, padding: 10, borderRadius: 16, background: C.panel }}>
+                    <img src={log.photo} alt="Foto do painel" style={{ width: 64, height: 64, flex: "none", borderRadius: 10, objectFit: "cover" }} />
+                    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                        <span style={{ fontSize: 15, fontWeight: 700 }}>Foto do painel</span>
+                        <span style={{ fontSize: 13, color: C.text3 }}>Vai junto com a atividade</span>
+                    </span>
+                    <button type="button" onClick={() => setLog((l) => ({ ...l, photo: null }))} style={{ minHeight: 44, padding: "0 12px", border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 13, cursor: "pointer" }}>Tirar</button>
+                </div>
+            ) : (
+                <label style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 56, padding: "0 14px", borderRadius: 16, boxShadow: "inset 0 0 0 1px " + C.line, cursor: "pointer" }}>
+                    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                        <span style={{ fontSize: 15, fontWeight: 700 }}>{photoBusy ? "Carregando foto…" : "Foto do painel"}</span>
+                        <span style={{ fontSize: 13, color: C.text3 }}>Opcional · comprova o treino e entra no card</span>
+                    </span>
+                    <span aria-hidden="true" style={{ fontSize: 22, color: C.text3 }}>+</span>
+                    <input type="file" accept="image/*" capture="environment" style={{ display: "none" }} onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return; setPhotoBusy(true); readPanelPhoto(f).then((ph) => { haptic("tick"); setLog((l) => ({ ...l, photo: ph })); }).catch(() => window.alert("Não consegui abrir essa foto. Tenta outra.")).finally(() => setPhotoBusy(false)); }} />
+                </label>
+            ))}
             {log.splits.length > 0 && (
                 <div style={{ display: "flex", flexDirection: "column" }}>
                     <span style={{ ...COL_LABEL, marginBottom: 6 }}>PARCIAIS</span>

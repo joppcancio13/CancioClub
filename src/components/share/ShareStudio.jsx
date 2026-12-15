@@ -314,6 +314,8 @@ function ShareStudio({ data, onClose }) {
     const [mode, setMode] = useState("card");
     const [photo, setPhoto] = useState(null);
     const [ready, setReady] = useState(false);
+    // cardio com foto do painel (16/dez): abre em Números já sobre a foto
+    useEffect(() => { const ph = data && data.isCardio && data.cardio && data.cardio.photo; if (!ph) return; let off = false; (String(ph).startsWith("data:") ? Promise.resolve(ph) : fetch(ph).then((r) => r.blob()).then((b) => URL.createObjectURL(b))).then(loadImg).catch(() => null).then((img) => { if (!off && img) { setPhoto(img); setMode("numeros"); } }); return () => { off = true; }; }, []);
     const [busy, setBusy] = useState(false);
     const [toast, setToast] = useState(null);
     const [showMissing, setShowMissing] = useState(false);

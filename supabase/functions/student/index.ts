@@ -146,5 +146,29 @@ Deno.serve(async (req: Request) => {
     return json({ ok: true });
   }
 
+  // 16/dez: foto do painel da esteira/bike (comprovante opcional do cardio manual). O app comprime
+  // (JPEG ~720 px) e manda em base64; aqui confere o tamanho, grava no bucket público "cardio-photos"
+  // numa pasta do aluno, com nome aleatório, e devolve o link. A atividade guarda só esse link.
+  if (action === "cardioPhoto") {
+    const img = typeof body?.image === "string" ? body.image : "";
+    const PREFIX = "data:image/jpeg;base64,";
+    if (!img.startsWith(PREFIX)) return json({ error: "foto inválida" }, 400);
+    let bytes: Uint8Array;
+    try {
+      const bin = atob(img.slice(PREFIX.length));
+      bytes = new Uint8Array(bin.length);
+      for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+    } catch {
+      return json({ error: "foto inválida" }, 400);
+    }
+    if (bytes.length > 400 * 1024) return json({ error: "foto grande demais" }, 413);
+    if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return json({ error: "foto inválida" }, 400);
+    const path = String(row.data.id) + "/" + crypto.randomUUID() + ".jpg";
+    const { error: stErr } = await admin.storage.from("cardio-photos").upload(path, bytes, { contentType: "image/jpeg", upsert: false });
+    if (stErr) return json({ error: "erro ao guardar a foto" }, 500);
+    const { data: pub } = admin.storage.from("cardio-photos").getPublicUrl(path);
+    return json({ url: pub.publicUrl });
+  }
+
   return json({ error: "ação desconhecida" }, 400);
 });

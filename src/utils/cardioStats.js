@@ -90,3 +90,13 @@ function trendOf(list, group, n = 12) {
 }
 
 export { GROUPS, EFFORTS, typeOf, groupOf, secOf, kmOf, cardioList, totals, weeklyKm, effortsOf, avgPace, recordsOf, newRecords, trendOf, mondayOf, activityOf };
+
+// ---------- foto do painel (16/dez) ----------
+// comprovante opcional do registro manual (esteira, bike...): só a foto, nada é lido dela.
+// Comprimida aqui (720 px, JPEG 0,72 — uns 60–100 KB) e enviada pro Storage do Supabase pela função
+// do aluno; a atividade guarda só o link (o cadastro e o armazenamento do aparelho não incham).
+export const readPanelPhoto = (file) => new Promise((res, rej) => {
+    const r = new FileReader(); r.onerror = rej;
+    r.onload = () => { const img = new Image(); img.onerror = rej; img.onload = () => { const S = 720, c = document.createElement("canvas"); const k = Math.min(1, S / Math.max(img.width, img.height)); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", 0.72)); }; img.src = r.result; };
+    r.readAsDataURL(file);
+});

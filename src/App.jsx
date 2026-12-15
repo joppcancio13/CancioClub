@@ -891,7 +891,21 @@ function CancioClub() {
     };
     // cardio com GPS salvo: o do dia de cardio da ficha fecha o dia como o cronômetro; o livre (pela tela
     // Hoje) só entra no histórico de cardio. "Salvar e compartilhar" abre o card do cardio.
-    const saveCardioLive = (entry, share) => {
+    // foto do painel (16/dez): vai pro Storage pela função do aluno e a atividade guarda só o link.
+    // Sem internet (ou na demonstração), a atividade é salva sem a foto — nunca a imagem inteira no cadastro.
+    const saveCardioLive = async (entry0, share) => {
+        let entry = entry0;
+        if (entry.photo && String(entry.photo).startsWith("data:")) {
+            const { photo, ...rest } = entry; entry = rest;
+            setCardioLive(null);
+            const st = (data.students || []).find((s) => s.id === focusId);
+            if (data.isSeed) entry = { ...rest, photo };
+            else if (st && st.code) {
+                try { const r = await callStudentApi("cardioPhoto", { code: st.code, image: photo }); if (r && r.url) entry = { ...rest, photo: r.url }; }
+                catch (e) { console.error("Cancio: foto do painel não subiu:", e); }
+                if (!entry.photo) window.alert("Sem conexão: a atividade foi salva, mas sem a foto do painel.");
+            }
+        }
         const live = cardioLive; setCardioLive(null);
         if (live && live.fromPlan) finishCardio(entry);
         else setData((p) => { const cl = { ...(p.cardioLog || {}) }; const lst = [...(cl[focusId] || [])]; lst.push({ ...entry, id: uid() }); cl[focusId] = lst; const next = { ...p, cardioLog: cl }; syncStudentToCloud(next, focusId); return next; });
