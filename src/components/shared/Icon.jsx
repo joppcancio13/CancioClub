@@ -22,6 +22,8 @@ const PATHS = {
     trophy: "M80 40h96v64a48 48 0 0 1-96 0ZM80 64H40v16a40 40 0 0 0 40 40M176 64h40v16a40 40 0 0 1-40 40M128 152v40M96 216h64",
     chart: "M40 200l56-64 40 40 80-96M40 216h176",
     user: "M128 136a48 48 0 1 0 0-96 48 48 0 0 0 0 96ZM40 216a88 88 0 0 1 176 0",
+    // percurso (cardio): dois pontos ligados por um caminho em S
+    route: "M40 192a24 24 0 1 0 48 0a24 24 0 1 0-48 0ZM168 64a24 24 0 1 0 48 0a24 24 0 1 0-48 0ZM88 192h48a32 32 0 0 0 0-64h-32a32 32 0 0 1 0-64h64",
 };
 
 function Icon({ name, size = 18, stroke = 18, color = "currentColor", fill = false, style, title }) {

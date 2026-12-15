@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { C, F, SIL_URL, SIL_SMALL_URL, SELO_URL, NON_COUNTING_KINDS, SHARE_PHRASES } from "../../styles/tokens";
 import { computeDayRecords } from "../../utils/records";
+import { activityOf, projectRoute, fmtClock, fmtPace, fmtSpeed, rateOf } from "../../utils/gps";
 
 /* Rodada 13 — card de compartilhamento do treino do dia (story 1080×1920):
    "card" = Pastilhas em fundo preto · "numeros" e "pastilhas" = figurinhas PNG transparentes
@@ -226,6 +227,83 @@ function drawPhoto(ctx, img) {
 
 const MODES = [["card", "Card"], ["numeros", "Números"], ["pastilhas", "Pastilhas"]];
 
+/* ---------- cardio (15/dez): card com o percurso + figurinhas transparentes (números / rota) ---------- */
+function summarizeCardio(data) {
+    const e = data.cardio || {}, a = activityOf(e.type);
+    const km = Number(e.km) || 0, sec = Number(e.durationSec) || (Number(e.minutes) || 0) * 60;
+    const splits = Array.isArray(e.splits) ? e.splits : [];
+    const best = splits.length ? Math.min(...splits) : null;
+    return {
+        title: String(e.activity || a.label || "Cardio").toUpperCase(), km: km ? km.toFixed(2).replace(".", ",") : null,
+        time: sec ? fmtClock(sec) : null, rate: rateOf({ ...e, km, durationSec: sec }), route: Array.isArray(e.route) ? e.route : [],
+        best: best ? (a.unit === "speed" ? fmtSpeed(1000, best) + " km/h" : fmtPace(best) + " /km") : null, splits, date: dateTag(data.targetDate),
+    };
+}
+function drawRoute(ctx, route, x, y, w, h, lw) {
+    const lines = projectRoute(route, w, h, lw * 2); if (!lines.length) return false;
+    const g = ctx.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, "#FFFFFF"); g.addColorStop(0.55, "#AEB9CB"); g.addColorStop(1, "#6E7889");
+    ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.shadowColor = "rgba(198,210,228,.35)"; ctx.shadowBlur = lw * 2.5;
+    ctx.strokeStyle = g; ctx.lineWidth = lw;
+    lines.forEach((ln) => { ctx.beginPath(); ln.forEach(([px, py], i) => (i ? ctx.lineTo(x + px, y + py) : ctx.moveTo(x + px, y + py))); ctx.stroke(); });
+    ctx.shadowBlur = 0;
+    const s = lines[0][0], last = lines[lines.length - 1], f = last[last.length - 1];
+    ctx.fillStyle = INK; ctx.strokeStyle = "#AEB9CB"; ctx.lineWidth = lw * 0.7; ctx.beginPath(); ctx.arc(x + s[0], y + s[1], lw * 1.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(x + f[0], y + f[1], lw * 1.3, 0, Math.PI * 2); ctx.fill();
+    ctx.restore(); return true;
+}
+function drawCardioCard(ctx, c, ball, phrase) {
+    ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H);
+    const L = 72, R = W - 72;
+    ctx.globalAlpha = 0.09; safeDraw(ctx, hq(ball.big, 1100), W - 640, -520, 1100, 1100); ctx.globalAlpha = 1;
+    safeDraw(ctx, hq(ball.small, 64), L, SAFE_T - 40, 64, 64);
+    ctx.fillStyle = TEXT; font(ctx, 900, 30, "expanded"); spaced(ctx, "CANCIO CLUB", L + 84, SAFE_T + 4, 5);
+    ctx.fillStyle = MUTED; font(ctx, 500, 26); spaced(ctx, c.date, R, SAFE_T + 4, 2, "right");
+    ctx.fillStyle = "#C6D2E4"; font(ctx, 700, 24); spaced(ctx, c.title, L, 470, 6);
+    // número principal: a distância (ou o tempo, quando não tem km)
+    const main = c.km || c.time || "—", unit = c.km ? "km" : "";
+    ctx.fillStyle = TEXT; font(ctx, 900, 230, "condensed"); ctx.textAlign = "left"; ctx.fillText(main, L - 8, 690);
+    if (unit) { const w = ctx.measureText(main).width; ctx.fillStyle = MUTED; font(ctx, 700, 64); ctx.fillText(unit, L + w + 10, 690); }
+    let y = 760;
+    if (c.route.length && drawRoute(ctx, c.route, L, y, R - L, 560, 12)) y += 600;
+    else y += 40;
+    ctx.fillStyle = LINE; ctx.fillRect(L, y, R - L, 2); ctx.fillRect(L, y + 150, R - L, 2);
+    const cells = [c.km && c.time ? [c.time, "tempo"] : null, c.km ? [c.rate.v, c.rate.u === "/km" ? "ritmo /km" : "km/h"] : null, c.best ? [c.best.split(" ")[0], "melhor km"] : null].filter(Boolean);
+    const cw = (R - L) / 3;
+    cells.forEach(([v, l], i) => { const cx = L + i * cw + (i ? 28 : 0); if (i) { ctx.fillStyle = LINE; ctx.fillRect(L + i * cw, y + 2, 2, 148); } ctx.fillStyle = TEXT; font(ctx, 900, 66, "condensed"); ctx.textAlign = "left"; ctx.fillText(v, cx, y + 92); ctx.fillStyle = MUTED; font(ctx, 500, 24); ctx.fillText(l, cx, y + 130); });
+    // parciais em barras, se couber
+    y += 220;
+    if (c.splits.length > 1 && y + 60 < SAFE_B - 80) {
+        const n = Math.min(c.splits.length, 12), sp = c.splits.slice(0, n), best = Math.min(...sp), maxH = Math.min(150, SAFE_B - 100 - y), bw = Math.min(60, (R - L - (n - 1) * 10) / n);
+        sp.forEach((s, i) => { const h = Math.max(16, maxH * (best / s)); const bx = L + i * (bw + 10); ctx.globalAlpha = s === best ? 1 : 0.55; tile(ctx, bx, y + maxH - h, bw, h, 6); ctx.globalAlpha = 1; });
+        ctx.fillStyle = MUTED; font(ctx, 500, 22); ctx.textAlign = "left"; ctx.fillText(n === c.splits.length ? "parciais por km" : "primeiros " + n + " km", L, y + maxH + 40);
+    }
+    ctx.fillStyle = "#5A6273"; font(ctx, 400, 26); ctx.textAlign = "center"; ctx.fillText(phrase, W / 2, SAFE_B); ctx.textAlign = "left";
+}
+function cardioItems(c) { return [c.km && [c.km + " km", "DISTÂNCIA"], c.time && [c.time, "TEMPO"], c.km && [c.rate.v + (c.rate.u === "/km" ? " /km" : " km/h"), c.rate.u === "/km" ? "RITMO" : "VELOCIDADE"]].filter(Boolean); }
+function drawCardioNumbers(ctx, c, ball) {
+    const cx = W / 2, items = cardioItems(c);
+    const blockH = 170 + 80 + 40 + items.length * 170 + 60;
+    let y = SAFE_T + Math.max(0, (SAFE_B - SAFE_T - blockH) / 2);
+    shadowOn(ctx); safeDraw(ctx, hq(ball.big, 170), cx - 85, y, 170, 170); y += 250;
+    ctx.fillStyle = "#FFFFFF"; fitSize(ctx, c.title, 900, 72, W - 140, 40, "expanded"); ctx.textAlign = "center"; ctx.fillText(c.title, cx, y); y += 110;
+    items.forEach(([v, l]) => { font(ctx, 700, 24); spaced(ctx, l, cx, y, 6, "center"); font(ctx, 900, 92, "condensed"); ctx.textAlign = "center"; ctx.fillText(v, cx, y + 92); y += 170; });
+    font(ctx, 900, 26, "expanded"); spaced(ctx, "CANCIO CLUB", cx, y + 20, 8, "center");
+    shadowOff(ctx); ctx.textAlign = "left";
+}
+// "Rota": o traçado grande com os números embaixo — a figurinha que vai por cima da foto
+function drawCardioRoute(ctx, c, ball) {
+    const L = 110, R = W - 110, items = cardioItems(c);
+    const statsY = SAFE_B - 120, boxB = statsY - 150, boxT = SAFE_T + 120;
+    shadowOn(ctx); ctx.fillStyle = "#FFFFFF"; font(ctx, 700, 26); spaced(ctx, c.title + " · " + c.date, W / 2, SAFE_T + 40, 6, "center"); shadowOff(ctx);
+    drawRoute(ctx, c.route, L, boxT, R - L, boxB - boxT, 14);
+    shadowOn(ctx); ctx.fillStyle = "#FFFFFF";
+    const cw = (R - L) / Math.max(1, items.length);
+    items.forEach(([v, l], i) => { const x = L + cw * i + cw / 2; font(ctx, 700, 22); spaced(ctx, l, x, statsY - 70, 5, "center"); fitSize(ctx, v, 900, 72, cw - 28, 40, "condensed"); ctx.textAlign = "center"; ctx.fillText(v, x, statsY + 10); });
+    font(ctx, 900, 24, "expanded"); spaced(ctx, "CANCIO CLUB", W / 2, statsY + 90, 8, "center");
+    shadowOff(ctx); ctx.textAlign = "left";
+}
+
 // Tela de compartilhar — design v3 (README · "Compartilhar", 22b + 24c): abas em texto e deslizar entre
 // os 3 cards; o que não foi feito fica fora por padrão ("Mostrar o que ficou de fora"); foto só nos
 // cards transparentes; baixar como ícone + "Compartilhar" como botão principal. Desenho do PNG inalterado.
@@ -239,31 +317,36 @@ function ShareStudio({ data, onClose }) {
     const [showMissing, setShowMissing] = useState(false);
     const [phrase] = useState(() => SHARE_PHRASES[Math.floor(Math.random() * SHARE_PHRASES.length)]);
     const s = React.useMemo(() => summarize(data, showMissing), [data, showMissing]);
+    const cardio = !!data.isCardio;
+    const cs = React.useMemo(() => (cardio ? summarizeCardio(data) : null), [data, cardio]);
+    const modes = cardio ? [["card", "Card"], ["numeros", "Números"], ...(cs && cs.route.length ? [["rota", "Rota"]] : [])] : MODES;
     useEffect(() => { let off = false; (async () => { try { if (document.fonts) { await document.fonts.load("900 40px Archivo"); await document.fonts.ready; } } catch (e) { } const [big, small, selo] = await Promise.all([loadImg(SIL_URL), loadImg(SIL_SMALL_URL), data.isMember ? loadImg(SELO_URL) : null]); ballRef.current = { big: big || small || null, small: small || big || null, selo }; if (!off) setReady(true); })(); return () => { off = true; }; }, []);
     useEffect(() => {
         if (!ready || !canvasRef.current) return;
         const ctx = canvasRef.current.getContext("2d"); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
         ctx.clearRect(0, 0, W, H);
-        if (data.isWeeklySummary) drawWeekly(ctx, data, ballRef.current);
+        if (cardio) { if (mode === "card") drawCardioCard(ctx, cs, ballRef.current, phrase); else { if (photo) drawPhoto(ctx, photo); if (mode === "rota") drawCardioRoute(ctx, cs, ballRef.current); else drawCardioNumbers(ctx, cs, ballRef.current); } }
+        else if (data.isWeeklySummary) drawWeekly(ctx, data, ballRef.current);
         else if (data.isRecord) drawRecord(ctx, data, ballRef.current);
         else if (data.isMember) drawMember(ctx, data, ballRef.current);
         else if (data.isRestDay) drawRest(ctx, data, ballRef.current);
         else if (mode === "card") drawCard(ctx, s, ballRef.current, phrase);
         else { if (photo) drawPhoto(ctx, photo); if (mode === "numeros") drawNumbers(ctx, s, ballRef.current); else drawTiles(ctx, s, ballRef.current); }
-    }, [ready, mode, photo, s, phrase]);
+    }, [ready, mode, photo, s, cs, phrase]);
     const blob = () => new Promise((r) => canvasRef.current.toBlob(r, "image/png"));
-    const fname = () => data.isRecord ? "cancio-recorde.png" : data.isMember ? "cancio-membro.png" : `cancio-${mode}${photo && mode !== "card" ? "-foto" : ""}.png`;
+    const fname = () => cardio ? `cancio-cardio-${mode}${photo && mode !== "card" ? "-foto" : ""}.png` : data.isRecord ? "cancio-recorde.png" : data.isMember ? "cancio-membro.png" : `cancio-${mode}${photo && mode !== "card" ? "-foto" : ""}.png`;
     const flash = (t) => { setToast(t); setTimeout(() => setToast(null), 2200); };
     const download = async () => { setBusy(true); try { const b = await blob(); const url = URL.createObjectURL(b); const a = document.createElement("a"); a.href = url; a.download = fname(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); flash("PNG salvo"); } finally { setBusy(false); } };
     const share = async () => { setBusy(true); try { const b = await blob(); const file = new File([b], fname(), { type: "image/png" }); if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) { if (e && e.name !== "AbortError") throw e; } } else { await download(); } } catch (e) { flash("Não deu pra compartilhar. Tente baixar."); } finally { setBusy(false); } };
     const pickPhoto = (e) => { const f = e.target.files && e.target.files[0]; if (!f) return; const url = URL.createObjectURL(f); loadImg(url).then((img) => { setPhoto(img); if (mode === "card") setMode("numeros"); }); e.target.value = ""; };
 
-    const workout = !data.isRestDay && !data.isWeeklySummary && !data.isRecord && !data.isMember;
-    const idx = MODES.findIndex(([k]) => k === mode);
-    const go = (d) => { const n = idx + d; if (n >= 0 && n < MODES.length) setMode(MODES[n][0]); };
+    const workout = !cardio && !data.isRestDay && !data.isWeeklySummary && !data.isRecord && !data.isMember;
+    const tabs = workout || cardio;
+    const idx = modes.findIndex(([k]) => k === mode);
+    const go = (d) => { const n = idx + d; if (n >= 0 && n < modes.length) setMode(modes[n][0]); };
     const onTouchStart = (e) => { swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; };
     const onTouchEnd = (e) => {
-        if (!swipe.current || !workout) return;
+        if (!swipe.current || !tabs) return;
         const dx = e.changedTouches[0].clientX - swipe.current.x, dy = e.changedTouches[0].clientY - swipe.current.y;
         swipe.current = null;
         if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1);
@@ -281,16 +364,16 @@ function ShareStudio({ data, onClose }) {
                 <span style={{ fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 18, color: TEXT }}>COMPARTILHAR</span>
                 <button type="button" onClick={onClose} style={{ minHeight: 44, padding: "0 4px 0 12px", border: "none", background: "transparent", color: MUTED, fontFamily: F.body, fontSize: 15, cursor: "pointer" }}>Fechar</button>
             </div>
-            {workout && (
+            {tabs && (
                 <div role="tablist" style={{ marginTop: 6, display: "flex", justifyContent: "center", gap: 20 }}>
-                    {MODES.map(([k, l]) => (
+                    {modes.map(([k, l]) => (
                         <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => setMode(k)}
                             style={{ background: "none", border: "none", padding: "6px 0", minHeight: 36, fontFamily: F.body, fontSize: 13, fontWeight: mode === k ? 700 : 400, color: mode === k ? TEXT : MUTED, boxShadow: mode === k ? `inset 0 -2px 0 ${TEXT}` : "none", cursor: "pointer" }}>{l}</button>
                     ))}
                 </div>
             )}
             <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "center", justifyContent: "center", padding: "12px 20px" }}>
-                <canvas ref={canvasRef} width={W} height={H} aria-label={"Prévia do card " + (MODES[idx] ? MODES[idx][1] : "")}
+                <canvas ref={canvasRef} width={W} height={H} aria-label={"Prévia do card " + (modes[idx] ? modes[idx][1] : "")}
                     style={{ height: "100%", maxHeight: "100%", maxWidth: "100%", aspectRatio: "9 / 16", borderRadius: 16, background: transparent ? checker : INK, boxShadow: "inset 0 0 0 1px #2A2E37" }} />
             </div>
             <div style={{ padding: "4px 20px calc(env(safe-area-inset-bottom) + 18px)", display: "flex", flexDirection: "column", gap: 8 }}>
@@ -306,9 +389,10 @@ function ShareStudio({ data, onClose }) {
                         </span>
                     </button>
                 )}
-                {workout && mode !== "card" && (
+                {tabs && mode !== "card" && (
+
                     <label style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderRadius: 16, background: C.panel, cursor: "pointer" }}>
-                        <span style={{ flex: 1, fontFamily: F.body, fontSize: 13, color: C.text3 }}>{photo ? "Aplicado sobre a sua foto" : "Números e Pastilhas vão sobre a sua foto"}</span>
+                        <span style={{ flex: 1, fontFamily: F.body, fontSize: 13, color: C.text3 }}>{photo ? "Aplicado sobre a sua foto" : cardio ? "Números e Rota vão sobre a sua foto" : "Números e Pastilhas vão sobre a sua foto"}</span>
                         <span style={{ fontFamily: F.body, fontSize: 13, fontWeight: 700, color: TEXT }}>{photo ? "Trocar foto" : "Escolher foto"}</span>
                         <input type="file" accept="image/*" onChange={pickPhoto} style={{ display: "none" }} />
                     </label>

@@ -292,3 +292,14 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - A lista vem da ficha atual: exercício tirado da ficha depois daquele dia não aparece no card.
   Arquivos: `App.jsx`, `components/student/DiaryCalendar.jsx`, `utils/streak.js`
 - Cache v76.
+
+## v77 — cardio com GPS (etapa 1)
+- **Onde:** tela Hoje › **Cardio** (qualquer dia, fora da ficha) e, no dia de cardio da ficha, **Gravar com GPS**.
+- **Na rua (corrida, caminhada, bike):** grava tempo, distância, ritmo atual e médio (bike em km/h), parciais por km com vibração a cada km; pausar não conta a distância parada. Pontos com GPS ruim e "pulos" impossíveis são ignorados.
+- **Na academia (esteira, bike ergométrica, elíptico):** só cronômetro; no fim o aluno coloca os km do painel e o ritmo sai calculado.
+- **iPhone:** o navegador corta o GPS com a tela apagada, então a tela fica acesa durante a gravação e existe o **modo bolso** (tela preta, números apagados, toque travado; segura pra destravar). Se a página recarregar no meio, a atividade volta de onde parou.
+- **Resumo:** percurso desenhado, km, tempo, ritmo, parciais e esforço. Salva no histórico de cardio do aluno com o percurso simplificado (leve).
+- **Compartilhar:** Card (fundo preto, distância + percurso), Números e Rota (figurinhas transparentes, podem ir sobre a foto).
+- Ainda não: o cardio livre não aparece no Diário nem conta como treino da semana (etapa 2, junto com histórico e recordes).
+  Arquivos: `utils/gps.js`, `components/cardio/CardioLive.jsx`, `share/ShareStudio.jsx`, `student/HojeV3.jsx`, `student/CardioV3.jsx`, `shared/Icon.jsx`, `App.jsx`
+- Cache v77.

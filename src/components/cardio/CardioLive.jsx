@@ -1,0 +1,262 @@
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { C, F, KICKER, COL_LABEL, SILVER } from "../../styles/tokens";
+import { haptic } from "../../utils/misc";
+import { todayISO } from "../../utils/date";
+import { ACTIVITIES, activityOf, newTrack, addPoint, breakSegment, currentPace, packRoute, projectRoute, fmtKm, fmtClock, fmtPace, fmtSpeed } from "../../utils/gps";
+
+// Cardio com GPS (15/dez) — "bater de frente com o Strava": escolhe a atividade, grava tempo, distância,
+// ritmo e parciais por km, mostra o percurso no fim e salva no cardioLog do aluno (com o traçado, pra
+// virar card). No iPhone o navegador corta o GPS com a tela apagada, então a tela fica acesa (Wake Lock)
+// e existe o modo bolso: tela preta, números bem apagados, toque travado (segura pra destravar).
+// Esteira / bike ergométrica / elíptico: só cronômetro, e o km do painel no fim.
+
+const KEY = "cancio:cardioLive";
+const EFFORTS = [["leve", "Leve"], ["moderado", "Moderado"], ["forte", "Forte"]];
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } };
+const store = (v) => { try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch (e) { } };
+const elapsedOf = (t, now) => (t ? t.acc + (t.paused ? 0 : (now - t.start) / 1000) : 0);
+
+function RouteSvg({ route, h = 220 }) {
+    const W = 320;
+    const lines = projectRoute(route, W, h, 16);
+    if (!lines.length) return null;
+    const first = lines[0][0], lastSeg = lines[lines.length - 1], last = lastSeg[lastSeg.length - 1];
+    return (
+        <svg viewBox={`0 0 ${W} ${h}`} width="100%" style={{ display: "block", maxHeight: h }} aria-label="Percurso">
+            <defs><linearGradient id="cc-rt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFFFFF" /><stop offset=".55" stopColor="#AEB9CB" /><stop offset="1" stopColor="#6E7889" /></linearGradient></defs>
+            {lines.map((g, i) => <polyline key={i} points={g.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ")} fill="none" stroke="url(#cc-rt)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />)}
+            <circle cx={first[0]} cy={first[1]} r="6" fill={C.bg} stroke="#AEB9CB" strokeWidth="3" />
+            <circle cx={last[0]} cy={last[1]} r="6" fill="#FFFFFF" />
+        </svg>
+    );
+}
+
+function CardioLive({ initialType, planned, onClose, onSave }) {
+    const saved = useRef(load()).current;
+    const [type, setType] = useState(saved ? saved.type : initialType || "corrida");
+    const act = activityOf(type);
+    const [phase, setPhase] = useState(saved ? "live" : "pick"); // pick → live → summary
+    const [t, setT] = useState(saved ? saved.t : null);
+    const track = useRef(saved ? saved.track : newTrack());
+    const [, bump] = useState(0);
+    const [now, setNow] = useState(Date.now());
+    const [gps, setGps] = useState({ state: "idle", acc: null }); // idle | searching | ok | weak | denied | off
+    const [pocket, setPocket] = useState(false);
+    const [hold, setHold] = useState(0);
+    const [log, setLog] = useState(null);
+    const tRef = useRef(t); tRef.current = t;
+    const elapsed = elapsedOf(t, now);
+    const tr = track.current;
+
+    // relógio
+    useEffect(() => { if (phase !== "live" || !t || t.paused) return; const id = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(id); }, [phase, t]);
+    // GPS: liga já na escolha (pra achar sinal antes de começar) e segue durante a atividade
+    useEffect(() => {
+        if (!act.gps || phase === "summary") return;
+        if (!navigator.geolocation) { setGps({ state: "off", acc: null }); return; }
+        setGps((g) => ({ ...g, state: g.state === "idle" ? "searching" : g.state }));
+        const id = navigator.geolocation.watchPosition((pos) => {
+            const acc = Math.round(pos.coords.accuracy || 999);
+            setGps({ state: acc <= 20 ? "ok" : acc <= 35 ? "weak" : "searching", acc });
+            const cur = tRef.current;
+            if (phase !== "live" || !cur || cur.paused) return;
+            const before = track.current.splits.length;
+            addPoint(track.current, pos, elapsedOf(cur, Date.now()), type);
+            if (track.current.splits.length > before) haptic("confirm"); // fechou um km
+            bump((n) => n + 1);
+        }, (err) => setGps({ state: err && err.code === 1 ? "denied" : "searching", acc: null }), { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+        return () => navigator.geolocation.clearWatch(id);
+    }, [act.gps, phase, type]);
+    // tela acesa durante a gravação (volta a pedir quando o app volta pro primeiro plano)
+    useEffect(() => {
+        if (phase !== "live" || !("wakeLock" in navigator)) return;
+        let lock = null, off = false;
+        const ask = async () => { try { if (!off && document.visibilityState === "visible") { lock = await navigator.wakeLock.request("screen"); } } catch (e) { } };
+        ask();
+        const vis = () => { if (document.visibilityState === "visible") ask(); };
+        document.addEventListener("visibilitychange", vis);
+        return () => { off = true; document.removeEventListener("visibilitychange", vis); try { lock && lock.release(); } catch (e) { } };
+    }, [phase]);
+    // guarda o andamento no aparelho: se a página recarregar no meio, volta de onde parou
+    const lastStore = useRef(0);
+    useEffect(() => { lastStore.current = 0; }, [t]); // pausa/continua grava na hora
+    useEffect(() => { if (phase !== "live" || !t) return; if (now - lastStore.current < 4000 && lastStore.current) return; lastStore.current = now; store({ type, t, track: track.current }); }, [phase, t, now, type]);
+
+    const start = () => { haptic("confirm"); track.current = newTrack(); setT({ start: Date.now(), acc: 0, paused: false }); setNow(Date.now()); setPhase("live"); };
+    const toggle = () => { haptic("tick"); setT((x) => { if (x.paused) { breakSegment(track.current); return { ...x, paused: false, start: Date.now() }; } return { ...x, paused: true, acc: x.acc + (Date.now() - x.start) / 1000 }; }); };
+    const finish = () => {
+        haptic("confirm");
+        const sec = Math.max(1, Math.round(elapsedOf(t, Date.now())));
+        const km = act.gps ? Math.round(tr.dist / 10) / 100 : 0;
+        setLog({ sec, min: Math.max(1, Math.round(sec / 60)), km, kmText: km ? String(km).replace(".", ",") : "", effort: (planned && planned.effort) || null, route: act.gps ? packRoute(tr.segs) : [], splits: act.gps ? tr.splits.slice() : [] });
+        setT(null); store(null); setPocket(false); setPhase("summary");
+    };
+    const skipToLog = () => { haptic("tick"); setLog({ sec: 0, min: Number(planned && planned.target) || 30, km: 0, kmText: "", effort: (planned && planned.effort) || null, route: [], splits: [] }); setPhase("summary"); };
+    const discard = () => { if (phase === "live" && !window.confirm("Descartar esta atividade?")) return; store(null); onClose(); };
+    const save = (share) => {
+        if (!log) return;
+        const km = Math.round((parseFloat(String(log.kmText).replace(",", ".")) || 0) * 100) / 100;
+        const durationSec = log.sec && !log.minEdited ? log.sec : log.min * 60; // tempo do cronômetro, a não ser que o aluno tenha corrigido os minutos
+        const entry = { date: todayISO(), activity: act.label, type, minutes: Math.max(1, Math.round(durationSec / 60)), durationSec, km: km || undefined, effort: log.effort || undefined, mode: act.gps && log.route.length ? "gps" : "manual" };
+        if (log.route.length) entry.route = log.route;
+        if (log.splits.length) entry.splits = log.splits;
+        haptic("confirm"); onSave(entry, share);
+    };
+
+    // modo bolso: segura 1,2 s pra destravar
+    const holdRef = useRef(null);
+    const holdStart = () => { const t0 = Date.now(); clearInterval(holdRef.current); holdRef.current = setInterval(() => { const p = Math.min(1, (Date.now() - t0) / 1200); setHold(p); if (p >= 1) { clearInterval(holdRef.current); setHold(0); haptic("confirm"); setPocket(false); } }, 40); };
+    const holdEnd = () => { clearInterval(holdRef.current); setHold(0); };
+    useEffect(() => () => clearInterval(holdRef.current), []);
+
+    const pace = currentPace(tr);
+    const avg = tr.dist > 30 && elapsed > 0 ? (elapsed / tr.dist) * 1000 : null;
+    const rateLabel = act.unit === "speed" ? "KM/H" : "RITMO /KM";
+    const rateNow = act.unit === "speed" ? (pace ? String(Math.round((3600 / pace) * 10) / 10).replace(".", ",") : "—") : fmtPace(pace);
+    const rateAvg = act.unit === "speed" ? fmtSpeed(tr.dist, elapsed) : fmtPace(avg);
+    const gpsLine = { idle: "", searching: "Procurando sinal de GPS…", ok: "GPS ok" + (gps.acc ? " · ±" + gps.acc + " m" : ""), weak: "Sinal fraco" + (gps.acc ? " · ±" + gps.acc + " m" : ""), denied: "Localização bloqueada. Libere nos Ajustes do celular pra medir a distância.", off: "Este aparelho não tem GPS disponível." }[gps.state];
+
+    const btnMain = { height: 56, borderRadius: 16, border: "none", background: C.text, color: C.bg, fontFamily: F.body, fontWeight: 800, fontSize: 15, cursor: "pointer" };
+    const btnSec = { height: 52, borderRadius: 16, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.body, fontWeight: 700, fontSize: 15, cursor: "pointer" };
+    const big = (v, l, size = 64) => (
+        <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+            <span style={COL_LABEL}>{l}</span>
+            <span style={{ fontFamily: F.display, fontSize: size, fontWeight: 900, fontStretch: "125%", lineHeight: 1, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{v}</span>
+        </div>
+    );
+    const shell = (children) => createPortal(
+        <div role="dialog" aria-modal="true" aria-label="Cardio" style={{ position: "fixed", inset: 0, zIndex: 99, background: C.bg, color: C.text, fontFamily: F.body, display: "flex", flexDirection: "column", animation: "cc-fade .25s ease" }}>
+            <div style={{ padding: "calc(env(safe-area-inset-top) + 16px) 20px 0", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={KICKER}>{phase === "summary" ? "RESUMO" : phase === "live" ? act.label.toUpperCase() + (t && t.paused ? " · PAUSADO" : "") : "CARDIO"}</span>
+                {phase !== "live" && <button type="button" onClick={discard} style={{ minHeight: 44, padding: 0, border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 15, cursor: "pointer" }}>{phase === "summary" ? "Descartar" : "Fechar"}</button>}
+            </div>
+            {children}
+        </div>, document.body);
+
+    if (phase === "pick") return shell(
+        <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "8px 20px calc(env(safe-area-inset-bottom) + 20px)", display: "flex", flexDirection: "column", gap: 18 }}>
+            <span style={{ fontFamily: F.display, fontSize: 38, fontWeight: 900, fontStretch: "125%", lineHeight: 1 }}>BORA?</span>
+            {[["NA RUA · COM GPS", ACTIVITIES.filter((a) => a.gps)], ["NA ACADEMIA · SEM GPS", ACTIVITIES.filter((a) => !a.gps)]].map(([label, list]) => (
+                <div key={label} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <span style={COL_LABEL}>{label}</span>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8 }}>
+                        {list.map((a) => { const on = a.key === type; return (
+                            <button key={a.key} type="button" aria-pressed={on} onClick={() => { haptic("tick"); setType(a.key); }}
+                                style={{ minHeight: 56, padding: "8px 6px", borderRadius: 14, border: "none", backgroundImage: on ? SILVER : "none", background: on ? undefined : C.panel, color: on ? C.bg : C.text, fontFamily: F.body, fontWeight: 700, fontSize: 14, lineHeight: 1.2, cursor: "pointer" }}>{a.label}</button>
+                        ); })}
+                    </div>
+                </div>
+            ))}
+            {planned && planned.note && <div style={{ fontSize: 15, lineHeight: 1.45, color: C.text2 }}>{"“" + planned.note + "”"}</div>}
+            <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
+                {act.gps ? <span style={{ fontSize: 13, lineHeight: 1.45, color: gps.state === "denied" ? C.accent : C.text3 }}>{gpsLine || "Procurando sinal de GPS…"}{gps.state !== "denied" && gps.state !== "off" ? (gps.state === "searching" ? " " : ". ") + "No iPhone, deixe a tela ligada: use o modo bolso durante a atividade." : ""}</span>
+                    : <span style={{ fontSize: 13, lineHeight: 1.45, color: C.text3 }}>Sem GPS: o app marca o tempo e, no fim, você coloca os km do painel do aparelho.</span>}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 8 }}>
+                    <button type="button" onClick={skipToLog} style={btnSec}>Já fiz</button>
+                    <button type="button" onClick={start} style={btnMain}>Começar</button>
+                </div>
+            </div>
+        </div>
+    );
+
+    if (phase === "live") return (
+        <>
+            {shell(
+                <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", padding: "8px 20px calc(env(safe-area-inset-bottom) + 20px)", gap: 22 }}>
+                    {big(fmtClock(elapsed), "TEMPO", 76)}
+                    {act.gps && big(fmtKm(tr.dist), "DISTÂNCIA · KM", 76)}
+                    {act.gps && (
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                            {big(rateNow, rateLabel + " · AGORA", 40)}
+                            {big(rateAvg, act.unit === "speed" ? "KM/H · MÉDIA" : "RITMO MÉDIO", 40)}
+                        </div>
+                    )}
+                    {act.gps && tr.splits.length > 0 && (
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", fontSize: 13, color: C.text3, fontVariantNumeric: "tabular-nums" }}>
+                            {tr.splits.slice(-4).map((s, i, arr) => <span key={i}>km {tr.splits.length - arr.length + i + 1} · {fmtPace(s)}</span>)}
+                        </div>
+                    )}
+                    {act.gps && <span style={{ fontSize: 13, color: gps.state === "ok" ? C.text4 : C.text3 }}>{gpsLine}</span>}
+                    <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
+                        <button type="button" onClick={() => { haptic("tick"); setPocket(true); }} style={btnSec}>Modo bolso</button>
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                            <button type="button" onClick={toggle} style={btnSec}>{t && t.paused ? "Continuar" : "Pausar"}</button>
+                            <button type="button" onClick={finish} style={btnMain}>Terminar</button>
+                        </div>
+                        {t && t.paused && <button type="button" onClick={discard} style={{ minHeight: 40, border: "none", background: "none", color: C.text4, fontFamily: F.body, fontSize: 13, cursor: "pointer" }}>Descartar atividade</button>}
+                    </div>
+                </div>
+            )}
+            {pocket && createPortal(
+                <div onPointerDown={holdStart} onPointerUp={holdEnd} onPointerLeave={holdEnd} onPointerCancel={holdEnd} onContextMenu={(e) => e.preventDefault()}
+                    style={{ position: "fixed", inset: 0, zIndex: 101, background: "#000", color: "#2E333D", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18, touchAction: "none", userSelect: "none", WebkitUserSelect: "none" }}>
+                    <span style={{ fontFamily: F.display, fontSize: 72, fontWeight: 900, fontStretch: "125%", fontVariantNumeric: "tabular-nums" }}>{fmtClock(elapsed)}</span>
+                    {act.gps && <span style={{ fontFamily: F.display, fontSize: 56, fontWeight: 900, fontStretch: "125%", fontVariantNumeric: "tabular-nums" }}>{fmtKm(tr.dist)} km</span>}
+                    <div style={{ position: "absolute", bottom: "calc(env(safe-area-inset-bottom) + 40px)", display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
+                        <div style={{ width: 160, height: 4, borderRadius: 2, background: "#14171D", overflow: "hidden" }}><div style={{ width: hold * 100 + "%", height: "100%", background: "#3A404C" }} /></div>
+                        <span style={{ fontFamily: F.body, fontSize: 13 }}>Segure a tela para destravar</span>
+                    </div>
+                </div>, document.body)}
+        </>
+    );
+
+    // resumo
+    const kmNum = parseFloat(String(log.kmText).replace(",", ".")) || 0;
+    const secNow = log.sec && !log.minEdited ? log.sec : log.min * 60;
+    const sumRate = act.unit === "speed" ? fmtSpeed(kmNum * 1000, secNow) : fmtPace(kmNum ? secNow / kmNum : null);
+    const best = log.splits.length ? Math.min(...log.splits) : null;
+    return shell(
+        <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "8px 20px calc(env(safe-area-inset-bottom) + 20px)", display: "flex", flexDirection: "column", gap: 18 }}>
+            <span style={{ fontFamily: F.display, fontSize: 34, fontWeight: 900, fontStretch: "125%", lineHeight: 1 }}>{act.label.toUpperCase()}</span>
+            {log.route.length > 0 && <div style={{ padding: 12, borderRadius: 16, background: C.panel }}><RouteSvg route={log.route} /></div>}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8 }}>
+                {big(kmNum ? String(kmNum.toFixed(2)).replace(".", ",") : "—", "KM", 34)}
+                {big(fmtClock(secNow), "TEMPO", 34)}
+                {big(sumRate, act.unit === "speed" ? "KM/H" : "RITMO /KM", 34)}
+            </div>
+            {/* sem GPS (ou GPS que não pegou): o aluno ajusta tempo e coloca os km do painel */}
+            {(!act.gps || !log.route.length) && (
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                    <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                        <span style={COL_LABEL}>KM DO PAINEL</span>
+                        <input inputMode="decimal" placeholder="ex: 5,2" value={log.kmText} onChange={(e) => setLog((l) => ({ ...l, kmText: e.target.value.replace(/[^0-9.,]/g, "").slice(0, 6) }))}
+                            style={{ height: 52, borderRadius: 12, border: "none", background: C.panel, color: C.text, fontFamily: F.display, fontSize: 22, fontWeight: 800, padding: "0 14px", outline: "none", boxSizing: "border-box", width: "100%" }} />
+                    </label>
+                    <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                        <span style={COL_LABEL}>MINUTOS</span>
+                        <input inputMode="numeric" value={String(log.min)} onChange={(e) => { const v = parseInt(e.target.value.replace(/\D/g, "").slice(0, 3)) || 0; setLog((l) => ({ ...l, min: v, minEdited: true })); }}
+                            style={{ height: 52, borderRadius: 12, border: "none", background: C.panel, color: C.text, fontFamily: F.display, fontSize: 22, fontWeight: 800, padding: "0 14px", outline: "none", boxSizing: "border-box", width: "100%" }} />
+                    </label>
+                </div>
+            )}
+            {log.splits.length > 0 && (
+                <div style={{ display: "flex", flexDirection: "column" }}>
+                    <span style={{ ...COL_LABEL, marginBottom: 6 }}>PARCIAIS</span>
+                    {log.splits.map((s, i) => (
+                        <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "7px 0", boxShadow: `inset 0 -1px 0 ${C.line}`, fontVariantNumeric: "tabular-nums" }}>
+                            <span style={{ width: 44, fontSize: 13, color: C.text3 }}>km {i + 1}</span>
+                            <div style={{ flex: 1, height: 8, borderRadius: 4, background: C.raised, overflow: "hidden" }}><div style={{ width: Math.max(12, (best / s) * 100) + "%", height: "100%", backgroundImage: SILVER }} /></div>
+                            <span style={{ width: 52, textAlign: "right", fontSize: 15, fontWeight: 700, color: s === best ? C.text : C.text2 }}>{act.unit === "speed" ? fmtSpeed(1000, s) : fmtPace(s)}</span>
+                        </div>
+                    ))}
+                </div>
+            )}
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <span style={COL_LABEL}>COMO FOI</span>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8 }}>
+                    {EFFORTS.map(([k, l]) => { const on = log.effort === k; return <button key={k} type="button" aria-pressed={on} onClick={() => setLog((x) => ({ ...x, effort: on ? null : k }))} style={{ height: 44, borderRadius: 10, border: "none", background: on ? C.text : C.panel, color: on ? C.bg : C.text, fontFamily: F.body, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>{l}</button>; })}
+                </div>
+            </div>
+            <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 8 }}>
+                <button type="button" disabled={log.min < 1} onClick={() => save(true)} style={{ ...btnMain, opacity: log.min < 1 ? 0.5 : 1 }}>Salvar e compartilhar</button>
+                <button type="button" disabled={log.min < 1} onClick={() => save(false)} style={btnSec}>Só salvar</button>
+            </div>
+        </div>
+    );
+}
+
+// tem atividade gravando guardada no aparelho? (pra reabrir a tela sozinho depois de recarregar)
+const hasLiveCardio = () => !!load();
+
+export { CardioLive, RouteSvg, hasLiveCardio };

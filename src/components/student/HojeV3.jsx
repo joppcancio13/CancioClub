@@ -32,7 +32,7 @@ function estimateMinutes(rows, targetDuration) {
 }
 
 function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDate, week, dayNames, cardio, dayDone, inProgress, lastProfMsg, unreadFromProf,
-    sessions, recovery, onToggleRecovery, onCloseRest, onSwapDay, onStart, onShare, onOpenRecados, banners }) {
+    sessions, recovery, onToggleRecovery, onCloseRest, onSwapDay, onStart, onShare, onOpenRecados, onCardio, banners }) {
     // dayKey: o dia da ficha que o aluno vai treinar hoje (o da semana, ou o que ele trocou em "Treinar outro dia")
     const k = dayKey || todayKey;
     const [swapOpen, setSwapOpen] = useState(false);
@@ -116,6 +116,19 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
                 )}
                 {state === "train" && list.length === 0 && <span style={{ fontSize: 15, color: C.text2 }}>Hoje é dia de cardio.</span>}
             </div>
+
+            {/* 15/dez: cardio livre com GPS (corrida, caminhada, bike) a qualquer dia, fora da ficha */}
+            {onCardio && state !== "empty" && (
+                <button type="button" className="cc-tap" onClick={() => { haptic("tick"); onCardio(); }}
+                    style={{ marginTop: 10, width: "100%", minHeight: 60, padding: "12px 14px", borderRadius: 20, border: "none", background: C.panel, color: C.text, display: "flex", alignItems: "center", gap: 12, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
+                    <span style={{ flex: "none", width: 38, height: 38, borderRadius: 10, background: C.bg, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="route" size={22} stroke={16} color={C.text2} /></span>
+                    <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
+                        <span style={{ fontSize: 15, fontWeight: 700 }}>Cardio</span>
+                        <span style={{ fontSize: 13, color: C.text3 }}>Corrida, caminhada ou bike com GPS</span>
+                    </span>
+                    <Caret />
+                </button>
+            )}
 
             {lastProfMsg && unreadFromProf && (
                 <button type="button" onClick={onOpenRecados} style={{ marginTop: 12, width: "100%", padding: "12px 14px", borderRadius: 16, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.line}`, display: "flex", gap: 12, textAlign: "left", cursor: "pointer", color: C.text }}>

@@ -12,7 +12,7 @@ const mmss = (sec) => { const s = Math.max(0, Math.floor(sec)); return Math.floo
 const br = (v) => String(Math.round(v * 10) / 10).replace(".", ",");
 const KEY = "cancio:cardio";
 
-function CardioV3({ weekday, plan, last, autoStart, bottomOffset = 0, onExit, onDone }) {
+function CardioV3({ weekday, plan, last, autoStart, bottomOffset = 0, onExit, onDone, onGps }) {
     const p = plan && typeof plan === "object" ? plan : {};
     const activity = p.activity || "Cardio";
     const target = Number(p.target) || 0; // minutos
@@ -84,10 +84,13 @@ function CardioV3({ weekday, plan, last, autoStart, bottomOffset = 0, onExit, on
                             <button type="button" onClick={stop} style={btnSec}>Terminar</button>
                         </>
                     ) : (
+                        <>
+                        {onGps && <button type="button" onClick={() => { haptic("tick"); onGps(); }} style={btnSec}>Gravar com GPS · distância e ritmo</button>}
                         <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 8 }}>
                             <button type="button" onClick={() => { haptic("tick"); setLog({ min: target || 30, km: 0, effort: p.effort || null }); }} style={btnSec}>Já fiz</button>
                             <button type="button" onClick={start} style={btnMain}>Começar cardio</button>
                         </div>
+                        </>
                     )}
                 </div>
             </div>
