@@ -323,3 +323,8 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - Função do aluno (Supabase) sem mudança.
   Arquivos: `cardio/CardioHistory.jsx`, `professor/FichaV3.jsx`, `professor/AlunosV3.jsx`, `App.jsx`
 - Cache v79.
+
+## v80 — professor também apaga cardio do aluno
+- Na tela de cardio do aluno (ficha › Cardio), cada atividade tem **Apagar atividade** (com confirmação). Usa a mesma marca `removedCardio` do aluno: sai do histórico e dos recordes e não volta pela cópia do celular.
+  Arquivos: `cardio/CardioHistory.jsx`, `App.jsx`
+- Cache v80.

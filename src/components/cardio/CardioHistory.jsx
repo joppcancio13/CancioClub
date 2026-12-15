@@ -68,6 +68,7 @@ function CardioHistory({ list, today, onClose, onNew, onShare, onDelete, prof })
         if (r.longest && r.longest.id === open.id && list.filter((e) => groupOf(e).key === og.key).length > 1) badges.push("Maior distância");
         if (r.bestAvg && r.bestAvg.id === open.id && list.filter((e) => groupOf(e).key === og.key).length > 1) badges.push(og.unit === "speed" ? "Maior velocidade média" : "Melhor ritmo médio");
         const rate = rateTxt(open);
+        const delBtn = <button type="button" onClick={() => { if (window.confirm((prof ? "Apagar esta atividade do aluno? Ela sai do histórico e dos recordes dele." : "Apagar esta atividade? Ela sai do histórico e dos recordes."))) { haptic("confirm"); onDelete(open.id); setOpenId(null); } }} style={{ minHeight: 44, border: "none", background: "none", color: C.text4, fontFamily: F.body, fontSize: 13, cursor: "pointer" }}>Apagar atividade</button>;
         return shell(String(open.activity || og.label).toUpperCase(), () => setOpenId(null),
             <>
                 <span style={{ fontSize: 15, color: C.text3, marginTop: -6 }}>{dLabel(open.date)}{open.mode === "gps" ? " · GPS" : ""}</span>
@@ -91,6 +92,7 @@ function CardioHistory({ list, today, onClose, onNew, onShare, onDelete, prof })
                 {open.effort && <span style={{ fontSize: 15, color: C.text2 }}>Esforço: {{ leve: "leve", moderado: "moderado", forte: "forte" }[open.effort] || open.effort}</span>}
             </>,
             prof ? (() => {
+                const delBtn2 = delBtn;
                 const said = prof.comments(open.id);
                 const send = (t) => { const x = String(t || "").trim(); if (!x) return; haptic("confirm"); prof.onComment(open, x); setDraft(""); setSent(open.id); };
                 return (
@@ -104,11 +106,12 @@ function CardioHistory({ list, today, onClose, onNew, onShare, onDelete, prof })
                             <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") send(draft); }} placeholder="Comentar esta atividade" style={{ flex: 1, minWidth: 0, height: 52, borderRadius: 14, border: "none", outline: "none", background: C.panel, color: C.text, fontFamily: F.body, fontSize: 15, padding: "0 14px" }} />
                             <button type="button" disabled={!draft.trim()} onClick={() => send(draft)} style={{ ...btnMain, height: 52, padding: "0 18px", opacity: draft.trim() ? 1 : 0.5 }}>Enviar</button>
                         </div>
+                        {delBtn2}
                     </>
                 );
             })() : <>
                 <button type="button" onClick={() => { haptic("tick"); onShare(open); }} style={btnMain}>Compartilhar</button>
-                <button type="button" onClick={() => { if (window.confirm("Apagar esta atividade? Ela sai do histórico e dos recordes.")) { haptic("confirm"); onDelete(open.id); setOpenId(null); } }} style={{ minHeight: 44, border: "none", background: "none", color: C.text4, fontFamily: F.body, fontSize: 13, cursor: "pointer" }}>Apagar atividade</button>
+                {delBtn}
             </>);
     }
 
