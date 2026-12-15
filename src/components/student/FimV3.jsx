@@ -10,7 +10,7 @@ const EFFORTS = [["facil", "Fácil"], ["medida", "Na medida"], ["destruidor", "D
 const colLabel = COL_LABEL;
 const divider = `linear-gradient(to right,${C.line},${C.line} calc(100% - 48px),transparent) no-repeat`;
 
-function FimV3({ title, durationLabel, validSets, volume, records, onBack, onDone }) {
+function FimV3({ title, durationLabel, validSets, volume, records, onBack, onDone, kcalFor }) {
     const [effort, setEffort] = useState(null);
     const [busy, setBusy] = useState(false);
     const done = (share) => { if (busy) return; setBusy(true); haptic("confirm"); onDone(effort, share); };
@@ -29,6 +29,8 @@ function FimV3({ title, durationLabel, validSets, volume, records, onBack, onDon
                         </div>
                     ))}
                 </div>
+                {/* 16/dez: calorias estimadas — mudam com o "como foi" marcado abaixo */}
+                {kcalFor && kcalFor(effort) && <span style={{ marginTop: 14, fontSize: 13, color: C.text3 }}><span style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{kcalFor(effort)}</span>{" gastas · estimativa"}</span>}
                 {records.length > 0 && (
                     <div style={{ marginTop: 20, display: "flex", flexDirection: "column", background: `${divider} top/100% 1px, ${divider} bottom/100% 1px` }}>
                         {records.map((r) => (

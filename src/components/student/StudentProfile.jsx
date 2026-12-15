@@ -59,7 +59,8 @@ function Spark({ pts, h, stroke }) {
     return React.createElement("svg", { viewBox: `0 0 320 ${h}`, width: "100%", height: h, preserveAspectRatio: "none", "aria-hidden": "true" }, React.createElement("polyline", { points: d, fill: "none", stroke: C.silver, strokeWidth: stroke || 2.5, strokeLinejoin: "round", vectorEffect: "non-scaling-stroke" }));
 }
 
-function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify, onUpdate, onOpenCard, onOpenSelo, onOpenMyData, onOpenReassess, onMessage, onLogout, onClose, todayDone, diaryView, diaryCount, onOpenWeek, onOpenAvisos, cardioRow }) {
+const kcalN = (v) => Math.round(v).toLocaleString("pt-BR");
+function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify, onUpdate, onOpenCard, onOpenSelo, onOpenMyData, onOpenReassess, onMessage, onLogout, onClose, todayDone, diaryView, diaryCount, onOpenWeek, onOpenAvisos, cardioRow, calories }) {
     const [view, setView] = useState(null);
     const [contact, setContact] = useState(null);
     const [goalForm, setGoalForm] = useState(null);
@@ -161,6 +162,19 @@ function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTa
             React.createElement("div", { style: small }, "Nome e dados de saúde só o professor altera.")));
     }
 
+    // ----- calorias (16/dez): só GASTO estimado — o app não diz quanto comer -----
+    if (view === "calorias" && calories) {
+        const big = (v, l) => React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 4, padding: "14px 16px", borderRadius: 16, background: C.panel } },
+            React.createElement("span", { style: { fontFamily: F.display, fontSize: 28, fontWeight: 900, fontStretch: "110%", fontVariantNumeric: "tabular-nums" } }, v),
+            React.createElement("span", { style: small }, l));
+        return shell("CALORIAS", React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 10 } },
+            big(calories.today ? "~" + kcalN(calories.today) + " kcal" : "—", "nos treinos e no cardio de hoje"),
+            big(calories.week ? "~" + kcalN(calories.week) + " kcal" : "—", "nesta semana" + (calories.days ? " · " + calories.days + (calories.days === 1 ? " dia de treino" : " dias de treino") : "")),
+            calories.rest ? big("~" + kcalN(calories.rest) + " kcal", "por dia em repouso (o corpo parado)") : null,
+            calories.todayTotal ? big("~" + kcalN(calories.todayTotal) + " kcal", "hoje no total (repouso + rotina + treino)") : null,
+            React.createElement("div", { style: { ...small, lineHeight: 1.5, marginTop: 6 } }, "Estimativas pelo seu peso (" + String(calories.kg).replace(".", ",") + " kg), pela duração e intensidade dos treinos e pelos km do cardio. Podem variar uns 20 a 30% pra mais ou pra menos, como em qualquer relógio ou app." + (calories.rest ? "" : " O gasto em repouso aparece quando a anamnese tem altura, idade e sexo.") + " Pra saber quanto comer, procure um nutricionista.")));
+    }
+
     // ----- ajustes (corte 18/nov): o que é configuração sai da página principal -----
     if (view === "ajustes") return shell("AJUSTES", React.createElement("div", { style: { display: "flex", flexDirection: "column" } },
         row("Contato", [phone, email].filter(Boolean).join(" · ") || "Adicionar telefone e e-mail", () => setView("editar")),
@@ -217,6 +231,7 @@ function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTa
             onOpenWeek && row("Resumo da semana", "Treinos, recordes e séries da semana", onOpenWeek),
             diaryView && row("Diário", diaryCount ? diaryCount + (diaryCount === 1 ? " treino registrado" : " treinos registrados") : "Seus treinos dia a dia", () => setView("diario")),
             cardioRow && row("Cardio", cardioRow.sub, cardioRow.onOpen),
+            calories && row("Calorias", calories.week ? "~" + kcalN(calories.week) + " kcal em treinos nesta semana" : "Estimativa do gasto nos treinos", () => setView("calorias")),
             row("Metas", g0 ? (g0.unit ? kgs(g0.cur) + " de " + kgs(g0.target) + " kg" : g0.cur + " de " + g0.target) + " · " + (g0.fixed ? "treinos nesta semana" : g0.name || "sua meta") : "Criar uma meta", () => setView("metas")),
             row("Ajustes", "Contato, anamnese, avisos e seus dados", () => setView("ajustes"))),
         // convite: um cartão próprio no fim, em vez de mais uma linha da lista

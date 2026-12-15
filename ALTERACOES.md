@@ -336,3 +336,11 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - A foto aparece no detalhe da atividade e como miniatura na lista (aluno e professor). Compartilhar abre em **Números** sobre a foto.
   Arquivos: `utils/cardioStats.js`, `cardio/CardioLive.jsx`, `cardio/CardioHistory.jsx`, `share/ShareStudio.jsx`, `supabase/functions/student/index.ts`, `App.jsx`
 - Cache v81.
+
+## v82 — calorias (estimativa de gasto)
+- **Onde:** fim do treino (muda com o "como foi"), resumo do cardio, Diário (por dia), Perfil › **Calorias** (hoje, semana, gasto em repouso e total estimado do dia), chave **Mostrar calorias** no card (Números) e linha na ficha do aluno pro professor.
+- **Conta (utils/calories.js):** peso da última reavaliação (senão anamnese). Musculação por METs do Compendium (3,5 / 5,0 / 6,0) escolhidos pela densidade (séries por minuto) e pelo esforço, sobre o tempo total. Corrida/caminhada/esteira com km: equações do ACSM pela velocidade; bike, ergométrica e elíptico: METs pela velocidade ou pelo esforço. Repouso: Mifflin-St Jeor (precisa de altura, idade e sexo).
+- A kcal fica guardada na sessão e na atividade de cardio ao salvar; treinos antigos são estimados na hora. No card do treino vai só a musculação.
+- Sempre com "~" e aviso de estimativa (±20–30%); o app não diz quanto comer (nutricionista).
+  Arquivos: utils/calories.js (novo), utils/workout.js, App.jsx, student/FimV3.jsx, student/DiaryEntryCard.jsx, student/StudentProfile.jsx, cardio/CardioLive.jsx, share/ShareStudio.jsx, professor/FichaV3.jsx
+- Cache v82.

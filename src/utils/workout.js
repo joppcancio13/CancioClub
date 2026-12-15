@@ -1,5 +1,6 @@
 import { DAYS, NON_COUNTING_KINDS } from "../styles/tokens";
 import { uidShort } from "./misc";
+import { bodyOf, diaryKcal } from "./calories";
 
 const sortedHistory = (h) => [...h].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 function defaultSetPlan(n, reps) { const c = Math.max(1, parseInt(n) || 1); return Array.from({ length: c }).map(() => ({ id: uidShort(), kind: "working", reps: reps || "10" })); }
@@ -93,7 +94,7 @@ function buildDiary(data, studentId) {
         const label = cs.map((c) => c.activity + (Number(c.km) ? " " + String(Math.round(Number(c.km) * 10) / 10).replace(".", ",") + " km" : "")).join(" + ");
         return { id: "cardio-" + date, date, day: null, cardioOnly: true, dayLabel: label || "Cardio", exercises: [], cardio: cs, durationSec: cs.reduce((n, c) => n + (Number(c.durationSec) || (Number(c.minutes) || 0) * 60), 0), recovery: recovery && (recovery.hydration || recovery.sleep || recovery.mobility) ? recovery : null, hasRecord: false };
     });
-    return [...sessions.map((s) => ({ s })), ...cardioDays.map((c) => ({ c }))].sort((a, b) => ((a.s || a.c).date < (b.s || b.c).date ? 1 : -1)).map(({ s, c }) => {
+    const out = [...sessions.map((s) => ({ s })), ...cardioDays.map((c) => ({ c }))].sort((a, b) => ((a.s || a.c).date < (b.s || b.c).date ? 1 : -1)).map(({ s, c }) => {
         if (c) return c;
         const dayInfo = DAYS.find((d) => d.key === s.day);
         const dayLabel = (dayNames && dayNames[s.day]) || (dayInfo ? dayInfo.full : s.day);
@@ -118,6 +119,9 @@ function buildDiary(data, studentId) {
         const hasRecovery = !!(recovery && (recovery.hydration || recovery.sleep || recovery.mobility));
         return { ...s, dayLabel, exercises, cardio, recovery: hasRecovery ? recovery : null, hasRecord: exercises.some((e) => e.isRecord) };
     });
+    // 16/dez: calorias estimadas do dia (treino guardado ou estimado + cardio)
+    const kg = (bodyOf(stu) || {}).kg;
+    return out.map((e) => ({ ...e, kcal: diaryKcal(e, kg), kcalTreino: e.cardioOnly ? null : diaryKcal({ ...e, cardio: [] }, kg) })); // kcalTreino: só a musculação (card do treino)
 }
 const currentLoad = (ex) => { const h = sortedHistory(ex.history); return h.length ? daySummary(h[h.length - 1]).load : 0; };
 const lastReps = (ex) => { const h = sortedHistory(ex.history); for (let i = h.length - 1; i >= 0; i--) {

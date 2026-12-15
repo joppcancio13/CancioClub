@@ -46,6 +46,7 @@ import { mapAnamneseToFicha } from "./utils/assessment";
 import { playDisco, playFinishChime } from "./utils/audio";
 import { fmtDate, fmtDateTime, fmtDur, fmtVolume, isThisWeek, isoOf, parseWeeklyTarget, todayISO } from "./utils/date";
 import { cardioList, newRecords, totals as cardioTotals, kmOf as cardioKm } from "./utils/cardioStats";
+import { bodyOf, strengthKcal, cardioKcal, kcalSummary, fmtKcal } from "./utils/calories";
 import { mergeCloudRows, mergeLocalActivityInto, mergeWorkoutsForStudent, splitGlobalForCloud, splitStudentForCloud, mergeTombstones, removedSet } from "./utils/merge";
 import { genCode, greeting, haptic, noop, pickDailyPhrase, uid, uidShort } from "./utils/misc";
 import { seed } from "./utils/seedData";
@@ -881,9 +882,11 @@ function CancioClub() {
         setData((p) => { const cl = { ...(p.cardioLog || {}) }; const list = [...(cl[focusId] || [])]; list.push({ id: uid(), date: dayDate, activity: act, minutes: min }); cl[focusId] = list; const next = { ...p, cardioLog: cl }; syncStudentToCloud(next, focusId); return next; });
         setCardioForm({ activity: "", minutes: "" });
     };
+    // 16/dez: calorias estimadas guardadas na atividade (o número não muda se o peso mudar depois)
+    const withKcal = (e) => { if (!e || e.kcal) return e; const k = cardioKcal(e, (bodyOf(focusStudent) || {}).kg); return k ? { ...e, kcal: k } : e; };
     const finishCardio = ({ activity, minutes, km, effort, ...extra }) => {
         markWorkoutStarted();
-        setData((p) => { const cl = { ...(p.cardioLog || {}) }; const lst = [...(cl[focusId] || [])]; lst.push({ ...extra, id: uid(), date: dayDate, day, activity, minutes, km, effort }); cl[focusId] = lst; const next = { ...p, cardioLog: cl }; syncStudentToCloud(next, focusId); return next; });
+        setData((p) => { const cl = { ...(p.cardioLog || {}) }; const lst = [...(cl[focusId] || [])]; lst.push(withKcal({ ...extra, id: uid(), date: dayDate, day, activity, minutes, km, effort })); cl[focusId] = lst; const next = { ...p, cardioLog: cl }; syncStudentToCloud(next, focusId); return next; });
         finalizeWorkout({ leve: "facil", moderado: "medida", forte: "destruidor" }[effort] || null, { silent: true, dayKey: day });
         setCardioAuto(false);
         if (role === "prof") { setProfViewMode("edit"); setFichaTab("resumo"); } else setAlunoTab("hoje");
@@ -908,14 +911,14 @@ function CancioClub() {
         }
         const live = cardioLive; setCardioLive(null);
         if (live && live.fromPlan) finishCardio(entry);
-        else setData((p) => { const cl = { ...(p.cardioLog || {}) }; const lst = [...(cl[focusId] || [])]; lst.push({ ...entry, id: uid() }); cl[focusId] = lst; const next = { ...p, cardioLog: cl }; syncStudentToCloud(next, focusId); return next; });
-        if (share && focusStudent) setShareCard({ isCardio: true, name: focusStudent.name, targetDate: entry.date, cardio: entry, records: newRecords(entry, cardioList(data, focusId)) });
+        else setData((p) => { const cl = { ...(p.cardioLog || {}) }; const lst = [...(cl[focusId] || [])]; lst.push(withKcal({ ...entry, id: uid() })); cl[focusId] = lst; const next = { ...p, cardioLog: cl }; syncStudentToCloud(next, focusId); return next; });
+        if (share && focusStudent) setShareCard({ isCardio: true, name: focusStudent.name, targetDate: entry.date, cardio: withKcal(entry), records: newRecords(entry, cardioList(data, focusId)) });
     };
     // card de uma atividade já salva (histórico, Diário): recorde = o que ela bateu sobre as anteriores
     const shareCardioEntry = (e) => {
         if (!e || !focusStudent) return;
         const all = cardioList(data, focusId); const idx = all.findIndex((x) => x.id === e.id);
-        setShareCard({ isCardio: true, name: focusStudent.name, targetDate: e.date, cardio: e, records: newRecords(e, idx >= 0 ? all.slice(idx + 1) : all) });
+        setShareCard({ isCardio: true, name: focusStudent.name, targetDate: e.date, cardio: withKcal(e), records: newRecords(e, idx >= 0 ? all.slice(idx + 1) : all) });
     };
     // apagar uma atividade: sai da lista e ganha uma marca (removedCardio), pra cópia de outro aparelho
     // não trazer de volta — a função do aluno soma as marcas dos dois lados
@@ -991,9 +994,10 @@ function CancioClub() {
         }, 0);
         const setsDone = list.reduce((n, e) => { const h = (e.history || []).find((hh) => hh.date === dayDate); return n + (h && h.entries ? h.entries.filter((en) => !NON_COUNTING_KINDS.has(en.kind)).length : 0); }, 0);
         const weeklyTargetF = parseWeeklyTarget(focusStudent && focusStudent.freqWeekly);
+        const kcalS = isRest ? null : strengthKcal({ kg: (bodyOf(focusStudent) || {}).kg, durationSec, sets: setsDone, effort }); // 16/dez: estimativa
         setData((p) => {
             const sess = { ...(p.sessions || {}) };
-            sess[focusId] = [...(sess[focusId] || []), { id: sid, date: dayDate, day: opts.dayKey || day, durationSec, effort }];
+            sess[focusId] = [...(sess[focusId] || []), { id: sid, date: dayDate, day: opts.dayKey || day, durationSec, effort, ...(kcalS ? { kcal: kcalS } : {}) }];
             const next = { ...p, sessions: sess, ...checkInTodayFor(p, focusId, dayDate) };
             syncStudentToCloud(next, focusId);
             return next;
@@ -1004,7 +1008,7 @@ function CancioClub() {
         }
         catch (e) { }
         setPseModal(null);
-        const shareData = { name: focusStudent.name, workoutName: sWorkoutName, durationLabel: durationSec ? fmtDur(durationSec) : "—", dateLabel: fmtDate(dayDate), targetDate: dayDate, streak: sStreak, tint: tier.tint, isRestDay: isRest, exercises: list.map((e) => ({ id: e.id, name: e.name, history: e.history, sets: e.sets, setPlan: e.setPlan })) };
+        const shareData = { kcal: kcalS, name: focusStudent.name, workoutName: sWorkoutName, durationLabel: durationSec ? fmtDur(durationSec) : "—", dateLabel: fmtDate(dayDate), targetDate: dayDate, streak: sStreak, tint: tier.tint, isRestDay: isRest, exercises: list.map((e) => ({ id: e.id, name: e.name, history: e.history, sets: e.sets, setPlan: e.setPlan })) };
         // aluno terminou → aviso pro professor (34a)
         if (role === "aluno" && !isRest && focusStudent && focusStudent.code) { const sets = list.reduce((n, e) => n + (((e.history || []).find((h) => h.date === dayDate) || {}).entries || []).length, 0); pushEvent("student", { code: focusStudent.code, type: "fim", text: [sWorkoutName, sets ? sets + (sets === 1 ? " série" : " séries") : null, durationSec ? fmtDur(durationSec) : null].filter(Boolean).join(" · ") }); }
         // design v3: a tela Fim (FimV3) já mostrou o resumo — salva e devolve os dados do card, sem comemoração
@@ -1462,7 +1466,7 @@ function CancioClub() {
         const dn = ((data.dayNames || {})[alunoId] || {})[s.day] || (DAYS.find((d) => d.key === s.day) || {}).full || "Treino";
         const ch = (data.checkins && data.checkins[alunoId]) || [];
         const st = s.date === todayISO() ? streak : computeStreak(trainingWds(wk, data.cardio && data.cardio[alunoId]), new Set(ch), s.date);
-        setShareCard({ name: alunoStudent.name, workoutName: dn, durationLabel: s.durationSec ? fmtDur(s.durationSec) : "—", dateLabel: fmtDate(s.date), targetDate: s.date, streak: st, tint: tier.tint, isRestDay: s.effort === "descanso", exercises: lst.map((e) => ({ id: e.id, name: e.name, history: e.history, sets: e.sets, setPlan: e.setPlan })) });
+        setShareCard({ kcal: s.kcalTreino, name: alunoStudent.name, workoutName: dn, durationLabel: s.durationSec ? fmtDur(s.durationSec) : "—", dateLabel: fmtDate(s.date), targetDate: s.date, streak: st, tint: tier.tint, isRestDay: s.effort === "descanso", exercises: lst.map((e) => ({ id: e.id, name: e.name, history: e.history, sets: e.sets, setPlan: e.setPlan })) });
     };
     const shareTodaySession = () => shareSession(todaySessionAluno);
     // abrir a aba Recados conta como ler os recados do professor
@@ -1576,6 +1580,7 @@ function CancioClub() {
                 title: String(dayName || dayFull || "Treino").split("·")[0].trim().toUpperCase(),
                 durationLabel: t0 ? fmtDur(Math.max(1, Math.round((Date.now() - t0) / 1000))) : null,
                 validSets, volume, records: computeDayRecords(list, dayDate),
+                kcalFor: (eff) => fmtKcal(strengthKcal({ kg: (bodyOf(alunoStudent) || {}).kg, durationSec: t0 ? Math.round((Date.now() - t0) / 1000) : null, sets: validSets, effort: eff })),
                 onBack: () => setFimOpen(false),
                 onDone: (effort, share) => { const sd = finalizeWorkout(effort, { silent: true }); setFimOpen(false); setAlunoTab("hoje"); window.scrollTo(0, 0); if (share && sd) setShareCard(sd); },
             });
@@ -1588,12 +1593,12 @@ function CancioClub() {
             prof: { name: profStudent.name, comments: (eid) => (data.messages || []).filter((m) => m.studentId === profId && m.fromProf && m.cardioId === eid),
                 onComment: (e, note) => { const WDs = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"]; const d = new Date(e.date + "T12:00:00"); const what = String(e.activity || "cardio").toLowerCase() + (cardioKm(e) ? " de " + String(Math.round(cardioKm(e) * 100) / 100).replace(".", ",") + " km" : ""); const when = e.date === todayISO() ? "de hoje" : "de " + WDs[d.getDay()] + " (" + d.getDate() + "/" + (d.getMonth() + 1) + ")"; replyMessage("Sobre a sua " + what + " " + when + ": " + note, profId, { cardioId: e.id, note }); } } }),
         role === "aluno" && alunoStudent && cardioHistOpen && React.createElement(CardioHistory, { list: cardioList(data, alunoId), today: todayISO(), onClose: () => setCardioHistOpen(false), onNew: () => { setCardioHistOpen(false); setCardioLive({ type: "corrida" }); }, onShare: shareCardioEntry, onDelete: deleteCardio }),
-        role === "aluno" && alunoStudent && cardioLive && React.createElement(CardioLive, { onHistory: cardioLive.fromPlan ? null : () => { setCardioLive(null); setCardioHistOpen(true); }, initialType: cardioLive.type, planned: cardioLive.planned && typeof cardioLive.planned === "object" ? cardioLive.planned : null, onClose: () => setCardioLive(null), onSave: saveCardioLive }),
+        role === "aluno" && alunoStudent && cardioLive && React.createElement(CardioLive, { kg: (bodyOf(alunoStudent) || {}).kg, onHistory: cardioLive.fromPlan ? null : () => { setCardioLive(null); setCardioHistOpen(true); }, initialType: cardioLive.type, planned: cardioLive.planned && typeof cardioLive.planned === "object" ? cardioLive.planned : null, onClose: () => setCardioLive(null), onSave: saveCardioLive }),
         shareCard && React.createElement(React.Suspense, { fallback: React.createElement("div", { className: "cc-fade-in", style: { position: "fixed", inset: 0, zIndex: 100, background: "rgba(5,6,10,.92)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: F.mono, fontSize: 13, color: C.muted } }, "carregando…") }, React.createElement(ShareCard, { data: shareCard, onClose: () => setShareCard(null) })),
         role === "aluno" && alunoStudent && avisosOpen && React.createElement("div", { role: "dialog", "aria-modal": "true", "aria-label": "Avisos", style: { position: "fixed", inset: 0, zIndex: 130, background: C.bg, overflowY: "auto" } }, React.createElement("div", { style: { maxWidth: 620, margin: "0 auto", padding: "calc(16px + env(safe-area-inset-top, 0px)) 20px 40px" } }, React.createElement(AvisosV3, { kind: "student", auth: { code: alunoStudent.code }, backLabel: "Perfil", onBack: () => setAvisosOpen(false) }))),
         role === "aluno" && alunoStudent && monthOpen && React.createElement(MonthRecap, { studentName: alunoStudent.name, week, sessions: (data.sessions || {})[alunoId] || [], year: monthOpen.year, month: monthOpen.month, onClose: () => setMonthOpen(null) }),
         role === "aluno" && alunoStudent && weekOpen && React.createElement(WeekSummary, { studentName: alunoStudent.name, week, sessions: (data.sessions || {})[alunoId] || [], weeklyTarget, onClose: () => setWeekOpen(false) }),
-        role === "aluno" && alunoStudent && profileOpen && React.createElement(StudentProfile, { key: "perfil-" + profileKey, onOpenWeek: () => setWeekOpen(true), onOpenAvisos: () => setAvisosOpen(true), student: alunoStudent, diaryCount: (diary || []).length, cardioRow: (() => { const cl = cardioList(data, alunoId); if (!cl.length) return { sub: "Corrida, caminhada e bike com GPS", onOpen: () => setCardioHistOpen(true) }; const m = cardioTotals(cl, todayISO()).month; return { sub: (m.count ? m.count + (m.count === 1 ? " atividade" : " atividades") + " neste mês · " + (m.sec >= 3600 ? Math.floor(m.sec / 3600) + "h" + String(Math.round((m.sec % 3600) / 60)).padStart(2, "0") : Math.round(m.sec / 60) + " min") : cl.length + (cl.length === 1 ? " atividade" : " atividades") + " no histórico"), onOpen: () => setCardioHistOpen(true) }; })(), diaryView: React.createElement(DiaryCalendar, { diary: diary, records: records, month: diaryMonth, onMonthChange: changeDiaryMonth, onShare: role === "aluno" ? shareSession : null }), week: (data.workouts || {})[alunoId] || emptyWeek(), checkins: (data.checkins || {})[alunoId] || [], freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify: async () => setNotifPerm(await askNotify()), onUpdate: (patch) => updateStudent(alunoId, patch), onOpenCard: () => setMemberCardOpen(true), onOpenSelo: () => setLogoCard(true), onOpenMyData: () => setMyDataOpen(true), onOpenReassess: () => setReassessOpen(true), onMessage: () => { setProfileOpen(false); setAlunoTab("recados"); window.scrollTo(0, 0); }, onLogout: () => { setProfileOpen(false); logout(); }, onClose: () => setProfileOpen(false),
+        role === "aluno" && alunoStudent && profileOpen && React.createElement(StudentProfile, { key: "perfil-" + profileKey, onOpenWeek: () => setWeekOpen(true), onOpenAvisos: () => setAvisosOpen(true), student: alunoStudent, diaryCount: (diary || []).length, calories: kcalSummary(diary, bodyOf(alunoStudent), todayISO()), cardioRow: (() => { const cl = cardioList(data, alunoId); if (!cl.length) return { sub: "Corrida, caminhada e bike com GPS", onOpen: () => setCardioHistOpen(true) }; const m = cardioTotals(cl, todayISO()).month; return { sub: (m.count ? m.count + (m.count === 1 ? " atividade" : " atividades") + " neste mês · " + (m.sec >= 3600 ? Math.floor(m.sec / 3600) + "h" + String(Math.round((m.sec % 3600) / 60)).padStart(2, "0") : Math.round(m.sec / 60) + " min") : cl.length + (cl.length === 1 ? " atividade" : " atividades") + " no histórico"), onOpen: () => setCardioHistOpen(true) }; })(), diaryView: React.createElement(DiaryCalendar, { diary: diary, records: records, month: diaryMonth, onMonthChange: changeDiaryMonth, onShare: role === "aluno" ? shareSession : null }), week: (data.workouts || {})[alunoId] || emptyWeek(), checkins: (data.checkins || {})[alunoId] || [], freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify: async () => setNotifPerm(await askNotify()), onUpdate: (patch) => updateStudent(alunoId, patch), onOpenCard: () => setMemberCardOpen(true), onOpenSelo: () => setLogoCard(true), onOpenMyData: () => setMyDataOpen(true), onOpenReassess: () => setReassessOpen(true), onMessage: () => { setProfileOpen(false); setAlunoTab("recados"); window.scrollTo(0, 0); }, onLogout: () => { setProfileOpen(false); logout(); }, onClose: () => setProfileOpen(false),
             todayDone: todaySessionAluno ? { name: ((data.dayNames || {})[alunoId] || {})[todaySessionAluno.day] || "Treino", onView: () => { setDay(todaySessionAluno.day); setAlunoTab("treino"); setProfileOpen(false); window.scrollTo(0, 0); } } : null }),
         // abas (20/nov): no nível de cima, pra continuarem à mostra com o Perfil aberto. Só depois do termo e da anamnese.
         role === "aluno" && alunoStudent && alunoStudent.ackAt && alunoStudent.consentAt && alunoStudent.assessmentAt && !assessmentJustDone && React.createElement(TabBarV3, {
@@ -1746,6 +1751,7 @@ function CancioClub() {
                                 onEdit: (k) => { setDay(k); setExpanded(null); setProfViewMode("edit"); setFichaTab("treino"); window.scrollTo(0, 0); },
                                 onOpenRend: () => { setRendEx(null); setFichaTab("rend"); window.scrollTo(0, 0); },
                                 onOpenVol: () => { setFichaTab("volume"); window.scrollTo(0, 0); },
+                                kcalLine: (() => { const k = kcalSummary(diary, bodyOf(ps), todayISO()); if (!k) return null; const n = (v) => Math.round(v).toLocaleString("pt-BR"); const parts = [k.week ? "~" + n(k.week) + " kcal em treinos nesta semana" : null, k.rest ? "~" + n(k.rest) + " kcal/dia em repouso" : null].filter(Boolean); return parts.length ? parts.join(" · ") + " (estimativa)" : null; })(),
                                 cardioBlock: (() => { const cl = cardioList(data, profId); if (!cl.length) return null; const m = cardioTotals(cl, todayISO()).month; const last = cl[0]; const WDs = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"]; const when = last.date === todayISO() ? "hoje" : WDs[new Date(last.date + "T12:00:00").getDay()] + " " + Number(last.date.slice(8)) + "/" + Number(last.date.slice(5, 7)); return { kicker: "Cardio · " + (m.count ? m.count + (m.count === 1 ? " atividade" : " atividades") + " no mês" : cl.length + " no histórico"), line: "Última: " + String(last.activity || "cardio").toLowerCase() + (cardioKm(last) ? " " + String(Math.round(cardioKm(last) * 100) / 100).replace(".", ",") + " km" : "") + " · " + when, onOpen: () => setProfCardioOpen(true) }; })(),
                             });
                         }

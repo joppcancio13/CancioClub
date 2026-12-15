@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { C, F, KICKER, COL_LABEL, SILVER } from "../../styles/tokens";
 import { haptic } from "../../utils/misc";
 import { readPanelPhoto } from "../../utils/cardioStats";
+import { cardioKcal, fmtKcal } from "../../utils/calories";
 import { todayISO } from "../../utils/date";
 import { ACTIVITIES, activityOf, newTrack, addPoint, breakSegment, currentPace, packRoute, projectRoute, fmtKm, fmtClock, fmtPace, fmtSpeed } from "../../utils/gps";
 
@@ -33,7 +34,7 @@ function RouteSvg({ route, h = 220 }) {
     );
 }
 
-function CardioLive({ initialType, planned, onClose, onSave, onHistory }) {
+function CardioLive({ initialType, planned, onClose, onSave, onHistory, kg }) {
     const saved = useRef(load()).current;
     const [type, setType] = useState(saved ? saved.type : initialType || "corrida");
     const act = activityOf(type);
@@ -212,6 +213,7 @@ function CardioLive({ initialType, planned, onClose, onSave, onHistory }) {
     const secNow = log.sec && !log.minEdited ? log.sec : log.min * 60;
     const sumRate = act.unit === "speed" ? fmtSpeed(kmNum * 1000, secNow) : fmtPace(kmNum ? secNow / kmNum : null);
     const best = log.splits.length ? Math.min(...log.splits) : null;
+    const kcalTxt = fmtKcal(cardioKcal({ type, activity: act.label, km: kmNum, durationSec: secNow, effort: log.effort }, kg));
     return shell(
         <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "8px 20px calc(env(safe-area-inset-bottom) + 20px)", display: "flex", flexDirection: "column", gap: 18 }}>
             <span style={{ fontFamily: F.display, fontSize: 34, fontWeight: 900, fontStretch: "125%", lineHeight: 1 }}>{act.label.toUpperCase()}</span>
@@ -221,6 +223,7 @@ function CardioLive({ initialType, planned, onClose, onSave, onHistory }) {
                 {big(fmtClock(secNow), "TEMPO", 34)}
                 {big(sumRate, act.unit === "speed" ? "KM/H" : "RITMO /KM", 34)}
             </div>
+            {kcalTxt && <span style={{ marginTop: -6, fontSize: 13, color: C.text3 }}><span style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{kcalTxt}</span>{" gastas · estimativa"}</span>}
             {/* sem GPS (ou GPS que não pegou): o aluno ajusta tempo e coloca os km do painel */}
             {(!act.gps || !log.route.length) && (
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>

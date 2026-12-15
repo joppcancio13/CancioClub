@@ -37,7 +37,7 @@ function summarize(data, showMissing = true) {
     // pastilhas apagadas das séries que faltaram também. A chave "Mostrar o que ficou de fora" devolve tudo.
     const missing = { exercises: rows.filter((r) => r.sets === 0).length, sets: rows.reduce((n, r) => n + Math.max(0, r.planned - r.sets), 0) };
     const shown = showMissing ? rows : rows.filter((r) => r.sets > 0).map((r) => ({ ...r, planned: r.sets }));
-    return { rows: shown, missing, sets, volume, records: recs.length, title: (data.workoutName || "Treino").toUpperCase(), duration: data.durationLabel && data.durationLabel !== "—" ? data.durationLabel : null, date: dateTag(data.targetDate) };
+    return { rows: shown, missing, sets, volume, records: recs.length, kcal: Number(data.kcal) || 0, title: (data.workoutName || "Treino").toUpperCase(), duration: data.durationLabel && data.durationLabel !== "—" ? data.durationLabel : null, date: dateTag(data.targetDate) };
 }
 // áreas que o Instagram cobre nos stories (nome/progresso no topo, campo de resposta embaixo)
 const SAFE_T = 250, SAFE_B = 1640;
@@ -191,7 +191,7 @@ function shadowOff(ctx) { ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; c
 
 function drawNumbers(ctx, s, ball) {
     const cx = W / 2;
-    const items = [s.duration && [s.duration, "TEMPO"], [String(s.sets), pl(s.sets, "SÉRIE", "SÉRIES")], s.volume > 0 && [`${thousands(s.volume)} kg`, "LEVANTADOS"], s.records > 0 && [`${s.records} ★`, pl(s.records, "RECORDE", "RECORDES")]].filter(Boolean);
+    const items = [s.duration && [s.duration, "TEMPO"], s.showKcal && s.kcal > 0 && ["~" + thousands(s.kcal) + " kcal", "CALORIAS"], [String(s.sets), pl(s.sets, "SÉRIE", "SÉRIES")], s.volume > 0 && [`${thousands(s.volume)} kg`, "LEVANTADOS"], s.records > 0 && [`${s.records} ★`, pl(s.records, "RECORDE", "RECORDES")]].filter(Boolean);
     const blockH = 170 + 80 + 40 + items.length * 170 + 60;
     let y = SAFE_T + Math.max(0, (SAFE_B - SAFE_T - blockH) / 2);
     shadowOn(ctx); safeDraw(ctx, hq(ball.big, 170), cx - 85, y, 170, 170); y += 250;
@@ -234,7 +234,7 @@ function summarizeCardio(data) {
     const splits = Array.isArray(e.splits) ? e.splits : [];
     const best = splits.length ? Math.min(...splits) : null;
     return {
-        title: String(e.activity || a.label || "Cardio").toUpperCase(), km: km ? km.toFixed(2).replace(".", ",") : null,
+        kcal: Number(e.kcal) || 0, title: String(e.activity || a.label || "Cardio").toUpperCase(), km: km ? km.toFixed(2).replace(".", ",") : null,
         time: sec ? fmtClock(sec) : null, rate: rateOf({ ...e, km, durationSec: sec }), route: Array.isArray(e.route) ? e.route : [],
         best: best ? (a.unit === "speed" ? fmtSpeed(1000, best) + " km/h" : fmtPace(best) + " /km") : null, splits, date: dateTag(data.targetDate),
         records: Array.isArray(data.records) ? data.records.filter((r) => typeof r === "string") : [],
@@ -281,7 +281,7 @@ function drawCardioCard(ctx, c, ball, phrase) {
     }
     ctx.fillStyle = "#5A6273"; font(ctx, 400, 26); ctx.textAlign = "center"; ctx.fillText(phrase, W / 2, SAFE_B); ctx.textAlign = "left";
 }
-function cardioItems(c) { return [c.km && [c.km + " km", "DISTÂNCIA"], c.time && [c.time, "TEMPO"], c.km && [c.rate.v + (c.rate.u === "/km" ? " /km" : " km/h"), c.rate.u === "/km" ? "RITMO" : "VELOCIDADE"]].filter(Boolean); }
+function cardioItems(c) { return [c.km && [c.km + " km", "DISTÂNCIA"], c.time && [c.time, "TEMPO"], c.showKcal && c.kcal > 0 && ["~" + thousands(c.kcal) + " kcal", "CALORIAS"], c.km && [c.rate.v + (c.rate.u === "/km" ? " /km" : " km/h"), c.rate.u === "/km" ? "RITMO" : "VELOCIDADE"]].filter(Boolean); }
 function drawCardioNumbers(ctx, c, ball) {
     const cx = W / 2, items = cardioItems(c);
     const blockH = 170 + 80 + 40 + items.length * 170 + 60;
@@ -319,10 +319,13 @@ function ShareStudio({ data, onClose }) {
     const [busy, setBusy] = useState(false);
     const [toast, setToast] = useState(null);
     const [showMissing, setShowMissing] = useState(false);
+    const [showKcal, setShowKcal] = useState(false); // 16/dez: calorias estimadas, opcional, só em Números
     const [phrase] = useState(() => SHARE_PHRASES[Math.floor(Math.random() * SHARE_PHRASES.length)]);
-    const s = React.useMemo(() => summarize(data, showMissing), [data, showMissing]);
+    const s0 = React.useMemo(() => summarize(data, showMissing), [data, showMissing]);
+    const s = React.useMemo(() => (s0 ? { ...s0, showKcal } : s0), [s0, showKcal]);
     const cardio = !!data.isCardio;
-    const cs = React.useMemo(() => (cardio ? summarizeCardio(data) : null), [data, cardio]);
+    const cs0 = React.useMemo(() => (cardio ? summarizeCardio(data) : null), [data, cardio]);
+    const cs = React.useMemo(() => (cs0 ? { ...cs0, showKcal } : cs0), [cs0, showKcal]);
     const modes = cardio ? [["card", "Card"], ["numeros", "Números"], ...(cs && cs.route.length ? [["rota", "Rota"]] : [])] : MODES;
     useEffect(() => { let off = false; (async () => { try { if (document.fonts) { await document.fonts.load("900 40px Archivo"); await document.fonts.ready; } } catch (e) { } const [big, small, selo] = await Promise.all([loadImg(SIL_URL), loadImg(SIL_SMALL_URL), data.isMember ? loadImg(SELO_URL) : null]); ballRef.current = { big: big || small || null, small: small || big || null, selo }; if (!off) setReady(true); })(); return () => { off = true; }; }, []);
     useEffect(() => {
@@ -390,6 +393,18 @@ function ShareStudio({ data, onClose }) {
                         </span>
                         <span aria-hidden="true" style={{ width: 44, height: 26, flex: "none", borderRadius: 999, background: showMissing ? TEXT : C.raised, position: "relative", transition: "background .15s" }}>
                             <span style={{ position: "absolute", top: 3, left: showMissing ? 21 : 3, width: 20, height: 20, borderRadius: "50%", background: showMissing ? INK : MUTED, transition: "left .15s" }} />
+                        </span>
+                    </button>
+                )}
+                {mode === "numeros" && ((workout && s && s.kcal > 0) || (cardio && cs && cs.kcal > 0)) && (
+                    <button type="button" role="switch" aria-checked={showKcal} onClick={() => setShowKcal((v) => !v)}
+                        style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", borderRadius: 16, border: "none", background: C.panel, textAlign: "left", cursor: "pointer", color: TEXT }}>
+                        <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
+                            <span style={{ fontFamily: F.body, fontSize: 15 }}>Mostrar calorias</span>
+                            <span style={{ fontFamily: F.body, fontSize: 13, color: MUTED }}>{"~" + Math.round((workout ? s.kcal : cs.kcal)).toLocaleString("pt-BR") + " kcal · estimativa"}</span>
+                        </span>
+                        <span aria-hidden="true" style={{ width: 44, height: 26, flex: "none", borderRadius: 999, background: showKcal ? TEXT : C.raised, position: "relative", transition: "background .15s" }}>
+                            <span style={{ position: "absolute", top: 3, left: showKcal ? 21 : 3, width: 20, height: 20, borderRadius: "50%", background: showKcal ? INK : MUTED, transition: "left .15s" }} />
                         </span>
                     </button>
                 )}

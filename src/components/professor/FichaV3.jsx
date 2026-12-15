@@ -30,7 +30,7 @@ function statusOf(r) {
     return low ? { t: "abaixo", c: C.accent } : high ? { t: "no teto", c: C.text } : { t: "no alvo", c: C.text2 };
 }
 
-function FichaV3({ student, week, dayNames, sessions, todayKey, cardio, rend, onAula, onEdit, onOpenRend, onOpenVol, cardioBlock }) {
+function FichaV3({ student, week, dayNames, sessions, todayKey, cardio, rend, onAula, onEdit, onOpenRend, onOpenVol, cardioBlock, kcalLine }) {
     const [openEx, setOpenEx] = useState(null);
     const days = DAYS.filter((d) => (week[d.key] || []).length);
     const nameOf = (k) => String((dayNames && dayNames[k]) || (DAYS.find((d) => d.key === k) || {}).full || "").split("·")[0].trim();
@@ -142,6 +142,7 @@ function FichaV3({ student, week, dayNames, sessions, todayKey, cardio, rend, on
                 <span aria-hidden="true" style={{ color: C.text3 }}>›</span>
             </button>
 
+            {kcalLine && <span style={{ display: "block", marginTop: 8, padding: "0 4px", fontSize: 13, color: C.text3 }}>{kcalLine}</span>}
             {/* 15/dez: cardio do aluno (GPS, esteira…) — abre o histórico com recordes e percursos */}
             {cardioBlock && (
                 <button type="button" onClick={cardioBlock.onOpen} style={{ marginTop: 10, width: "100%", minHeight: 60, display: "flex", alignItems: "center", gap: 12, padding: "0 14px", borderRadius: 16, border: "none", background: C.panel, color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>

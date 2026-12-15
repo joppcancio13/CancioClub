@@ -17,7 +17,7 @@ function DiaryEntryCard({ entry: e, bare }) {
             React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 3, minWidth: 0 } },
                 React.createElement("span", { style: label }, dateLabel(e.date)),
                 React.createElement("span", { style: { fontFamily: F.body, fontWeight: 700, fontSize: 18, color: C.text } }, e.dayLabel)),
-            e.durationSec ? React.createElement("span", { style: { fontFamily: F.body, fontSize: 13, color: C.muted, flexShrink: 0 } }, fmtDur(e.durationSec)) : null),
+            e.durationSec || e.kcal ? React.createElement("span", { style: { fontFamily: F.body, fontSize: 13, color: C.muted, flexShrink: 0 } }, [e.durationSec ? fmtDur(e.durationSec) : null, e.kcal ? "~" + Math.round(e.kcal).toLocaleString("pt-BR") + " kcal" : null].filter(Boolean).join(" · ")) : null),
         EFFORTS.includes(e.effort) && React.createElement("div", { style: { display: "flex", gap: 4 } }, EFFORTS.map((k) => React.createElement("span", { key: k, style: { flex: 1, textAlign: "center", padding: "8px 0", borderRadius: 10, fontFamily: F.body, fontSize: 13, ...(k === e.effort ? { background: C.text, color: C.ink, fontWeight: 700 } : { color: "#7D8698", boxShadow: `inset 0 0 0 1px ${C.line}` }) } }, DIARY_EFFORT_LABELS[k]))),
         e.effort === "descanso" && React.createElement("span", { style: { fontFamily: F.body, fontSize: 13, color: C.muted } }, "Dia de descanso"),
         e.exercises.length > 0 && React.createElement("div", { style: { display: "flex", flexDirection: "column" } },
