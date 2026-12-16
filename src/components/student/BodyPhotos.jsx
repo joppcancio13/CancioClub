@@ -71,7 +71,36 @@ function TodaySheet({ onSave, onClose }) {
     );
 }
 
-function BodyPhotos({ photos, onAdd, onRemove }) {
+// medida mais perto (no dia ou antes) de uma data
+const MKEYS = [["peso", "peso", "kg"], ["cintura", "cintura", "cm"], ["quadril", "quadril", "cm"], ["braco", "braço", "cm"], ["coxa", "coxa", "cm"]];
+const nOf = (v) => { const n = parseFloat(String(v == null ? "" : v).replace(",", ".")); return Number.isFinite(n) && n > 0 ? n : null; };
+function measureAt(measures, iso, k) { let out = null; (measures || []).forEach((m) => { const d = String(m.date || "").slice(0, 10); if (d && d <= iso && nOf(m[k]) != null) out = nOf(m[k]); }); if (out == null) { const f = (measures || []).find((m) => nOf(m[k]) != null); out = f ? nOf(f[k]) : null; } return out; }
+const br1 = (v) => String(Math.round(v * 10) / 10).replace(".", ",");
+function diffLine(measures, a, b) {
+    const parts = MKEYS.map(([k, l, u]) => { const x = measureAt(measures, a, k), y = measureAt(measures, b, k); if (x == null || y == null || x === y) return null; const d = y - x; return l + " " + (d > 0 ? "+" : "−") + br1(Math.abs(d)) + " " + u; }).filter(Boolean);
+    const days = Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5);
+    const span = days >= 60 ? Math.round(days / 30) + " meses" : days >= 14 ? Math.round(days / 7) + " semanas" : days + (days === 1 ? " dia" : " dias");
+    return { parts, span };
+}
+
+// comparar deslizando: a foto de "agora" embaixo, a de "antes" por cima cortada pelo divisor
+function Slider({ a, b }) {
+    const [x, setX] = useState(50);
+    const move = (e) => { const r = e.currentTarget.getBoundingClientRect(); setX(Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100))); };
+    return (
+        <div onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); move(e); }} onPointerMove={(e) => { if (e.buttons || e.pointerType !== "mouse") move(e); }}
+            style={{ position: "relative", alignSelf: "center", width: "min(100%, 52vh)", aspectRatio: "3 / 4", borderRadius: 16, overflow: "hidden", background: C.panel, touchAction: "none", cursor: "ew-resize", userSelect: "none" }}>
+            <img src={b.img} alt={"Agora · " + dShort(b.date)} draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+            <img src={a.img} alt={"Antes · " + dShort(a.date)} draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", clipPath: "inset(0 " + (100 - x) + "% 0 0)" }} />
+            <span aria-hidden="true" style={{ position: "absolute", top: 0, bottom: 0, left: x + "%", width: 2, marginLeft: -1, background: "#F2F5FA", boxShadow: "0 0 8px rgba(0,0,0,.5)" }} />
+            <span aria-hidden="true" style={{ position: "absolute", top: "50%", left: x + "%", width: 40, height: 40, margin: "-20px 0 0 -20px", borderRadius: "50%", background: "#F2F5FA", color: "#11141A", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: 14 }}>‹ ›</span>
+            <span style={{ position: "absolute", left: 8, top: 8, padding: "4px 8px", borderRadius: 999, background: "rgba(5,6,10,.72)", color: C.text, fontFamily: F.body, fontSize: 11, fontWeight: 700, letterSpacing: "0.06em" }}>ANTES · {dShort(a.date)}</span>
+            <span style={{ position: "absolute", right: 8, top: 8, padding: "4px 8px", borderRadius: 999, background: "rgba(5,6,10,.72)", color: C.text, fontFamily: F.body, fontSize: 11, fontWeight: 700, letterSpacing: "0.06em" }}>AGORA · {dShort(b.date)}</span>
+        </div>
+    );
+}
+
+function BodyPhotos({ photos, onAdd, onRemove, measures }) {
     const [view, setView] = useState(null);
     const [adding, setAdding] = useState(false);
     const all = [...photos].sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -80,7 +109,18 @@ function BodyPhotos({ photos, onAdd, onRemove }) {
     const [pose, setPose] = useState(null);
     const curPose = pose && posesWith.includes(pose) ? pose : posesWith[0] || "frente";
     const list = all.filter((p) => poseOf(p) === curPose);
-    const first = list[0], last = list[list.length - 1];
+    // antes e agora (17/dez): o aluno escolhe as duas datas; padrão = a primeira e a última
+    const [pickA, setPickA] = useState(null), [pickB, setPickB] = useState(null);
+    const [mode, setMode] = useState("slide");
+    const dates = list.map((p) => String(p.date).slice(0, 10));
+    const first = list.find((p) => p.id === pickA) || list[0];
+    const last = list.find((p) => p.id === pickB) || list[list.length - 1];
+    const chips = (cur, set, other) => (
+        <div style={{ display: "flex", gap: 6, overflowX: "auto", scrollbarWidth: "none" }}>
+            {list.map((p) => { const on = p.id === cur.id, dis = p.id === other.id; return <button key={p.id} type="button" disabled={dis} onClick={() => set(p.id)} style={{ flex: "none", minHeight: 36, padding: "0 12px", borderRadius: 999, border: "none", cursor: dis ? "default" : "pointer", fontFamily: F.body, fontSize: 13, fontWeight: on ? 800 : 500, background: on ? C.text : "transparent", color: on ? C.bg : dis ? C.text4 : C.text2, boxShadow: on ? "none" : `inset 0 0 0 1px ${C.line}` }}>{dShort(p.date)}</button>; })}
+        </div>
+    );
+    const diff = list.length >= 2 ? diffLine(measures, String(first.date).slice(0, 10), String(last.date).slice(0, 10)) : null;
     const days = [...new Set(all.map((p) => String(p.date).slice(0, 10)))].sort().reverse();
     const frame = (p, label) => (
         <button type="button" onClick={() => setView(p)} style={{ position: "relative", flex: 1, minWidth: 0, aspectRatio: "3 / 4", borderRadius: 14, overflow: "hidden", border: "none", padding: 0, background: C.panel, cursor: "zoom-in" }}>
@@ -98,7 +138,24 @@ function BodyPhotos({ photos, onAdd, onRemove }) {
                 </div>
             )}
             {list.length >= 2 ? (
-                <div style={{ display: "flex", gap: 8 }}>{frame(first, "ANTES")}{frame(last, "AGORA")}</div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                    <div role="tablist" aria-label="Como comparar" style={{ alignSelf: "flex-start", display: "inline-flex", gap: 4, padding: 4, borderRadius: 999, boxShadow: `inset 0 0 0 1px ${C.line}` }}>
+                        {[["slide", "Deslizar"], ["side", "Lado a lado"]].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => setMode(k)} style={{ minHeight: 36, padding: "0 14px", borderRadius: 999, border: "none", background: mode === k ? C.text : "transparent", color: mode === k ? C.bg : C.text3, fontFamily: F.body, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>{l}</button>)}
+                    </div>
+                    {mode === "slide" ? <Slider a={first} b={last} /> : <div style={{ display: "flex", gap: 8 }}>{frame(first, "ANTES")}{frame(last, "AGORA")}</div>}
+                    {diff && (
+                        <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                            <span style={{ fontFamily: F.display, fontSize: 20, fontWeight: 900, fontStretch: "110%" }}>{diff.span + " de diferença"}</span>
+                            <span style={{ fontSize: 14, color: C.text2 }}>{diff.parts.length ? diff.parts.join(" · ") : "Sem medidas registradas entre essas datas"}</span>
+                        </div>
+                    )}
+                    {list.length > 2 && (
+                        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                            <span style={KICKER}>ANTES</span>{chips(first, setPickA, last)}
+                            <span style={KICKER}>AGORA</span>{chips(last, setPickB, first)}
+                        </div>
+                    )}
+                </div>
             ) : list.length === 1 ? (
                 <div style={{ display: "flex", gap: 8 }}>
                     {frame(first, "INÍCIO")}
@@ -107,7 +164,7 @@ function BodyPhotos({ photos, onAdd, onRemove }) {
                     </div>
                 </div>
             ) : (
-                <div style={{ padding: "22px 16px", borderRadius: 16, boxShadow: `inset 0 0 0 1px ${C.outline}`, display: "flex", flexDirection: "column", alignItems: "center", gap: 8, textAlign: "center", fontFamily: F.body }}>
+                <div style={{ padding: "18px 8px", display: "flex", flexDirection: "column", alignItems: "center", gap: 8, textAlign: "center", fontFamily: F.body }}>
                     <Icon name="user" size={28} color={C.text3} />
                     <span style={{ fontSize: 15, fontWeight: 700, color: C.text }}>Suas primeiras fotos de corpo</span>
                     <span style={{ fontSize: 13, color: C.text3, lineHeight: 1.45, maxWidth: 300 }}>Frente, lado e costas. Mesma luz e mesma pose de tempos em tempos: daqui a um mês você compara lado a lado. Só você e seu professor veem.</span>

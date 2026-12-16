@@ -87,7 +87,7 @@ function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTa
     const now = new Date(), ym = todayISO().slice(0, 7), dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
     const monthSet = new Set((checkins || []).filter((d) => String(d).startsWith(ym)).map((d) => Number(String(d).slice(8, 10))));
     const a = student.assessment || {};
-    const measures = [{ date: student.assessmentAt, peso: num(a.peso), base: true }, ...(student.reassessments || [])].filter((x) => x.date);
+    const measures = [{ date: student.assessmentAt, peso: num(a.peso), cintura: a.cintura, quadril: a.quadril, braco: a.braco, coxa: a.coxa, base: true }, ...(student.reassessments || [])].filter((x) => x.date);
     const lastM = measures[measures.length - 1], prevM = measures[measures.length - 2];
     const goals = student.goals || [];
     const goalRows = [
@@ -130,10 +130,10 @@ function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTa
         // fotos: as da reavaliação + as tiradas aqui (bodyPhotos)
         const photos = [...(student.reassessments || []).filter((r) => r.foto && r.date).map((r, i) => ({ id: "reav" + i, date: String(r.date).slice(0, 10), img: r.foto, source: "reav" })),
             ...(student.bodyPhotos || []).map((b) => ({ ...b, source: "own" }))];
-        return shell("CORPO", React.createElement(React.Fragment, null,
-            React.createElement(BodyPhotos, { photos, onAdd: (items) => { const t = Date.now().toString(36); onUpdate({ bodyPhotos: [...(student.bodyPhotos || []), ...items.map((it, i) => ({ id: "bp" + t + i, date: todayISO(), pose: it.pose, img: it.img }))].slice(-18) }); }, onRemove: (id) => onUpdate({ bodyPhotos: (student.bodyPhotos || []).filter((b) => b.id !== id) }) }),
+        return shell("ANTES E DEPOIS", React.createElement(React.Fragment, null,
+            React.createElement(BodyPhotos, { photos, measures, onAdd: (items) => { const t = Date.now().toString(36); onUpdate({ bodyPhotos: [...(student.bodyPhotos || []), ...items.map((it, i) => ({ id: "bp" + t + i, date: todayISO(), pose: it.pose, img: it.img }))].slice(-18) }); }, onRemove: (id) => onUpdate({ bodyPhotos: (student.bodyPhotos || []).filter((b) => b.id !== id) }) }),
             React.createElement("span", { style: { ...label, marginTop: 6 } }, "MEDIDAS"),
-            lastM ? React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8 } }, keys.filter(([k]) => lastM[k] != null).map(([k, l, u]) => { const d = prevM && prevM[k] != null ? lastM[k] - prevM[k] : null; return React.createElement("div", { key: k, style: { ...block, cursor: "default", padding: 12, gap: 2 } }, React.createElement("span", { style: { fontSize: 11, color: C.muted } }, l), React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontVariantNumeric: "tabular-nums", fontSize: 24 } }, kgs(lastM[k])), React.createElement("span", { style: { fontSize: 11, color: "#AEB7C6" } }, d == null ? u : `${d > 0 ? "+" : d < 0 ? "\u2212" : ""}${kgs(Math.abs(d))} ${u}`)); })) : React.createElement("div", { style: small }, "Sem medidas ainda."),
+            lastM ? React.createElement("div", { style: { display: "flex", flexDirection: "column" } }, keys.filter(([k]) => num(lastM[k]) != null).map(([k, l, u]) => { const d = prevM && num(prevM[k]) != null ? num(lastM[k]) - num(prevM[k]) : null; return React.createElement("div", { key: k, style: { minHeight: 52, display: "flex", alignItems: "center", gap: 12, borderBottom: `1px solid ${C.line}` } }, React.createElement("span", { style: { flex: 1, fontSize: 15, fontWeight: 600 } }, l), d != null && d !== 0 && React.createElement("span", { style: { fontSize: 13, color: C.text3 } }, (d > 0 ? "+" : "\u2212") + kgs(Math.abs(d)) + " " + u), React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontVariantNumeric: "tabular-nums", fontSize: 24 } }, kgs(num(lastM[k])), React.createElement("span", { style: { fontSize: 13, color: C.text3, fontWeight: 600, marginLeft: 3 } }, u))); })) : React.createElement("div", { style: small }, "Sem medidas ainda."),
             React.createElement("div", { style: { display: "flex", flexDirection: "column" } }, [...measures].reverse().map((m, i) => React.createElement("div", { key: i, style: { minHeight: 52, display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: `1px solid ${C.line}` } }, React.createElement("span", { style: { fontSize: 15, fontWeight: 600 } }, m.base ? "Anamnese" : "Reavaliação"), React.createElement("span", { style: { fontSize: 13, color: C.muted } }, new Date(m.date).toLocaleDateString("pt-BR") + (m.peso ? ` · ${kgs(m.peso)} kg` : ""))))),
             React.createElement("button", { className: "cc-tap", onClick: onOpenReassess, style: { minHeight: 52, borderRadius: 16, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.line2}`, color: C.silver, fontFamily: F.body, fontWeight: 600, fontSize: 15, cursor: "pointer" } }, "Fazer reavaliação")));
     }
@@ -157,10 +157,10 @@ function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTa
 
     // ----- calorias (16/dez): só GASTO estimado — o app não diz quanto comer -----
     if (view === "calorias" && calories) {
-        const big = (v, l) => React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 4, padding: "14px 16px", borderRadius: 16, background: C.panel } },
+        const big = (v, l) => React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 4, padding: "14px 0", borderBottom: `1px solid ${C.line}` } },
             React.createElement("span", { style: { fontFamily: F.display, fontSize: 28, fontWeight: 900, fontStretch: "110%", fontVariantNumeric: "tabular-nums" } }, v),
             React.createElement("span", { style: small }, l));
-        return shell("CALORIAS", React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 10 } },
+        return shell("CALORIAS", React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 0 } },
             big(calories.today ? "~" + kcalN(calories.today) + " kcal" : "—", "nos treinos e no cardio de hoje"),
             big(calories.week ? "~" + kcalN(calories.week) + " kcal" : "—", "nesta semana" + (calories.days ? " · " + calories.days + (calories.days === 1 ? " dia de treino" : " dias de treino") : "")),
             calories.rest ? big("~" + kcalN(calories.rest) + " kcal", "por dia em repouso (o corpo parado)") : null,
@@ -173,65 +173,70 @@ function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTa
         row("Contato", [phone, email].filter(Boolean).join(" · ") || "Adicionar telefone e e-mail", () => setView("editar")),
         row("Minha anamnese", student.assessmentAt ? "Respondida em " + new Date(student.assessmentAt).toLocaleDateString("pt-BR") + " · só leitura" : "Ainda não respondida", () => setView("anamnese")),
         onOpenAvisos ? row("Avisos", "Recados, ficha, lembrete do treino e horários", onOpenAvisos) : notifPerm !== "unsupported" && row("Notificações", notifPerm === "granted" ? "Ligadas" : notifPerm === "denied" ? "Bloqueadas nos ajustes do celular" : "Ligar recados e lembretes", notifPerm === "default" ? onAskNotify : undefined),
-        row("Selo Cancio Club", "Imagem do selo pra usar ou postar", onOpenSelo),
         row("Meus dados", "LGPD · baixar ou pedir exclusão", onOpenMyData),
         row("Sair", null, onLogout, C.warn)));
 
-    // ----- perfil (refeito 20/nov) -----
-    // topo: um cartão compacto (foto, nome numa linha, membro desde) que abre a carteirinha — antes o nome
-    // gigante em duas linhas e o "MEMBRO Nº —" ocupavam meia tela. Números numa faixa só. Grade de quatro
-    // blocos com o mesmo desenho (rótulo, número grande, linha curta) e, vazios, um convite pra começar.
+    // ----- perfil (repaginado 17/dez: "não gosto dessas caixas") -----
+    // sem cartões com borda: topo com foto e nome, a faixa de números e seções em lista limpa — cada
+    // linha com o título, uma linha curta e o número principal à direita. Tudo que existe aparece aqui.
     const top = records[0], evo0 = evoTop && evoTop.g > 0 ? evoTop.x : evo[0];
     const g0 = goalRows[0];
     const hasNo = Number.isInteger(student.memberNo);
     const since = fmtSince(student.memberSince || student.startDate || student.assessmentAt);
-    const tile = (key, title, value, sub, onClick, empty) => React.createElement("button", { key, className: "cc-tap", onClick, style: { ...block, minHeight: 118, gap: 4 } },
-        React.createElement("span", { style: { ...label, display: "flex", justifyContent: "space-between", alignItems: "center" } }, title, React.createElement(Icon, { name: "caretRight", size: 14, color: C.text4 })),
-        empty
-            ? React.createElement("span", { style: { marginTop: "auto", fontSize: 15, fontWeight: 600, lineHeight: 1.3, color: C.text2 } }, empty)
-            : React.createElement(React.Fragment, null, React.createElement("span", { style: { ...big, fontSize: 32 } }, value), sub && React.createElement("span", { style: { ...small, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, sub)));
     const evoDelta = evo0 && evo0.pts.length > 1 ? evo0.pts[evo0.pts.length - 1].v - evo0.pts[0].v : null;
     const pesoDelta = lastM && lastM.peso && prevM && prevM.peso ? lastM.peso - prevM.peso : null;
     const bodyN = (student.bodyPhotos || []).length + (student.reassessments || []).filter((r) => r.foto).length;
     const hasBody = !!(lastM && lastM.peso);
+    const goalEvs = goalCtx ? goals.map((g) => evalGoal(g, goalCtx)) : [];
+    const goalOpen = goalEvs.filter((e) => !e.done || e.monthly).sort((x, y) => y.pct - x.pct)[0];
+    const sec = (t) => React.createElement("span", { key: "s-" + t, style: { ...label, marginTop: 10, marginBottom: -4 } }, t);
+    const val = (v, u) => React.createElement(React.Fragment, null, v, u && React.createElement("span", { style: { fontSize: 13, color: C.text3, fontWeight: 600, marginLeft: 3 } }, u));
+    // linha com número: título + linha curta à esquerda, número (e mini gráfico) à direita
+    const stat = (key, title, sub, value, onClick, spark) => React.createElement("button", { key, className: "cc-tap", onClick, style: { minHeight: 64, display: "flex", alignItems: "center", gap: 12, padding: "10px 0", border: "none", borderBottom: `1px solid ${C.line}`, background: "none", cursor: "pointer", textAlign: "left", fontFamily: F.body, color: C.text } },
+        React.createElement("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 } },
+            React.createElement("span", { style: { fontSize: 16, fontWeight: 700 } }, title),
+            sub && React.createElement("span", { style: { fontSize: 13, color: C.text3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, sub)),
+        spark && spark.length > 1 && React.createElement("span", { style: { width: 56, flex: "none", opacity: 0.8 } }, React.createElement(Spark, { pts: spark, h: 26, stroke: 2 })),
+        value != null && React.createElement("span", { style: { flex: "none", fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontVariantNumeric: "tabular-nums", fontSize: 26, lineHeight: 1 } }, value),
+        React.createElement(Icon, { name: "caretRight", size: 16, color: C.text4 }));
+    const list = (...items) => React.createElement("div", { style: { display: "flex", flexDirection: "column" } }, ...items.filter(Boolean));
     return shell(null, React.createElement(React.Fragment, null,
         todayDone && React.createElement("button", { className: "cc-tap", onClick: todayDone.onView, style: { display: "flex", alignItems: "center", gap: 14, padding: "14px 16px", borderRadius: 16, border: "none", cursor: "pointer", textAlign: "left", background: C.text, color: C.ink, fontFamily: F.body } },
             React.createElement("span", { style: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 } },
                 React.createElement("span", { style: { fontSize: 11, fontWeight: 700, letterSpacing: "0.16em", color: "#3A404C" } }, "TREINO DE HOJE FEITO"),
                 React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 18, lineHeight: 1.05, textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, todayDone.name)),
             React.createElement("span", { style: { marginLeft: "auto", flexShrink: 0, fontSize: 13, fontWeight: 700 } }, "Compartilhar", React.createElement(Caret, null))),
-        // cartão de membro: tocar abre a carteirinha
-        React.createElement("button", { className: "cc-tap", onClick: onOpenCard, "aria-label": "Abrir a carteirinha", style: { position: "relative", overflow: "hidden", display: "flex", alignItems: "center", gap: 14, padding: 16, borderRadius: 20, border: "none", cursor: "pointer", textAlign: "left", background: C.panel, boxShadow: "inset 0 0 0 1px " + C.line2, color: C.text, fontFamily: F.body } },
-            React.createElement("img", { src: SIL_URL, alt: "", "aria-hidden": "true", style: { position: "absolute", right: -44, top: -24, width: 130, height: 130, opacity: 0.05, pointerEvents: "none" } }),
-            React.createElement(Avatar, { src: student.photo, name: student.name, size: 60 }),
-            React.createElement("span", { style: { position: "relative", flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 } },
-                React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "110%", fontSize: 22, lineHeight: 1.05, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, student.name),
+        // topo: foto e nome, sem cartão; tocar abre a carteirinha
+        React.createElement("button", { className: "cc-tap", onClick: onOpenCard, "aria-label": "Abrir a carteirinha", style: { display: "flex", alignItems: "center", gap: 16, padding: "4px 0", border: "none", background: "none", cursor: "pointer", textAlign: "left", color: C.text, fontFamily: F.body } },
+            React.createElement(Avatar, { src: student.photo, name: student.name, size: 72 }),
+            React.createElement("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 5 } },
+                React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 26, lineHeight: 1, textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, student.name),
                 React.createElement("span", { style: { fontSize: 13, color: C.text3 } }, (hasNo || memberKind(student) !== "Membro" ? memberLine(student) + " · desde " : "Membro desde ") + since),
-                React.createElement("span", { style: { marginTop: 2, fontSize: 13, fontWeight: 700, color: C.text2 } }, "Ver carteirinha", React.createElement(Caret, null)))),
+                React.createElement("span", { style: { fontSize: 13, fontWeight: 700, color: C.text2 } }, "Carteirinha", React.createElement(Caret, null)))),
         // números numa faixa
         React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(3,1fr)", padding: "14px 0", boxShadow: "inset 0 1px 0 " + C.line + ", inset 0 -1px 0 " + C.line } },
             [[freqTotal, freqTotal === 1 ? "treino" : "treinos"], [bestStreak, "maior sequência"], [prCount, prCount === 1 ? "recorde batido" : "recordes batidos"]].map(([v, l], i) => React.createElement("div", { key: l, style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 3, textAlign: "center", boxShadow: i ? "inset 1px 0 0 " + C.line : "none", padding: "0 6px" } },
                 React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontVariantNumeric: "tabular-nums", fontSize: 30, lineHeight: 1 } }, v || 0),
                 React.createElement("span", { style: { fontSize: 11, lineHeight: 1.3, color: C.text3 } }, l)))),
-        // grade: os quatro com o mesmo desenho
-        React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 10 } },
-            tile("rec", "RECORDES", top && React.createElement(React.Fragment, null, kgs(top.best), React.createElement("span", { style: unit }, " kg")), top && top.name, () => setView("recordes"), !top && "Seu primeiro recorde aparece aqui"),
-            tile("evo", "EVOLUÇÃO", evoDelta != null && (evoDelta >= 0 ? "+" : "−") + kgs(Math.abs(evoDelta)) + " kg", evo0 && evo0.name, () => setView("evolucao"), evoDelta == null && "Aparece depois de 2 treinos"),
-            tile("corpo", "CORPO", hasBody && React.createElement(React.Fragment, null, kgs(lastM.peso), React.createElement("span", { style: unit }, " kg")), hasBody && ((pesoDelta != null ? (pesoDelta > 0 ? "+" : pesoDelta < 0 ? "−" : "") + kgs(Math.abs(pesoDelta)) + " kg · " : "") + (bodyN ? bodyN + (bodyN === 1 ? " foto" : " fotos") : dShort(String(lastM.date)))), () => setView("corpo"), !hasBody && "Medidas e fotos: comece aqui"),
-            tile("conq", "CONQUISTAS", React.createElement(React.Fragment, null, ach.won.length, React.createElement("span", { style: unit }, " de " + ach.all.length)), ach.next ? "próxima: " + ach.next.label + " (" + ach.next.line.value + "/" + ach.next.n + ")" : "todas conquistadas", () => setView("conquistas"))),
-        // lista curta ("Meu professor" saiu: já é a aba Recados)
-        React.createElement("div", { style: { display: "flex", flexDirection: "column" } },
-            onOpenWeek && row("Resumo da semana", "Treinos, recordes e séries da semana", onOpenWeek),
-            diaryView && row("Diário", diaryCount ? diaryCount + (diaryCount === 1 ? " treino registrado" : " treinos registrados") : "Seus treinos dia a dia", () => setView("diario")),
-            cardioRow && row("Cardio", cardioRow.sub, cardioRow.onOpen),
-            calories && row("Calorias", calories.week ? "~" + kcalN(calories.week) + " kcal em treinos nesta semana" : "Estimativa do gasto nos treinos", () => setView("calorias")),
-            row("Metas", (() => { const evs = goalCtx ? goals.map((g) => evalGoal(g, goalCtx)) : []; const open = evs.find((e) => !e.done) || evs[0]; if (open) return open.title + " · " + (open.done ? "batida!" : Math.round(open.pct * 100) + "% · " + open.missing); return g0 ? g0.cur + " de " + g0.target + " · treinos nesta semana" : "Criar uma meta"; })(), () => setView("metas")),
-            weekly && row("Desafios e selos", (weekly.ch.done ? "★ Semana completa" : "Desafios da semana: " + weekly.ch.count + "/3") + (weekly.badges.length ? " · " + weekly.badges.length + (weekly.badges.length === 1 ? " selo" : " selos") : ""), () => setView("selos")),
-            row("Ajustes", "Contato, anamnese, avisos e seus dados", () => setView("ajustes"))),
-        // convite: um cartão próprio no fim, em vez de mais uma linha da lista
-        React.createElement("button", { className: "cc-tap", onClick: inviteFriend, style: { display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 16, border: "none", cursor: "pointer", textAlign: "left", background: "transparent", boxShadow: "inset 0 0 0 1px " + C.outline, color: C.text, fontFamily: F.body } },
-            React.createElement(Icon, { name: "share", size: 20, color: C.text2 }),
-            React.createElement("span", { style: { flex: 1, display: "flex", flexDirection: "column", gap: 2 } }, React.createElement("span", { style: { fontSize: 15, fontWeight: 700 } }, "Indicar um amigo"), React.createElement("span", { style: { fontSize: 13, color: C.text3 } }, "Treinar junto é mais fácil")),
-            React.createElement(Icon, { name: "caretRight", size: 16, color: C.text3 }))));
+        sec("PROGRESSO"),
+        list(
+            stat("evo", "Evolução", evo0 ? evo0.name : "Aparece depois de 2 treinos com carga", evoDelta != null ? val((evoDelta >= 0 ? "+" : "−") + kgs(Math.abs(evoDelta)), "kg") : null, () => setView("evolucao"), evo0 && evo0.pts),
+            stat("rec", "Recordes", top ? top.name : "Seu primeiro recorde aparece aqui", top ? val(kgs(top.best), "kg") : null, () => setView("recordes")),
+            stat("metas", "Metas", goalOpen ? goalOpen.title + " · " + goalOpen.missing : goalEvs.length ? "Todas batidas · criar outra" : g0 ? g0.cur + " de " + g0.target + " treinos nesta semana · criar uma meta" : "Criar uma meta", goalOpen ? val(Math.round(goalOpen.pct * 100), "%") : null, () => setView("metas")),
+            stat("corpo", "Corpo · antes e depois", hasBody ? (pesoDelta != null ? (pesoDelta > 0 ? "+" : pesoDelta < 0 ? "−" : "") + kgs(Math.abs(pesoDelta)) + " kg · " : "") + (bodyN ? bodyN + (bodyN === 1 ? " foto" : " fotos") : "medidas de " + dShort(String(lastM.date))) : "Medidas e fotos: comece aqui", hasBody ? val(kgs(lastM.peso), "kg") : null, () => setView("corpo")),
+            weekly && stat("selos", "Desafios e selos", (weekly.ch.done ? "★ Semana completa" : "Desafios da semana") + (weekly.badges.length ? " · " + weekly.badges.length + (weekly.badges.length === 1 ? " selo" : " selos") : ""), val(weekly.ch.count, "/3"), () => setView("selos")),
+            stat("conq", "Conquistas", ach.next ? "próxima: " + ach.next.label + " (" + ach.next.line.value + "/" + ach.next.n + ")" : "todas conquistadas", val(ach.won.length, "/" + ach.all.length), () => setView("conquistas"))),
+        sec("HISTÓRICO"),
+        list(
+            diaryView && stat("diario", "Diário", "Seus treinos dia a dia", diaryCount ? val(diaryCount, diaryCount === 1 ? "treino" : "treinos") : null, () => setView("diario")),
+            onOpenWeek && stat("semana", "Resumo da semana", "Treinos, recordes e séries da semana", null, onOpenWeek),
+            cardioRow && stat("cardio", "Cardio", cardioRow.sub, null, cardioRow.onOpen),
+            calories && stat("kcal", "Calorias", calories.week ? "gasto estimado em treinos nesta semana" : "Estimativa do gasto nos treinos", calories.week ? val("~" + kcalN(calories.week), "kcal") : null, () => setView("calorias"))),
+        sec("MAIS"),
+        list(
+            stat("cart", "Carteirinha", "Seu cartão de membro pra mostrar ou postar", null, onOpenCard),
+            stat("selo", "Selo Cancio Club", "Imagem do selo pra usar ou postar", null, onOpenSelo),
+            stat("convite", "Indicar um amigo", "Treinar junto é mais fácil", null, inviteFriend),
+            stat("ajustes", "Ajustes", "Contato, anamnese, avisos e seus dados", null, () => setView("ajustes")))));
 }
 export { StudentProfile, Avatar };

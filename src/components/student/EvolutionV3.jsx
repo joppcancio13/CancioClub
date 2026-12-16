@@ -41,29 +41,42 @@ function evolutionSeries(week) {
     }).filter((x) => x.pts.length).sort((a, b) => (a.last.date < b.last.date ? 1 : a.last.date > b.last.date ? -1 : b.pts.length - a.pts.length));
 }
 
+// gráfico (17/dez, "evolução está esquisita"): a carga de cada treino numa linha com área, os recordes
+// em destaque e, ao tocar ou arrastar, o valor do dia escolhido. Antes eram "degraus" do recorde e,
+// com poucos treinos, o último ponto ficava solto acima da linha.
 function Chart({ pts }) {
-    const W = 340, H = 190, L = 34, R = 8, T = 12, B = 22;
+    const [sel, setSel] = useState(pts.length - 1);
+    const W = 340, H = 200, L = 30, R = 12, T = 34, B = 24;
     const loads = pts.map((p) => p.load);
     let lo = Math.min(...loads), hi = Math.max(...loads);
-    // folga: o eixo nunca é mais estreito que 20% da carga — 2,5 kg de diferença não vira montanha
     const span = Math.max(hi - lo, hi * 0.2, 5); const mid = (hi + lo) / 2;
     lo = Math.max(0, Math.floor((mid - span * 0.62) / 5) * 5); hi = Math.ceil((mid + span * 0.62) / 5) * 5;
     const x = (i) => (pts.length === 1 ? (L + W - R) / 2 : L + (i / (pts.length - 1)) * (W - L - R));
     const y = (v) => T + (1 - (v - lo) / (hi - lo || 1)) * (H - T - B);
-    const ticks = [lo, Math.round((lo + hi) / 2 / 2.5) * 2.5, hi];
-    const step = pts.map((p, i) => (i === 0 ? `M${x(0)},${y(p.best)}` : `H${x(i)}V${y(p.best)}`)).join("");
+    const ticks = [lo, (lo + hi) / 2, hi];
+    const line = pts.map((p, i) => (i ? "L" : "M") + x(i).toFixed(1) + "," + y(p.load).toFixed(1)).join("");
+    const area = line + "L" + x(pts.length - 1).toFixed(1) + "," + (H - B) + "L" + x(0).toFixed(1) + "," + (H - B) + "Z";
+    const i0 = Math.max(0, Math.min(pts.length - 1, sel)), p0 = pts[i0];
+    const pick = (e) => { const r = e.currentTarget.getBoundingClientRect(); const px = ((e.clientX - r.left) / r.width) * W; let best = 0; pts.forEach((_, i) => { if (Math.abs(x(i) - px) < Math.abs(x(best) - px)) best = i; }); setSel(best); };
+    const tipX = Math.max(L + 40, Math.min(W - R - 40, x(i0)));
     return (
-        <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Gráfico de carga por treino" style={{ display: "block" }}>
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Gráfico de carga por treino" style={{ display: "block", touchAction: "pan-y", cursor: "crosshair" }}
+            onPointerDown={pick} onPointerMove={(e) => { if (e.buttons || e.pointerType !== "mouse") pick(e); }}>
+            <defs><linearGradient id="evoArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#C6D2E4" stopOpacity=".22" /><stop offset="1" stopColor="#C6D2E4" stopOpacity="0" /></linearGradient></defs>
             {ticks.map((t) => (
                 <g key={t}>
                     <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke={C.line} strokeWidth="1" />
-                    <text x={L - 6} y={y(t) + 4} textAnchor="end" fontSize="11" fill={C.text4} fontFamily="Archivo, system-ui">{kg(t)}</text>
+                    <text x={L - 6} y={y(t) + 4} textAnchor="end" fontSize="10" fill={C.text4} fontFamily="Archivo, system-ui">{kg(Math.round(t * 2) / 2)}</text>
                 </g>
             ))}
-            <path d={step} fill="none" stroke={C.text2} strokeWidth="2.5" strokeLinejoin="round" />
-            {pts.map((p, i) => <circle key={p.date} cx={x(i)} cy={y(p.load)} r={p.pr ? 4.5 : 3} fill={p.pr ? C.text : C.bg} stroke={p.pr ? C.text : C.text4} strokeWidth="1.5" />)}
-            <text x={L} y={H - 4} fontSize="11" fill={C.text4} fontFamily="Archivo, system-ui">{dShort(pts[0].date)}</text>
-            <text x={W - R} y={H - 4} textAnchor="end" fontSize="11" fill={C.text4} fontFamily="Archivo, system-ui">{dShort(pts[pts.length - 1].date)}</text>
+            {pts.length > 1 && <path d={area} fill="url(#evoArea)" />}
+            {pts.length > 1 && <path d={line} fill="none" stroke="#E6ECF5" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />}
+            <line x1={x(i0)} x2={x(i0)} y1={T - 6} y2={H - B} stroke={C.text4} strokeWidth="1" strokeDasharray="3 3" />
+            {pts.map((p, i) => <circle key={p.date} cx={x(i)} cy={y(p.load)} r={i === i0 ? 6 : p.pr ? 4 : 2.5} fill={p.pr || i === i0 ? "#F2F5FA" : C.bg} stroke={p.pr || i === i0 ? "#F2F5FA" : C.text3} strokeWidth="1.5" />)}
+            <text x={tipX} y={14} textAnchor="middle" fontSize="13" fontWeight="800" fill={C.text} fontFamily="Archivo, system-ui">{kg(p0.load) + " kg" + (p0.reps ? " × " + p0.reps : "")}</text>
+            <text x={tipX} y={27} textAnchor="middle" fontSize="10" fill={C.text3} fontFamily="Archivo, system-ui">{dShort(p0.date) + (p0.pr && i0 > 0 ? " · recorde" : "")}</text>
+            <text x={L} y={H - 6} fontSize="10" fill={C.text4} fontFamily="Archivo, system-ui">{dShort(pts[0].date)}</text>
+            <text x={W - R} y={H - 6} textAnchor="end" fontSize="10" fill={C.text4} fontFamily="Archivo, system-ui">{dShort(pts[pts.length - 1].date)}</text>
         </svg>
     );
 }
@@ -121,12 +134,12 @@ function EvolutionV3({ week, initial }) {
     return (
         <>
             {/* escolher o exercício (20/nov, "ficar rolando os nomes incomodava"): um botão que abre a lista por grupo */}
-            <button type="button" onClick={() => setPicking(true)} aria-haspopup="dialog" style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 14, border: "none", background: C.panel, boxShadow: `inset 0 0 0 1px ${C.line2}`, color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
+            <button type="button" onClick={() => setPicking(true)} aria-haspopup="dialog" style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 60, padding: "4px 0 12px", border: "none", borderBottom: `1px solid ${C.line}`, background: "none", color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
                 <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                     <span style={KICKER}>{s.group}</span>
-                    <span style={{ fontSize: 17, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</span>
+                    <span style={{ fontSize: 20, fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</span>
                 </span>
-                {series.length > 1 && <span style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 700, color: C.text2 }}>Trocar<Icon name="caretDown" size={14} /></span>}
+                {series.length > 1 && <span style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 6, minHeight: 36, padding: "0 12px", borderRadius: 999, boxShadow: `inset 0 0 0 1px ${C.outline}`, fontSize: 13, fontWeight: 700, color: C.text2 }}>{series.length + " exercícios"}<Icon name="caretDown" size={14} /></span>}
             </button>
             {picking && <ExercisePicker series={series} current={s.name} onPick={(n) => { setName(n); setPicking(false); }} onClose={() => setPicking(false)} />}
             <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
@@ -140,17 +153,13 @@ function EvolutionV3({ week, initial }) {
                     <span style={{ fontSize: 13, color: C.text3 }}>{gain > 0 ? "desde " + dShort(first.date) : "mantendo desde " + dShort(first.date)}</span>
                 </div>
             </div>
-            <div style={{ padding: "12px 10px 6px", borderRadius: 16, background: C.panel, boxShadow: `inset 0 0 0 1px ${C.line}` }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                 <Chart pts={s.pts} />
-                <div style={{ display: "flex", gap: 14, padding: "6px 4px 2px", fontSize: 11, color: C.text3 }}>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ width: 14, height: 2.5, background: C.text2, borderRadius: 2 }} />recorde</span>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ width: 7, height: 7, borderRadius: "50%", boxShadow: `inset 0 0 0 1.5px ${C.text4}` }} />carga do treino</span>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: "50%", background: C.text }} />recorde batido</span>
-                </div>
+                <span style={{ fontSize: 11, color: C.text3, textAlign: "center" }}>{s.pts.length > 1 ? "Toque ou arraste no gráfico · ponto cheio = recorde" : "Mais um treino e a linha aparece"}</span>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8 }}>
-                {[[String(s.pts.length), s.pts.length === 1 ? "treino" : "treinos"], [kg(last.load) + " kg", "último · " + dShort(last.date)], [last.volume > 0 ? (last.volume >= 1000 ? kg(Math.round(last.volume / 100) / 10) + " t" : kg(Math.round(last.volume)) + " kg") : "—", "volume no último"]].map(([v, l]) => (
-                    <div key={l} style={{ display: "flex", flexDirection: "column", gap: 2, padding: "12px", borderRadius: 14, boxShadow: `inset 0 0 0 1px ${C.line}` }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", padding: "14px 0", boxShadow: `inset 0 1px 0 ${C.line}, inset 0 -1px 0 ${C.line}` }}>
+                {[[String(s.pts.length), s.pts.length === 1 ? "treino" : "treinos"], [kg(last.load) + " kg", "último · " + dShort(last.date)], [last.volume > 0 ? (last.volume >= 1000 ? kg(Math.round(last.volume / 100) / 10) + " t" : kg(Math.round(last.volume)) + " kg") : "—", "volume no último"]].map(([v, l], i) => (
+                    <div key={l} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, textAlign: "center", padding: "0 6px", boxShadow: i ? `inset 1px 0 0 ${C.line}` : "none" }}>
                         <span style={{ fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 22, fontVariantNumeric: "tabular-nums" }}>{v}</span>
                         <span style={{ fontSize: 11, color: C.text3 }}>{l}</span>
                     </div>

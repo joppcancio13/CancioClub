@@ -360,3 +360,12 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - **Desafios da semana:** treinar a meta semanal da ficha (padrão 3), cardio (alvo em minutos pela média das 4 semanas anteriores +10%, ou 1 atividade) e check-in em 5 dias. Alvos calculados só com o que veio antes da semana. Os 3 batidos = selo; Perfil › Desafios e selos. Tudo recalculado do histórico (nada guardado), a partir da semana de 14/dez.
   Arquivos: utils/weekly.js (novo), student/WeeklyV3.jsx (novo), student/GoalsV3.jsx, student/HojeV3.jsx, student/StudentProfile.jsx, student/StudentMessages.jsx, professor/FichaV3.jsx, App.jsx
 - Cache v84.
+
+## v85 — repaginada visual (lista limpa, sem caixas)
+- **Perfil:** sem a grade de caixas e o cartão da carteirinha. Topo com foto e nome (abre a carteirinha), faixa de números e seções em lista: Progresso (Evolução com mini gráfico, Recordes, Metas, Corpo, Desafios e selos, Conquistas), Histórico (Diário, Resumo da semana, Cardio, Calorias) e Mais (Carteirinha, Selo, Indicar amigo, Ajustes). O Selo saiu de Ajustes.
+- **Evolução:** gráfico refeito (linha da carga de cada treino com área, recordes marcados, tocar/arrastar mostra o valor do dia). Antes eram degraus do recorde e o último ponto ficava solto. Sem caixas nos números.
+- **Antes e depois:** comparar deslizando (divisor arrastável) ou lado a lado; escolher as datas do antes e do agora; quanto mudou de peso e medidas entre elas. Medidas em lista.
+- **Trocar treino:** gaveta por cima das abas (antes ficava por baixo), lista limpa, escolhido com ✓, dias que faltam com ponto, feitos apagados.
+- **Hoje, metas, desafios, calorias:** linhas com fio em vez de cartões.
+  Arquivos: student/StudentProfile.jsx, student/EvolutionV3.jsx, student/BodyPhotos.jsx, student/HojeV3.jsx, student/GoalsV3.jsx, student/WeeklyV3.jsx
+- Cache v85.

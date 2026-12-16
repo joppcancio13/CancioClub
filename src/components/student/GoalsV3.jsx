@@ -73,7 +73,7 @@ function GoalDetail({ ev, onBack, onShare, onDelete, prof }) {
                     <span style={{ marginTop: 6, fontSize: 17, fontWeight: 700, color: ev.done ? C.text : "#C6D2E4" }}>{ev.done ? "★ Meta batida em " + dLong(ev.doneDate) : ev.missing}</span>
                 </div>
             </div>
-            {ev.projection && <div style={{ padding: "12px 14px", borderRadius: 16, background: C.panel, fontSize: 15, lineHeight: 1.45 }}>{ev.projection.text}</div>}
+            {ev.projection && <div style={{ paddingLeft: 12, boxShadow: "inset 2px 0 0 #C6D2E4", fontSize: 15, lineHeight: 1.45, color: C.text2 }}>{ev.projection.text}</div>}
             {deadline && <span style={{ fontSize: 13, color: C.text3 }}>{deadline}</span>}
             <GoalChart ev={ev} />
             <div style={{ display: "flex", flexDirection: "column" }}>
@@ -101,10 +101,10 @@ function GoalForm({ ctx, exercises, onCancel, onSave, submitLabel }) {
     const [f, setF] = useState({ exercise: exercises[0] || "", group: "corrida", dist: 5, field: "cintura", target: "", min: "", sec: "", deadline: "", why: "" });
     const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
     if (!type) return (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <span style={KICKER}>NOVA META · QUAL O TIPO?</span>
+        <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
+            <span style={{ ...KICKER, marginBottom: 6 }}>NOVA META · QUAL O TIPO?</span>
             {TYPES.filter((t) => (t.key !== "carga" && t.key !== "reps") || exercises.length).map((t) => (
-                <button key={t.key} type="button" onClick={() => { haptic("tick"); setType(t.key); }} style={{ minHeight: 60, display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, padding: "8px 14px", borderRadius: 16, border: "none", background: C.panel, color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
+                <button key={t.key} type="button" onClick={() => { haptic("tick"); setType(t.key); }} style={{ minHeight: 64, display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, padding: "8px 0", border: "none", borderBottom: `1px solid ${C.line}`, background: "none", color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
                     <span style={{ fontSize: 15, fontWeight: 700 }}>{t.label}</span>
                     <span style={{ fontSize: 13, color: C.text3 }}>{t.hint}</span>
                 </button>
@@ -186,7 +186,7 @@ function GoalsV3({ goals, fixedRow, ctx, exercises, onSave, onShare, openId }) {
     if (open) return <GoalDetail ev={open} onBack={() => setMode({ kind: "list" })} onShare={onShare} onDelete={(id) => { onSave((goals || []).filter((x) => x.id !== id)); setMode({ kind: "list" }); }} />;
     const active = evs.filter((e) => !e.done || e.monthly), done = evs.filter((e) => e.done && !e.monthly);
     const card = (e) => (
-        <button key={e.id} type="button" onClick={() => { haptic("tick"); setMode({ kind: "detail", id: e.id }); }} style={{ display: "flex", alignItems: "center", gap: 14, padding: "12px 14px", borderRadius: 16, border: "none", background: C.panel, color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
+        <button key={e.id} type="button" onClick={() => { haptic("tick"); setMode({ kind: "detail", id: e.id }); }} style={{ display: "flex", alignItems: "center", gap: 14, minHeight: 76, padding: "10px 0", border: "none", borderBottom: `1px solid ${C.line}`, background: "none", color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
             <Ring pct={e.pct} size={58} stroke={6}><span style={{ fontSize: 13, fontWeight: 800 }}>{Math.round(e.pct * 100)}%</span></Ring>
             <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
                 <span style={{ fontSize: 15, fontWeight: 700 }}>{e.title}</span>
@@ -197,9 +197,9 @@ function GoalsV3({ goals, fixedRow, ctx, exercises, onSave, onShare, openId }) {
         </button>
     );
     return (
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
             {fixedRow && (
-                <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "12px 14px", borderRadius: 16, boxShadow: `inset 0 0 0 1px ${C.line}` }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 14, minHeight: 76, padding: "10px 0", borderBottom: `1px solid ${C.line}` }}>
                     <Ring pct={Math.min(1, fixedRow.cur / fixedRow.target)} size={58} stroke={6}><span style={{ fontSize: 13, fontWeight: 800 }}>{fixedRow.cur}/{fixedRow.target}</span></Ring>
                     <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 3 }}>
                         <span style={{ fontSize: 15, fontWeight: 700 }}>{fixedRow.name}</span>
@@ -252,7 +252,7 @@ function ProfGoals({ name, goals, ctx, exercises, onClose, onSuggest, onCongrats
         else body = (
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 {evs.map((e) => (
-                    <button key={e.id} type="button" onClick={() => setMode({ kind: "detail", id: e.id })} style={{ display: "flex", alignItems: "center", gap: 14, padding: "12px 14px", borderRadius: 16, border: "none", background: C.panel, color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
+                    <button key={e.id} type="button" onClick={() => setMode({ kind: "detail", id: e.id })} style={{ display: "flex", alignItems: "center", gap: 14, minHeight: 76, padding: "10px 0", border: "none", borderBottom: `1px solid ${C.line}`, background: "none", color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
                         <Ring pct={e.pct} size={58} stroke={6}><span style={{ fontSize: 13, fontWeight: 800 }}>{Math.round(e.pct * 100)}%</span></Ring>
                         <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
                             <span style={{ fontSize: 15, fontWeight: 700 }}>{e.title}</span>

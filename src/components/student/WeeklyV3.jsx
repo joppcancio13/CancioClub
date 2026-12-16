@@ -6,14 +6,14 @@ import { FEEL, FEEL_KEYS, feelDone, feelText, weekLabel } from "../../utils/week
 // Hoje (16/dez): check-in rápido do dia (sono, energia, dor — 3 toques) e os 3 desafios da semana.
 // Perfil: os selos das semanas completas. O cálculo mora em utils/weekly.js.
 
-const chip = (on) => ({ flex: 1, minHeight: 44, padding: "0 8px", borderRadius: 12, border: "none", cursor: "pointer", fontFamily: F.body, fontSize: 14, ...(on ? { background: C.text, color: C.bg, fontWeight: 700 } : { background: C.bg, color: C.text2, boxShadow: `inset 0 0 0 1px ${C.line}` }) });
+const chip = (on) => ({ flex: 1, minHeight: 40, padding: "0 8px", borderRadius: 999, border: "none", cursor: "pointer", fontFamily: F.body, fontSize: 14, ...(on ? { background: C.text, color: C.bg, fontWeight: 700 } : { background: "transparent", color: C.text2, boxShadow: `inset 0 0 0 1px ${C.outline}` }) });
 
 function CheckinCard({ feel, onSave, onTellProf }) {
     const [edit, setEdit] = useState(false);
     const [draft, setDraft] = useState(feel || {});
     const done = feelDone(feel);
     if (done && !edit) return (
-        <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 12, minHeight: 52, padding: "8px 14px", borderRadius: 20, boxShadow: "inset 0 0 0 1px " + C.line }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 64, padding: "10px 0", borderBottom: "1px solid " + C.line }}>
             <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                 <span style={COL_LABEL}>CHECK-IN DE HOJE</span>
                 <span style={{ fontSize: 14, color: C.text2 }}>{feelText(feel)}</span>
@@ -29,7 +29,7 @@ function CheckinCard({ feel, onSave, onTellProf }) {
         if (feelDone(next)) { onSave({ ...next, at: new Date().toISOString() }); setEdit(false); }
     };
     return (
-        <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 10, padding: "14px 14px 16px", borderRadius: 20, background: C.panel }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "16px 0", borderBottom: "1px solid " + C.line }}>
             <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                 <span style={{ fontSize: 15, fontWeight: 700 }}>Como você está hoje?</span>
                 <span style={{ fontSize: 13, color: C.text3 }}>3 toques · o professor acompanha</span>
@@ -50,7 +50,7 @@ function Bar({ pct }) {
 
 function ChallengesCard({ ch, badges, onOpenBadges }) {
     return (
-        <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 12, padding: "14px 14px 16px", borderRadius: 20, boxShadow: "inset 0 0 0 1px " + C.line }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "16px 0 8px" }}>
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
                 <span style={KICKER}>{ch.done ? "★ SEMANA COMPLETA" : "DESAFIOS DA SEMANA"}</span>
                 <span style={{ fontSize: 13, color: C.text3 }}>{ch.count + "/3 · " + weekLabel(ch.week)}</span>

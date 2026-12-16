@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { createPortal } from "react-dom";
 import { C, DAYS, F, NON_COUNTING_KINDS, KICKER, COL_LABEL } from "../../styles/tokens";
 import { haptic } from "../../utils/misc";
 import { Icon, Caret } from "../shared/Icon";
@@ -118,11 +119,12 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
                 {state === "train" && list.length === 0 && <span style={{ fontSize: 15, color: C.text2 }}>Hoje é dia de cardio.</span>}
             </div>
 
+            {state !== "empty" && <div aria-hidden="true" style={{ marginTop: 14, height: 1, background: C.line }} />}
             {/* 16/dez: o treino de hoje tem o exercício de uma meta — lembra quanto falta */}
             {goalHint && state !== "empty" && (
                 <button type="button" className="cc-tap" onClick={() => { haptic("tick"); goalHint.onOpen(); }}
-                    style={{ marginTop: 10, width: "100%", minHeight: 60, padding: "12px 14px", borderRadius: 20, border: "none", background: "transparent", boxShadow: "inset 0 0 0 1px " + C.line, color: C.text, display: "flex", alignItems: "center", gap: 12, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
-                    <span aria-hidden="true" style={{ flex: "none", width: 38, height: 38, borderRadius: 10, background: C.panel, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 800 }}>{goalHint.pct}%</span>
+                    style={{ width: "100%", minHeight: 64, padding: "10px 0", border: "none", borderBottom: "1px solid " + C.line, background: "none", color: C.text, display: "flex", alignItems: "center", gap: 14, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
+                    <span aria-hidden="true" style={{ flex: "none", width: 40, height: 40, borderRadius: "50%", boxShadow: "inset 0 0 0 1px " + C.outline, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800 }}>{goalHint.pct}%</span>
                     <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
                         <span style={{ fontSize: 15, fontWeight: 700 }}>{goalHint.text}</span>
                         <span style={{ fontSize: 13, color: C.text3 }}>{goalHint.sub}</span>
@@ -134,8 +136,8 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
             {/* 15/dez: cardio livre com GPS (corrida, caminhada, bike) a qualquer dia, fora da ficha */}
             {onCardio && state !== "empty" && (
                 <button type="button" className="cc-tap" onClick={() => { haptic("tick"); onCardio(); }}
-                    style={{ marginTop: 10, width: "100%", minHeight: 60, padding: "12px 14px", borderRadius: 20, border: "none", background: C.panel, color: C.text, display: "flex", alignItems: "center", gap: 12, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
-                    <span style={{ flex: "none", width: 38, height: 38, borderRadius: 10, background: C.bg, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="route" size={22} stroke={16} color={C.text2} /></span>
+                    style={{ width: "100%", minHeight: 64, padding: "10px 0", border: "none", borderBottom: "1px solid " + C.line, background: "none", color: C.text, display: "flex", alignItems: "center", gap: 14, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
+                    <span style={{ flex: "none", width: 40, height: 40, borderRadius: "50%", boxShadow: "inset 0 0 0 1px " + C.outline, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="route" size={22} stroke={16} color={C.text2} /></span>
                     <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
                         <span style={{ fontSize: 15, fontWeight: 700 }}>Cardio</span>
                         <span style={{ fontSize: 13, color: C.text3 }}>Corrida, caminhada ou bike com GPS</span>
@@ -167,27 +169,37 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
                 </div>
             )}
 
-            {swapOpen && (
-                <div role="dialog" aria-modal="true" aria-label="Treinar outro dia" style={{ position: "fixed", inset: 0, zIndex: 120, color: C.text, fontFamily: F.body }}>
-                    <div onClick={() => setSwapOpen(false)} style={{ position: "absolute", inset: 0, background: "rgba(5,6,10,.72)" }} />
-                    <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxWidth: 620, margin: "0 auto", boxSizing: "border-box", borderRadius: "20px 20px 0 0", background: C.panel, padding: "12px 20px calc(20px + env(safe-area-inset-bottom, 0px))", display: "flex", flexDirection: "column", gap: 8, maxHeight: "86vh", overflowY: "auto" }}>
-                        <span aria-hidden="true" style={{ alignSelf: "center", width: 36, height: 4, borderRadius: 2, background: C.raised }} />
-                        <span style={{ marginTop: 8, fontFamily: F.display, fontSize: 20, fontWeight: 800, fontStretch: "110%" }}>Treinar outro dia</span>
-                        <span style={{ fontSize: 15, color: C.text3 }}>{"Hoje seria " + nameOf(todayKey) + ". Os outros dias da sua ficha:"}</span>
-                        {fichaDays.map((dd) => { const cur = dd.key === k; const st = dd.key === todayKey && !cur ? "o de hoje" : cur ? "escolhido" : statusOf(dd.key); const hl = st.indexOf("ainda") === 0; return (
-                            <button key={dd.key} type="button" onClick={() => { haptic("confirm"); setSwapOpen(false); if (!cur) onSwapDay(dd.key); }}
-                                style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 60, padding: "0 14px", borderRadius: 14, border: "none", background: cur ? C.raised : C.bg, boxShadow: cur ? `inset 0 0 0 1.5px ${C.text}` : hl ? "inset 0 0 0 1px #3A404C" : "none", color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
-                                <span style={{ ...colLabel, width: 34 }}>{dd.short.toUpperCase()}</span>
-                                <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                                    <span style={{ fontSize: 15, fontWeight: 700 }}>{nameOf(dd.key)}</span>
-                                    <span style={{ fontSize: 13, color: hl ? C.text : C.text3 }}>{st}</span>
-                                </span>
-                                <span aria-hidden="true" style={{ color: C.text3 }}>›</span>
-                            </button>
-                        ); })}
-                        <span style={{ fontSize: 13, color: C.text3 }}>O professor fica sabendo da troca.</span>
+            {/* trocar o treino (17/dez, "muito feio"): gaveta por cima das abas (portal), lista limpa com o
+                status de cada dia; o escolhido fica marcado e quem falta na semana ganha um ponto */}
+            {swapOpen && createPortal(
+                <div role="dialog" aria-modal="true" aria-label="Treinar outro dia" style={{ position: "fixed", inset: 0, zIndex: 200, color: C.text, fontFamily: F.body }}>
+                    <div onClick={() => setSwapOpen(false)} style={{ position: "absolute", inset: 0, background: "rgba(5,6,10,.78)", animation: "cc-fade .2s ease" }} />
+                    <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxWidth: 620, margin: "0 auto", boxSizing: "border-box", borderRadius: "24px 24px 0 0", background: C.bg, boxShadow: "0 -1px 0 " + C.line, padding: "10px 20px calc(24px + env(safe-area-inset-bottom, 0px))", display: "flex", flexDirection: "column", maxHeight: "86vh", overflowY: "auto" }}>
+                        <span aria-hidden="true" style={{ alignSelf: "center", width: 40, height: 4, borderRadius: 2, background: C.raised }} />
+                        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, marginTop: 14 }}>
+                            <span style={{ fontFamily: F.display, fontSize: 24, fontWeight: 900, fontStretch: "125%", lineHeight: 1 }}>TROCAR TREINO</span>
+                            <button type="button" onClick={() => setSwapOpen(false)} style={{ minHeight: 44, padding: 0, border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 15, cursor: "pointer" }}>Fechar</button>
+                        </div>
+                        <span style={{ fontSize: 14, color: C.text3, marginBottom: 8 }}>{"Hoje é dia de " + nameOf(todayKey) + ". Escolha outro da sua ficha:"}</span>
+                        {fichaDays.map((dd) => {
+                            const cur = dd.key === k; const st = dd.key === todayKey && !cur ? "o de hoje" : cur ? "escolhido pra hoje" : statusOf(dd.key);
+                            const pending = st.indexOf("ainda") === 0, done = st.indexOf("feito") === 0;
+                            return (
+                                <button key={dd.key} type="button" onClick={() => { haptic("confirm"); setSwapOpen(false); if (!cur) onSwapDay(dd.key); }}
+                                    style={{ display: "flex", alignItems: "center", gap: 14, minHeight: 68, padding: "8px 0", border: "none", borderBottom: "1px solid " + C.line, background: "none", color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body, opacity: done && !cur ? 0.55 : 1 }}>
+                                    <span style={{ width: 44, height: 44, flex: "none", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800, letterSpacing: "0.06em", ...(cur ? { background: C.text, color: C.bg } : { boxShadow: "inset 0 0 0 1px " + C.outline, color: C.text2 }) }}>{dd.short.toUpperCase()}</span>
+                                    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
+                                        <span style={{ fontFamily: F.display, fontSize: 17, fontWeight: 900, fontStretch: "110%", textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nameOf(dd.key)}</span>
+                                        <span style={{ fontSize: 13, color: pending ? C.text2 : C.text3, display: "flex", alignItems: "center", gap: 6 }}>{pending && <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: "50%", background: "#C6D2E4" }} />}{st}</span>
+                                    </span>
+                                    {cur ? <Icon name="check" size={18} color={C.text} /> : <Caret />}
+                                </button>
+                            );
+                        })}
+                        <span style={{ marginTop: 12, fontSize: 13, color: C.text3 }}>O professor fica sabendo da troca.</span>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
         </div>
     );
