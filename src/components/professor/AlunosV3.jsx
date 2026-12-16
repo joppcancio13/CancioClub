@@ -72,7 +72,7 @@ function AlunosV3({ rows, data, now, search, onSearch, onAdd, onOpen, onAttn, on
                 <span style={{ display: "block", marginTop: 8, fontSize: 13, color: C.text3, ...num }}>{dn} · {live.done} de {live.total} séries</span>
                 <div style={{ marginTop: 12, height: 4, borderRadius: 2, background: C.raised, overflow: "hidden" }}><div style={{ width: pct + "%", height: "100%", backgroundImage: PROGRESS }} /></div>
                 {live.last && (
-                    <div style={{ marginTop: 18, padding: "12px 14px", borderRadius: 16, background: C.panel, display: "flex", flexDirection: "column", gap: 2 }}>
+                    <div style={{ marginTop: 18, padding: "2px 0 2px 14px", boxShadow: "inset 2px 0 0 #C6D2E4", display: "flex", flexDirection: "column", gap: 2 }}>
                         <span style={{ ...kicker }}>ÚLTIMA SÉRIE · {agoMin(live.last.at, now) < 1 ? "AGORA" : "HÁ " + agoMin(live.last.at, now) + " MIN"}</span>
                         <span style={{ fontSize: 15, ...num }}>{live.last.r.ex.name} · {live.last.s.label.charAt(0) + live.last.s.label.slice(1).toLowerCase()} · {br(live.last.s.log.load)} kg × {live.last.s.log.reps}</span>
                     </div>
@@ -166,10 +166,10 @@ function AlunosV3({ rows, data, now, search, onSearch, onAdd, onOpen, onAttn, on
             {attn.length > 0 && !q && (
                 <>
                     <div style={{ ...kicker, marginTop: 22, color: C.accent }}>Precisa de atenção · {attn.length}</div>
-                    <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 2, borderRadius: 16, overflow: "hidden" }}>
+                    <div style={{ marginTop: 4, display: "flex", flexDirection: "column" }}>
                         {(attnAll ? attn : attn.slice(0, 3)).map((r) => (
-                            <div key={r.s.id} style={{ display: "flex", flexDirection: "column", background: C.panel }}>
-                            <button type="button" onClick={() => onAttn(r)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", background: "none", border: "none", color: C.text, textAlign: "left", cursor: "pointer" }}>
+                            <div key={r.s.id} style={{ display: "flex", flexDirection: "column", borderBottom: `1px solid ${C.line}` }}>
+                            <button type="button" onClick={() => onAttn(r)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", background: "none", border: "none", color: C.text, textAlign: "left", cursor: "pointer" }}>
                                 {avatar(r.s.name)}
                                 <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                                     <span style={{ fontSize: 15, fontWeight: 700 }}>{r.s.name}</span>
@@ -178,11 +178,11 @@ function AlunosV3({ rows, data, now, search, onSearch, onAdd, onOpen, onAttn, on
                                 <span style={{ flex: "none", fontSize: 15, fontWeight: 700, color: C.text }}>{ACTION[r.alert.k] || "Ver"}</span>
                             </button>
                             {onIgnore && (
-                                <button type="button" onClick={() => onIgnore(r.s.id, r.alert.k)} style={{ alignSelf: "flex-start", minHeight: 36, margin: "-8px 0 6px 62px", padding: "0 2px", border: "none", background: "none", color: C.text4, fontFamily: F.body, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Ignorar por 7 dias</button>
+                                <button type="button" onClick={() => onIgnore(r.s.id, r.alert.k)} style={{ alignSelf: "flex-start", minHeight: 36, margin: "-8px 0 6px 48px", padding: "0 2px", border: "none", background: "none", color: C.text4, fontFamily: F.body, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Ignorar por 7 dias</button>
                             )}
                             {/* reavaliação vencida (53a): duas ações na própria linha */}
                             {r.alert.k === "REAV" && onReav && (
-                                <div style={{ display: "flex", gap: 6, padding: "0 14px 12px 62px" }}>
+                                <div style={{ display: "flex", gap: 6, padding: "0 0 12px 48px" }}>
                                     <button type="button" onClick={() => onReav(r.s.id, "done")} style={{ minHeight: 44, padding: "0 14px", borderRadius: 999, border: "none", background: C.text, color: C.bg, fontFamily: F.body, fontSize: 13, fontWeight: 800, cursor: "pointer" }}>Feita hoje</button>
                                     <button type="button" onClick={() => onReav(r.s.id, "snooze")} style={{ minHeight: 44, padding: "0 14px", borderRadius: 999, border: "none", background: C.raised, color: C.text, fontFamily: F.body, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>Adiar 1 semana</button>
                                 </div>

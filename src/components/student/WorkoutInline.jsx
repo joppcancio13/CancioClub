@@ -159,7 +159,7 @@ function WorkoutInline({ list, dayDate, title, workoutStart, save, dayDone, canF
                             </button>
                             {isOpen && (
                                 <div style={{ padding: "0 0 16px", display: "flex", flexDirection: "column", gap: 12 }}>
-                                    {r.ex.note && <div style={{ padding: "10px 12px", borderRadius: 10, background: C.panel, display: "flex", gap: 8, fontSize: 13, lineHeight: 1.4, color: C.text2 }}><IconPin /><span>Prof.: {r.ex.note}</span></div>}
+                                    {r.ex.note && <div style={{ padding: "2px 0 2px 12px", boxShadow: "inset 2px 0 0 #C6D2E4", display: "flex", gap: 8, fontSize: 13, lineHeight: 1.4, color: C.text2 }}><IconPin /><span>Prof.: {r.ex.note}</span></div>}
                                     {(() => { const t = lastTech(r.ex, dayDate); return t && (
                                         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
                                             <span style={{ ...COL_LABEL, marginRight: 2 }}>{t.when.toUpperCase()}</span>

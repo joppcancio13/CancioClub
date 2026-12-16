@@ -73,7 +73,7 @@ function AulaV3({ list, dayDate, studentName, restrictionOf, onAddLoad, onTech, 
                     {restr && <span style={{ marginLeft: 8, color: C.accent, fontWeight: 700 }}>● {restr.region}</span>}
                 </span>
 
-                <div style={{ marginTop: 16, padding: "12px 14px", borderRadius: 16, background: C.panel, display: "flex", flexDirection: "column", gap: 8 }}>
+                <div style={{ marginTop: 16, padding: "12px 0", borderTop: `1px solid ${C.line}`, borderBottom: `1px solid ${C.line}`, display: "flex", flexDirection: "column", gap: 8 }}>
                     <span style={{ ...kicker }}>{past ? "Sessão passada · " + dateShort(past.date) : "Primeira vez deste exercício"}</span>
                     {past && (
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 8 }}>

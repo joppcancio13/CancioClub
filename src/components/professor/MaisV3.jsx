@@ -7,7 +7,7 @@ import { Icon } from "../shared/Icon";
 // depois Selo e Backup, e "Sair da conta" separado no fim.
 function Row({ title, sub, onClick, silver, open }) {
     return (
-        <button type="button" onClick={onClick} aria-expanded={open} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 64, padding: "12px 14px", border: "none", background: C.panel, color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
+        <button type="button" onClick={onClick} aria-expanded={open} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 64, padding: "12px 0", border: "none", borderBottom: `1px solid ${C.line}`, background: "none", color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
             {silver && <span aria-hidden="true" style={{ width: 32, height: 32, flex: "none", borderRadius: 9, backgroundImage: SILVER }} />}
             <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                 <span style={{ fontSize: 15, fontWeight: 700 }}>{title}</span>
@@ -17,7 +17,7 @@ function Row({ title, sub, onClick, silver, open }) {
         </button>
     );
 }
-const group = { display: "flex", flexDirection: "column", gap: 2, borderRadius: 16, overflow: "hidden" };
+const group = { display: "flex", flexDirection: "column", borderTop: `1px solid ${C.line}` };
 
 function MaisV3({ repliesCount, demo, advOpen, onAvisos, onReplies, onDemo, onSelo, onBackup, onLogout, profPhoto, onProfPhoto, children }) {
     const pick = async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f || !onProfPhoto) return; try { onProfPhoto(await avatarFromFile(f)); } catch (err) { } };
@@ -25,7 +25,7 @@ function MaisV3({ repliesCount, demo, advOpen, onAvisos, onReplies, onDemo, onSe
         <div style={{ display: "flex", flexDirection: "column", color: C.text, fontFamily: F.body }}>
             <span style={{ fontFamily: F.display, fontSize: 30, fontWeight: 900, fontStretch: "125%", lineHeight: 1 }}>MAIS</span>
             {onProfPhoto && (
-                <label style={{ marginTop: 18, display: "flex", alignItems: "center", gap: 14, padding: "12px 14px", borderRadius: 16, background: C.panel, cursor: "pointer" }}>
+                <label style={{ marginTop: 18, display: "flex", alignItems: "center", gap: 14, padding: "8px 0", cursor: "pointer" }}>
                     <PersonAvatar photo={profPhoto} name="Prof Cancio" size={52} />
                     <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                         <span style={{ fontSize: 15, fontWeight: 700 }}>{profPhoto ? "Sua foto" : "Pôr sua foto"}</span>
@@ -48,7 +48,7 @@ function MaisV3({ repliesCount, demo, advOpen, onAvisos, onReplies, onDemo, onSe
             {advOpen && <div style={{ marginTop: 12 }}>{children}</div>}
             {onLogout && (
                 <div style={{ ...group, marginTop: 28 }}>
-                    <button type="button" onClick={onLogout} style={{ minHeight: 56, padding: "0 14px", border: "none", background: C.panel, color: C.accent, textAlign: "left", fontFamily: F.body, fontSize: 15, fontWeight: 700, cursor: "pointer" }}>Sair da conta</button>
+                    <button type="button" onClick={onLogout} style={{ minHeight: 56, padding: "0", border: "none", borderBottom: `1px solid ${C.line}`, background: "none", color: C.accent, textAlign: "left", fontFamily: F.body, fontSize: 15, fontWeight: 700, cursor: "pointer" }}>Sair da conta</button>
                 </div>
             )}
         </div>

@@ -30,7 +30,7 @@ function StudentMessages({ messages, onSend, side = "aluno", placeholder, emptyT
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {/* recado fixado (v4): o combinado do professor fica no topo da conversa, dos dois lados */}
             {(pinned || onEditPin) && (
-                <button type="button" onClick={onEditPin || undefined} disabled={!onEditPin} style={{ display: "flex", flexDirection: "column", gap: 4, padding: "12px 14px", borderRadius: 14, border: "none", background: pinned ? C.panel : "transparent", boxShadow: pinned ? `inset 0 0 0 1px ${C.line}` : `inset 0 0 0 1px ${C.outline}`, color: C.text, textAlign: "left", cursor: onEditPin ? "pointer" : "default", fontFamily: F.body }}>
+                <button type="button" onClick={onEditPin || undefined} disabled={!onEditPin} style={{ display: "flex", flexDirection: "column", gap: 4, padding: "4px 0 4px 14px", border: "none", background: "none", boxShadow: pinned ? "inset 2px 0 0 #C6D2E4" : `inset 2px 0 0 ${C.outline}`, color: C.text, textAlign: "left", cursor: onEditPin ? "pointer" : "default", fontFamily: F.body }}>
                     <span style={{ ...kicker, color: C.text3 }}>{pinned ? "Combinado · fixado pelo professor" : "Fixar um combinado"}</span>
                     <span style={{ fontSize: 15, lineHeight: 1.4, color: pinned ? C.text : C.text3, whiteSpace: "pre-wrap" }}>{pinned || "Ex.: treinos seg, qua e sex; mandar recado se sentir dor."}</span>
                 </button>

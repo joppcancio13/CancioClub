@@ -98,7 +98,7 @@ function FichaV3({ student, week, dayNames, sessions, todayKey, cardio, rend, on
     return (
         <div style={{ display: "flex", flexDirection: "column" }}>
             {days.length > 0 && (
-                <div style={{ marginTop: 14, padding: 14, borderRadius: 16, background: C.panel, display: "flex", alignItems: "center", gap: 12 }}>
+                <div style={{ marginTop: 14, padding: "12px 0", borderTop: `1px solid ${C.line}`, borderBottom: `1px solid ${C.line}`, display: "flex", alignItems: "center", gap: 12 }}>
                     <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                         <span style={kicker}>Aula hoje?</span>
                         <span style={{ fontSize: 15 }}>{todayList.length ? nameOf(todayKey) : cardio && cardio[todayKey] ? "Cardio" : "Descanso · recuperação"}</span>
@@ -134,7 +134,8 @@ function FichaV3({ student, week, dayNames, sessions, todayKey, cardio, rend, on
                 })}
             </div>
 
-            <button type="button" onClick={onOpenRend} style={{ marginTop: 22, width: "100%", minHeight: 60, display: "flex", alignItems: "center", gap: 12, padding: "0 14px", borderRadius: 16, border: "none", background: C.panel, color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
+            <div style={{ ...kicker, paddingTop: 26, paddingBottom: 4 }}>Acompanhamento</div>
+            <button type="button" onClick={onOpenRend} style={{ width: "100%", minHeight: 64, display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderRadius: 0, border: "none", borderBottom: `1px solid ${C.line}`, background: "none", color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body, borderTop: `1px solid ${C.line}` }}>
                 <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
                     <span style={kicker}>{"Rendimento · " + rend.freqWeeks + (rend.freqWeeks === 1 ? " semana" : " semanas")}</span>
                     <span style={{ fontSize: 15 }}>{"Volume " + (rend.volDelta != null ? (rend.volDelta > 0 ? "+" : "") + rend.volDelta + "%" : "–") + " · frequência " + (rend.freqPct != null ? rend.freqPct + "%" : "–") + " · " + rend.prTotal + (rend.prTotal === 1 ? " recorde" : " recordes")}</span>
@@ -142,10 +143,10 @@ function FichaV3({ student, week, dayNames, sessions, todayKey, cardio, rend, on
                 <span aria-hidden="true" style={{ color: C.text3 }}>›</span>
             </button>
 
-            {kcalLine && <span style={{ display: "block", marginTop: 8, padding: "0 4px", fontSize: 13, color: C.text3 }}>{kcalLine}</span>}
+            {kcalLine && <span style={{ display: "block", padding: "10px 0", borderBottom: `1px solid ${C.line}`, fontSize: 13, color: C.text3 }}>{kcalLine}</span>}
             {/* 15/dez: cardio do aluno (GPS, esteira…) — abre o histórico com recordes e percursos */}
             {cardioBlock && (
-                <button type="button" onClick={cardioBlock.onOpen} style={{ marginTop: 10, width: "100%", minHeight: 60, display: "flex", alignItems: "center", gap: 12, padding: "0 14px", borderRadius: 16, border: "none", background: C.panel, color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
+                <button type="button" onClick={cardioBlock.onOpen} style={{ width: "100%", minHeight: 64, display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderRadius: 0, border: "none", borderBottom: `1px solid ${C.line}`, background: "none", color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
                     <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
                         <span style={kicker}>{cardioBlock.kicker}</span>
                         <span style={{ fontSize: 15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{cardioBlock.line}</span>
@@ -155,7 +156,7 @@ function FichaV3({ student, week, dayNames, sessions, todayKey, cardio, rend, on
             )}
 
             {/* 16/dez: metas e check-in do aluno */}
-            {(blocks || []).filter(Boolean).map((b) => React.createElement(b.onOpen ? "button" : "div", { key: b.kicker, type: b.onOpen ? "button" : undefined, onClick: b.onOpen || undefined, style: { marginTop: 10, width: "100%", boxSizing: "border-box", minHeight: 60, display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", borderRadius: 16, border: "none", background: b.onOpen ? C.panel : "transparent", boxShadow: b.onOpen ? "none" : "inset 0 0 0 1px " + C.line, color: C.text, textAlign: "left", cursor: b.onOpen ? "pointer" : "default", fontFamily: F.body } },
+            {(blocks || []).filter(Boolean).map((b) => React.createElement(b.onOpen ? "button" : "div", { key: b.kicker, type: b.onOpen ? "button" : undefined, onClick: b.onOpen || undefined, style: { width: "100%", boxSizing: "border-box", minHeight: 64, display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderRadius: 0, border: "none", borderBottom: "1px solid " + C.line, background: "none", boxShadow: "none", color: C.text, textAlign: "left", cursor: b.onOpen ? "pointer" : "default", fontFamily: F.body } },
                 <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
                     <span style={kicker}>{b.kicker}</span>
                     <span style={{ fontSize: 15, color: b.alert ? C.accent : C.text }}>{b.line}</span>
@@ -171,7 +172,7 @@ function FichaV3({ student, week, dayNames, sessions, todayKey, cardio, rend, on
                 </span>
             </div>
             {vol.unmatched > 0 && (
-                <button type="button" onClick={onOpenVol} style={{ marginTop: 10, width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "10px 6px 10px 14px", borderRadius: 16, border: "none", background: C.panel, color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
+                <button type="button" onClick={onOpenVol} style={{ marginTop: 10, width: "100%", minHeight: 64, display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderRadius: 0, border: "none", borderBottom: `1px solid ${C.line}`, background: "none", color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body, borderTop: `1px solid ${C.line}` }}>
                     <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                         <span style={{ fontSize: 15, fontWeight: 600 }}>{vol.unmatched + (vol.unmatched === 1 ? " exercício fora da conta" : " exercícios fora da conta")}</span>
                         <span style={{ fontSize: 13, color: C.text3 }}>Sem vínculo com o catálogo</span>
@@ -204,7 +205,7 @@ function EditVolumeBlock({ week, baseline }) {
     const base = baseline || vol;
     const vmax = Math.max(1, ...GROUP_ORDER.map((g) => vol[g] || 0));
     return (
-        <div style={{ marginBottom: 14, padding: "12px 14px", borderRadius: 16, background: C.panel, display: "flex", flexDirection: "column", gap: 10 }}>
+        <div style={{ marginBottom: 14, padding: "12px 0", borderTop: `1px solid ${C.line}`, borderBottom: `1px solid ${C.line}`, display: "flex", flexDirection: "column", gap: 10 }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><span style={kicker}>Séries na semana</span><span style={{ fontSize: 11, color: C.text3 }}>todas as fichas · pela ativação</span></div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: "10px 16px" }}>
                 {GROUP_ORDER.map((g) => {

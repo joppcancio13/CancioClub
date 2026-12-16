@@ -86,7 +86,7 @@ function RendimentoV3({ allEx, week, dayNames, sessions, rend, exId, onOpenEx, o
                     ))}
                 </div>
                 {stalled >= 3 && (
-                    <div style={{ marginTop: 18, padding: "12px 14px", borderRadius: 16, background: C.panel, display: "flex", alignItems: "center", gap: 12 }}>
+                    <div style={{ marginTop: 18, padding: "12px 0", borderTop: `1px solid ${C.line}`, borderBottom: `1px solid ${C.line}`, display: "flex", alignItems: "center", gap: 12 }}>
                         <span style={{ flex: 1, fontSize: 15, lineHeight: 1.35 }}>Carga parada há {stalled} semanas.</span>
                         <button type="button" onClick={() => onEditDay(ex._day)} style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.body, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>Editar ficha</button>
                     </div>
@@ -98,7 +98,7 @@ function RendimentoV3({ allEx, week, dayNames, sessions, rend, exId, onOpenEx, o
                         <span style={{ flex: 1, fontSize: 15, fontWeight: 600, fontStretch: "75%", ...num }}>{x.work.length ? x.work.map((e) => br(e.load) + "×" + (e.reps ?? "—")).join("  ") : br(x.load) + " kg"}</span>
                     </div>
                 ))}
-                <div style={{ marginTop: 16, padding: "12px 14px", borderRadius: 10, background: C.panel }}>
+                <div style={{ marginTop: 16, padding: "2px 0 2px 14px", boxShadow: "inset 2px 0 0 #C6D2E4" }}>
                     <div style={{ ...kicker, marginBottom: 6 }}>Nota do professor</div>
                     <textarea value={note} onChange={(e) => setNote(e.target.value)} onBlur={() => onSaveNote(ex, note.trim())} placeholder="Escreva uma orientação pra próxima vez…" aria-label="Nota do professor sobre o exercício"
                         style={{ width: "100%", boxSizing: "border-box", minHeight: 56, background: "transparent", border: "none", outline: "none", resize: "vertical", color: C.text, fontFamily: F.body, fontSize: 15, lineHeight: 1.4 }} />

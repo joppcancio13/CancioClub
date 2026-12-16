@@ -369,3 +369,10 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - **Hoje, metas, desafios, calorias:** linhas com fio em vez de cartões.
   Arquivos: student/StudentProfile.jsx, student/EvolutionV3.jsx, student/BodyPhotos.jsx, student/HojeV3.jsx, student/GoalsV3.jsx, student/WeeklyV3.jsx
 - Cache v85.
+
+## v86 — lista limpa no resto do app
+- **Aluno:** recado do professor no exercício (treino), combinado fixado nos Recados e aviso de reavaliação no Hoje viram texto com fio prateado à esquerda, sem caixa.
+- **Professor:** Ficha (Aula hoje entre fios; Rendimento, calorias, Cardio, Metas e Check-in numa seção Acompanhamento em lista; exercícios fora da conta e séries na edição sem caixa), Alunos (Precisa de atenção em linhas; última série do aluno ao vivo com fio), Rendimento, Modo aula e Mais em lista.
+- Ficam com fundo só os controles: campos de carga/reps, gavetas, barra de ações em lote e o alerta clínico.
+  Arquivos: App.jsx, student/WorkoutInline.jsx, student/WorkoutV3.jsx, student/StudentMessages.jsx, professor/FichaV3.jsx, professor/AlunosV3.jsx, professor/RendimentoV3.jsx, professor/AulaV3.jsx, professor/MaisV3.jsx
+- Cache v86.

@@ -329,7 +329,7 @@ function WorkoutV3({ list, dayDate, title, workoutStart, save, dayDone, canFinal
                             </button>
                             {isOpen && (
                                 <div style={{ padding: "0 0 18px 36px", display: "flex", flexDirection: "column", gap: 14 }}>
-                                    {r.ex.note && <div style={{ padding: "10px 12px", borderRadius: 10, background: C.panel, display: "flex", gap: 8, fontSize: 13, lineHeight: 1.4, color: C.text2 }}><IconPin /><span>Prof.: {r.ex.note}</span></div>}
+                                    {r.ex.note && <div style={{ padding: "2px 0 2px 12px", boxShadow: "inset 2px 0 0 #C6D2E4", display: "flex", gap: 8, fontSize: 13, lineHeight: 1.4, color: C.text2 }}><IconPin /><span>Prof.: {r.ex.note}</span></div>}
                                     {(() => { const t = lastTech(r.ex, dayDate); return t && (
                                         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                                             <span style={colLabel}>{t.when.toUpperCase() + " · TÉCNICA"}</span>
