@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { C, F, SIL_URL } from "../../styles/tokens";
 
 // Selo novo (2a): anel com CANCIO CLUB / TREINOS · PROGRESSÃO e a silhueta no centro.
+// v87: as duas linhas de texto centradas na mesma faixa do anel (r 74,5–89), pontinhos no meio dela.
 // Desenhado na hora em canvas -> PNG transparente 2160 px (figurinha). Prata pra foto escura, preto pra foto clara.
 const S = 2160, K = S / 200;
 const TONES = { prata: "#C6D2E4", preto: "#05060A" };
@@ -20,26 +21,27 @@ function arcChars(ctx, text, r, top, spacingFor) {
     });
 }
 
-async function drawSeal(tone) {
+async function sealCanvas(tone) {
     const color = TONES[tone];
     await Promise.all(["900 100px Archivo", "800 100px Archivo"].map((f) => document.fonts.load(f).catch(() => null)));
     const sil = await loadImg(SIL_URL);
     const cv = document.createElement("canvas"); cv.width = S; cv.height = S;
     const ctx = cv.getContext("2d"); ctx.fillStyle = color; ctx.strokeStyle = color;
     ctx.lineWidth = 1.5 * K; ctx.beginPath(); ctx.arc(S / 2, S / 2, 97 * K, 0, Math.PI * 2); ctx.stroke();
-    ctx.font = `900 ${23 * K}px Archivo, sans-serif`;
-    arcChars(ctx, "CANCIO CLUB", 76 * K, true, (sum, n) => (186 * K - sum) / (n - 1));
-    ctx.font = `800 ${11.5 * K}px Archivo, sans-serif`;
-    arcChars(ctx, "TREINOS · PROGRESSÃO", 86 * K - 9 * K, false, () => 2.6 * K);
-    [10, 190].forEach((x) => { ctx.beginPath(); ctx.arc(x * K, S / 2, 2.6 * K, 0, Math.PI * 2); ctx.fill(); });
-    const sx = 50 * K, sw = 100 * K;
+    ctx.font = `900 ${21 * K}px Archivo, sans-serif`;
+    arcChars(ctx, "CANCIO CLUB", 74.5 * K, true, () => 3.2 * K);
+    ctx.font = `800 ${13 * K}px Archivo, sans-serif`;
+    arcChars(ctx, "TREINOS · PROGRESSÃO", 86.6 * K, false, () => 2.2 * K);
+    [18, 182].forEach((x) => { ctx.beginPath(); ctx.arc(x * K, S / 2, 2.4 * K, 0, Math.PI * 2); ctx.fill(); });
+    const sx = 52 * K, sw = 96 * K;
     if (tone === "preto") {
         const t = document.createElement("canvas"); t.width = sw; t.height = sw; const tc = t.getContext("2d");
         tc.drawImage(sil, 0, 0, sw, sw); tc.globalCompositeOperation = "source-in"; tc.fillStyle = color; tc.fillRect(0, 0, sw, sw);
         ctx.drawImage(t, sx, sx);
     } else ctx.drawImage(sil, sx, sx, sw, sw);
-    return new Promise((ok) => cv.toBlob(ok, "image/png"));
+    return cv;
 }
+async function drawSeal(tone) { const cv = await sealCanvas(tone); return new Promise((ok) => cv.toBlob(ok, "image/png")); }
 
 function LogoCard({ onClose }) {
     const [tone, setTone] = useState("prata");
@@ -74,4 +76,4 @@ function LogoCard({ onClose }) {
                 React.createElement("button", { className: "cc-tap", onClick: () => img && downloadNow(img.blob), disabled: !img || busy, style: { flex: 1, height: 52, borderRadius: 16, border: "none", background: "transparent", boxShadow: "inset 0 0 0 1px #2E333D", color: C.silver, fontFamily: F.body, fontWeight: 600, fontSize: 15, cursor: "pointer" } }, "Baixar"),
                 React.createElement("button", { className: "cc-tap", onClick: share, disabled: !img || busy, style: { flex: 2, height: 52, borderRadius: 16, border: "none", background: C.text, color: C.ink, fontFamily: F.body, fontWeight: 800, fontSize: 15, cursor: "pointer" } }, "Compartilhar")))));
 }
-export { LogoCard };
+export { LogoCard, sealCanvas };

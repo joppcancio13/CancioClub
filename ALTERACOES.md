@@ -376,3 +376,11 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - Ficam com fundo só os controles: campos de carga/reps, gavetas, barra de ações em lote e o alerta clínico.
   Arquivos: App.jsx, student/WorkoutInline.jsx, student/WorkoutV3.jsx, student/StudentMessages.jsx, professor/FichaV3.jsx, professor/AlunosV3.jsx, professor/RendimentoV3.jsx, professor/AulaV3.jsx, professor/MaisV3.jsx
 - Cache v86.
+
+## v87 — selo alinhado, carteirinha prateada que inclina e vira, ícones no Perfil
+- **Selo:** CANCIO CLUB e TREINOS · PROGRESSÃO na mesma faixa do anel, pontinhos no meio dela (selo de baixar e selo em SVG da carteirinha/boas-vindas).
+- **Carteirinha:** só o cartão prateado, deitado. Inclina com o giroscópio (iPhone pede permissão no 1º toque) ou com o mouse, com brilho que acompanha; um toque vira frente/verso (verso: treinos do mês em quadriculado).
+- **Compartilhar carteirinha:** Story 1080×1920 ou Figurinha PNG transparente, do lado que está aparecendo.
+- **Perfil:** ícone redondo em cada linha; ícones novos target, camera, medal, book, flame, card, seal, userPlus.
+  Arquivos: student/MemberCard.jsx, share/LogoCard.jsx, shared/Icon.jsx, student/StudentProfile.jsx
+- Cache v87.
