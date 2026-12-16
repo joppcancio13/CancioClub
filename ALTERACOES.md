@@ -384,3 +384,10 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - **Perfil:** ícone redondo em cada linha; ícones novos target, camera, medal, book, flame, card, seal, userPlus.
   Arquivos: student/MemberCard.jsx, share/LogoCard.jsx, shared/Icon.jsx, student/StudentProfile.jsx
 - Cache v87.
+
+## v88 — carteirinha vira lisa no celular
+- A inclinação (giroscópio) e a virada ficam em camadas separadas: antes a inclinação mudava a cada quadro e reiniciava a animação da virada, que travava no celular.
+- O lado escondido some exatamente quando o cartão fica de perfil (curva simétrica de 0,6 s, troca aos 300 ms): no Safari não vaza mais o lado espelhado.
+- Toque no cartão sem destaque cinza nem zoom de toque duplo.
+  Arquivos: student/MemberCard.jsx
+- Cache v88.

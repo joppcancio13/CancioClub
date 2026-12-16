@@ -203,6 +203,8 @@ function MemberCard({ student, trainedDays, onClose }) {
     const d = cardData(student, trainedDays);
     const W = Math.min(vw - 40, 420), k = W / CW, H = CH * k;
     const side = flipped ? "back" : "front";
+    const [shown, setShown] = useState("front");
+    useEffect(() => { const t = setTimeout(() => setShown(flipped ? "back" : "front"), 300); return () => clearTimeout(t); }, [flipped]);
     const tap = () => { if (!asked.current) { asked.current = true; askMotion(); } setFlipped((f) => !f); };
     const flash = (t) => { setToast(t); setTimeout(() => setToast(null), 2200); };
     const share = async (kind) => {
@@ -218,7 +220,7 @@ function MemberCard({ student, trainedDays, onClose }) {
     };
     const rx = -tilt.y * 12, ry = tilt.x * 16;
     const lx = 50 + tilt.x * 40, ly = 50 + tilt.y * 40;
-    const face = (s, Comp) => React.createElement("div", { style: { position: "absolute", inset: 0, borderRadius: 24 * k, overflow: "hidden", background: SILVER, backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", transform: s === "back" ? "rotateY(180deg)" : "rotateY(0deg)", boxShadow: "0 24px 60px rgba(0,0,0,.55)" } },
+    const face = (s, Comp) => React.createElement("div", { style: { position: "absolute", inset: 0, borderRadius: 24 * k, overflow: "hidden", background: SILVER, backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", visibility: shown === s ? "visible" : "hidden", transform: s === "back" ? "rotateY(180deg) translateZ(1px)" : "translateZ(1px)", boxShadow: "0 24px 60px rgba(0,0,0,.55)" } },
         React.createElement("div", { style: { position: "absolute", inset: 0, background: GRID } }),
         React.createElement(Comp, { d, k }),
         // brilho que acompanha a inclinação
@@ -230,8 +232,9 @@ function MemberCard({ student, trainedDays, onClose }) {
             React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 18 } }, "CARTEIRINHA"),
             React.createElement("button", { className: "cc-tap", onClick: onClose, style: { minHeight: 44, padding: "0 4px 0 12px", border: "none", background: "transparent", color: C.muted, fontFamily: F.body, fontSize: 15, cursor: "pointer" } }, "Fechar")),
         React.createElement("div", { ref: wrap, onPointerMove, onPointerLeave, style: { flex: 1, minHeight: 0, width: "100%", display: "flex", alignItems: "center", justifyContent: "center", perspective: 1100 } },
-            React.createElement("div", { role: "button", tabIndex: 0, onClick: tap, onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap(); } }, "aria-label": flipped ? "Ver a frente da carteirinha" : "Ver o verso da carteirinha", style: { position: "relative", width: W, height: H, padding: 0, border: "none", background: "none", cursor: "pointer", textAlign: "left", color: INK, transformStyle: "preserve-3d", transition: "transform .6s cubic-bezier(.2,.7,.2,1)", transform: `rotateX(${rx}deg) rotateY(${(flipped ? 180 : 0) + (flipped ? -ry : ry)}deg)` } },
-                face("front", Front), face("back", Back))),
+            React.createElement("div", { role: "button", tabIndex: 0, onClick: tap, onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap(); } }, "aria-label": flipped ? "Ver a frente da carteirinha" : "Ver o verso da carteirinha", style: { position: "relative", width: W, height: H, padding: 0, border: "none", background: "none", cursor: "pointer", textAlign: "left", color: INK, transformStyle: "preserve-3d", WebkitTransformStyle: "preserve-3d", transform: `rotateX(${rx}deg) rotateY(${flipped ? -ry : ry}deg)`, touchAction: "manipulation", WebkitTapHighlightColor: "transparent", userSelect: "none", WebkitUserSelect: "none", outline: "none" } },
+                React.createElement("div", { style: { position: "absolute", inset: 0, transformStyle: "preserve-3d", WebkitTransformStyle: "preserve-3d", transition: "transform .6s cubic-bezier(.45,0,.55,1)", transform: `rotateY(${flipped ? 180 : 0}deg)` } },
+                    face("front", Front), face("back", Back)))),
         React.createElement("span", { style: { fontFamily: F.body, fontSize: 13, color: "#7D8698", textAlign: "center", marginBottom: 14 } }, "Toque no cartão pra virar · incline o celular"),
         React.createElement("div", { style: { width: "100%", maxWidth: 460, display: "flex", flexDirection: "column", gap: 8 } },
             React.createElement("span", { style: { fontFamily: F.body, fontWeight: 700, fontSize: 11, letterSpacing: "0.16em", color: C.muted, textAlign: "center" } }, "COMPARTILHAR " + (flipped ? "O VERSO" : "A FRENTE")),
