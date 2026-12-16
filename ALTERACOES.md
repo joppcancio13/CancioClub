@@ -344,3 +344,12 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - Sempre com "~" e aviso de estimativa (±20–30%); o app não diz quanto comer (nutricionista).
   Arquivos: utils/calories.js (novo), utils/workout.js, App.jsx, student/FimV3.jsx, student/DiaryEntryCard.jsx, student/StudentProfile.jsx, cardio/CardioLive.jsx, share/ShareStudio.jsx, professor/FichaV3.jsx
 - Cache v82.
+
+## v83 — metas novas (etapa 1)
+- **Tipos:** carga, repetições, distância numa atividade, tempo numa distância (1/5/10/21 km), km no mês, treinos no mês, peso corporal e medida. O valor atual sai do que o app já guarda (séries, cardio, sessões, reavaliações). Prazo e "por que essa meta?" opcionais. Metas antigas viram "carga".
+- **Detalhe da meta:** anel de progresso, quanto falta, previsão pelo ritmo dos últimos 90 dias (ou do mês), gráfico com a linha da meta e as datas dos marcos 25/50/75/100%.
+- **Comemoração:** ao passar de um marco abre uma tela com Compartilhar (uma vez por marco; guardado em goal.seen).
+- **Cards:** "Rumo à meta" (barra + quanto falta) e "Meta batida", modos Card e Números.
+- **Hoje:** lembrete quando o treino do dia tem o exercício de uma meta; toca e abre a meta.
+  Arquivos: utils/goals.js (novo), student/GoalsV3.jsx (novo), student/StudentProfile.jsx, student/HojeV3.jsx, share/ShareStudio.jsx, App.jsx
+- Cache v83.

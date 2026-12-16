@@ -9,6 +9,8 @@ import { fmtMemberNo, fmtSince, memberKind, memberLine } from "../../utils/membe
 import { todayISO } from "../../utils/date";
 import { computeDayRecords } from "../../utils/records";
 import { AssessmentSummary } from "../assessment/AssessmentSummary";
+import { GoalsV3 } from "./GoalsV3";
+import { evalGoal } from "../../utils/goals";
 
 // Perfil do aluno (versão 1c): topo "pôster" + blocos que abrem o detalhe.
 // Aluno edita foto, contato e metas de carga. A meta de frequência vem da ficha (professor).
@@ -60,8 +62,8 @@ function Spark({ pts, h, stroke }) {
 }
 
 const kcalN = (v) => Math.round(v).toLocaleString("pt-BR");
-function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify, onUpdate, onOpenCard, onOpenSelo, onOpenMyData, onOpenReassess, onMessage, onLogout, onClose, todayDone, diaryView, diaryCount, onOpenWeek, onOpenAvisos, cardioRow, calories }) {
-    const [view, setView] = useState(null);
+function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify, onUpdate, onOpenCard, onOpenSelo, onOpenMyData, onOpenReassess, onMessage, onLogout, onClose, todayDone, diaryView, diaryCount, onOpenWeek, onOpenAvisos, cardioRow, calories, goalCtx, onShareGoal, startView, startGoal }) {
+    const [view, setView] = useState(startView || null);
     const [contact, setContact] = useState(null);
     const [goalForm, setGoalForm] = useState(null);
     const series = useMemo(() => loadSeries(week), [week]);
@@ -114,22 +116,10 @@ function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTa
 
     if (view === "evolucao") return shell("EVOLUÇÃO", React.createElement(EvolutionV3, { week, initial: evoTop && evoTop.g > 0 ? evoTop.x.name : undefined }));
 
+    // metas (16/dez): tipos, quanto falta, previsão, marcos e card — ver GoalsV3 / utils/goals
     if (view === "metas") {
-        const opts = records.map((r) => r.name);
-        return shell("METAS", React.createElement(React.Fragment, null,
-            goalRows.length === 0 && React.createElement("div", { style: small }, "Nenhuma meta ainda."),
-            goalRows.map((g) => React.createElement("div", { key: g.id, style: { ...block, cursor: "default", gap: 8 } },
-                React.createElement("div", { style: { display: "flex", justifyContent: "space-between", gap: 10, fontSize: 15 } }, React.createElement("span", { style: { fontWeight: 600 } }, g.name), React.createElement("span", { style: { color: "#AEB7C6", flexShrink: 0 } }, `${g.unit ? kgs(g.cur) : g.cur} de ${g.unit ? kgs(g.target) : g.target}`)),
-                React.createElement("div", { style: { height: 6, borderRadius: 3, background: "#1A1D24" } }, React.createElement("div", { style: { height: 6, borderRadius: 3, width: Math.min(100, (g.cur / g.target) * 100) + "%", background: "linear-gradient(90deg,#6E7889,#F2F5FA)" } })),
-                g.fixed ? React.createElement("span", { style: { fontSize: 13, color: C.muted } }, "Definida pelo professor na sua ficha") : React.createElement("button", { onClick: () => onUpdate({ goals: goals.filter((x) => x.id !== g.id) }), style: { alignSelf: "flex-start", minHeight: 44, padding: 0, border: "none", background: "none", color: C.warn, fontFamily: F.body, fontSize: 13, cursor: "pointer" } }, "Remover"))),
-            goalForm ? React.createElement("div", { style: { ...block, cursor: "default", gap: 10 } },
-                React.createElement("span", { style: label }, "NOVA META DE CARGA"),
-                React.createElement("select", { value: goalForm.exercise, onChange: (e) => setGoalForm({ ...goalForm, exercise: e.target.value }), style: { minHeight: 48, borderRadius: 10, border: "none", background: C.panel2, color: C.text, fontFamily: F.body, fontSize: 15, padding: "0 12px" } }, opts.map((o) => React.createElement("option", { key: o, value: o }, o))),
-                React.createElement("input", { inputMode: "decimal", placeholder: "Carga alvo (kg)", value: goalForm.target, onChange: (e) => setGoalForm({ ...goalForm, target: e.target.value.replace(/[^0-9.,]/g, "") }), style: { minHeight: 48, borderRadius: 10, border: "none", outline: "none", background: C.panel2, color: C.text, fontFamily: F.body, fontSize: 15, padding: "0 12px" } }),
-                React.createElement("div", { style: { display: "flex", gap: 8 } },
-                    React.createElement("button", { className: "cc-tap", onClick: () => setGoalForm(null), style: { flex: 1, minHeight: 48, borderRadius: 16, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.line2}`, color: C.silver, fontFamily: F.body, fontWeight: 600, fontSize: 15, cursor: "pointer" } }, "Cancelar"),
-                    React.createElement("button", { className: "cc-tap", disabled: !num(goalForm.target) || !goalForm.exercise, onClick: () => { onUpdate({ goals: [...goals, { id: Date.now().toString(36), exercise: goalForm.exercise, target: num(goalForm.target) }] }); setGoalForm(null); }, style: { flex: 2, minHeight: 48, borderRadius: 16, border: "none", background: C.text, color: C.ink, fontFamily: F.body, fontWeight: 800, fontSize: 15, cursor: "pointer", opacity: num(goalForm.target) && goalForm.exercise ? 1 : 0.4 } }, "Salvar meta")))
-                : opts.length > 0 && React.createElement("button", { className: "cc-tap", onClick: () => setGoalForm({ exercise: opts[0], target: "" }), style: { minHeight: 52, borderRadius: 16, border: "none", background: C.text, color: C.ink, fontFamily: F.body, fontWeight: 800, fontSize: 15, cursor: "pointer" } }, "Adicionar meta de carga")));
+        const exNames = [...new Set(Object.values(week || {}).flatMap((l) => (Array.isArray(l) ? l : []).map((e) => String(e.name || "").trim())).filter(Boolean))].sort((x, y) => x.localeCompare(y, "pt-BR"));
+        return shell("METAS", React.createElement(GoalsV3, { goals, ctx: goalCtx, exercises: exNames, openId: startGoal, onShare: onShareGoal, fixedRow: goalRows.find((g) => g.fixed) || null, onSave: (next) => onUpdate({ goals: next }) }));
     }
 
     if (view === "corpo") {
@@ -232,7 +222,7 @@ function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTa
             diaryView && row("Diário", diaryCount ? diaryCount + (diaryCount === 1 ? " treino registrado" : " treinos registrados") : "Seus treinos dia a dia", () => setView("diario")),
             cardioRow && row("Cardio", cardioRow.sub, cardioRow.onOpen),
             calories && row("Calorias", calories.week ? "~" + kcalN(calories.week) + " kcal em treinos nesta semana" : "Estimativa do gasto nos treinos", () => setView("calorias")),
-            row("Metas", g0 ? (g0.unit ? kgs(g0.cur) + " de " + kgs(g0.target) + " kg" : g0.cur + " de " + g0.target) + " · " + (g0.fixed ? "treinos nesta semana" : g0.name || "sua meta") : "Criar uma meta", () => setView("metas")),
+            row("Metas", (() => { const evs = goalCtx ? goals.map((g) => evalGoal(g, goalCtx)) : []; const open = evs.find((e) => !e.done) || evs[0]; if (open) return open.title + " · " + (open.done ? "batida!" : Math.round(open.pct * 100) + "% · " + open.missing); return g0 ? g0.cur + " de " + g0.target + " · treinos nesta semana" : "Criar uma meta"; })(), () => setView("metas")),
             row("Ajustes", "Contato, anamnese, avisos e seus dados", () => setView("ajustes"))),
         // convite: um cartão próprio no fim, em vez de mais uma linha da lista
         React.createElement("button", { className: "cc-tap", onClick: inviteFriend, style: { display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 16, border: "none", cursor: "pointer", textAlign: "left", background: "transparent", boxShadow: "inset 0 0 0 1px " + C.outline, color: C.text, fontFamily: F.body } },

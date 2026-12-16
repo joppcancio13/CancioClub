@@ -47,6 +47,7 @@ import { playDisco, playFinishChime } from "./utils/audio";
 import { fmtDate, fmtDateTime, fmtDur, fmtVolume, isThisWeek, isoOf, parseWeeklyTarget, todayISO } from "./utils/date";
 import { cardioList, newRecords, totals as cardioTotals, kmOf as cardioKm } from "./utils/cardioStats";
 import { bodyOf, strengthKcal, cardioKcal, kcalSummary, fmtKcal } from "./utils/calories";
+import { evalGoal, goalCtx as buildGoalCtx, goalShareData } from "./utils/goals";
 import { mergeCloudRows, mergeLocalActivityInto, mergeWorkoutsForStudent, splitGlobalForCloud, splitStudentForCloud, mergeTombstones, removedSet } from "./utils/merge";
 import { genCode, greeting, haptic, noop, pickDailyPhrase, uid, uidShort } from "./utils/misc";
 import { seed } from "./utils/seedData";
@@ -124,11 +125,13 @@ const DiaryCalendar = lazyNamed(L_DiaryCalendar, "DiaryCalendar");
 const PROF_SCREENS = [CardioSection, DadosV3, RecoverySection, BibliotecaV3, BulkLinkSheet, VolumeDashboard, SerieExport, CatalogPicker, ExerciseCard, AlunosV3, FichaV3, EditVolumeBlock, ExerciseSheet, CreateExercise, ExercisePageV3, EditExerciseList, AulaRestV3, MaisV3, DayToolsV3, VolumeFold, RendimentoV3, AulaV3, ProfInbox];
 const L_CardioHistory = () => import("./components/cardio/CardioHistory");
 const CardioHistory = lazyNamed(L_CardioHistory, "CardioHistory");
+const L_GoalsV3 = () => import("./components/student/GoalsV3");
+const GoalCelebrate = lazyNamed(L_GoalsV3, "GoalCelebrate");
 const L_CardioLive = () => import("./components/cardio/CardioLive");
 const CardioLive = lazyNamed(L_CardioLive, "CardioLive");
 const L_WelcomeV3 = () => import("./components/student/WelcomeV3");
 const WelcomeV3 = lazyNamed(L_WelcomeV3, "WelcomeV3");
-const ALUNO_SCREENS = [CardioLive, CardioHistory, WelcomeV3, AssessmentInicial, Disclaimer, DayEntryScreen, FimV3, ForgotCode, CardioV3, AvisosV3, MyData, MemberCard, StudentProfile, DiaryCalendar];
+const ALUNO_SCREENS = [GoalCelebrate, CardioLive, CardioHistory, WelcomeV3, AssessmentInicial, Disclaimer, DayEntryScreen, FimV3, ForgotCode, CardioV3, AvisosV3, MyData, MemberCard, StudentProfile, DiaryCalendar];
 
 // 652 linhas de desenho em canvas, só usadas quando o aluno termina um treino e vê a tela de
 // compartilhar — React.lazy adia esse download pro momento real de uso, não pro boot do app.
@@ -234,6 +237,8 @@ function CancioClub() {
     const [memberCardOpen, setMemberCardOpen] = useState(false);
     const [profileOpen, setProfileOpen] = useState(false);
     const [profileKey, setProfileKey] = useState(0);
+    const [profileStart, setProfileStart] = useState(null); // abrir o Perfil direto numa tela (ex.: a meta, pelo Hoje)
+    const [goalCel, setGoalCel] = useState(null); // comemoração de marco da meta
     const [reassessOpen, setReassessOpen] = useState(false);
     const [advOpen, setAdvOpen] = useState(false);
     const [notifPerm, setNotifPerm] = useState(() => (canNotify() ? Notification.permission : "unsupported"));
@@ -1471,6 +1476,26 @@ function CancioClub() {
     const shareTodaySession = () => shareSession(todaySessionAluno);
     // abrir a aba Recados conta como ler os recados do professor
     useEffect(() => { if (role === "aluno" && alunoId && alunoTab === "recados") markProfRead(alunoId); }, [role, alunoId, alunoTab]);
+    // metas (16/dez): contexto de cálculo + comemoração quando passa de um marco (25/50/75/100%).
+    // seen[periodo] guarda o maior marco já comemorado; meta sem seen (antiga) é marcada em silêncio.
+    const goalCtxAluno = React.useMemo(() => (role === "aluno" && alunoId ? buildGoalCtx(data, alunoId, todayISO()) : null), [data, role, alunoId]);
+    useEffect(() => {
+        if (!goalCtxAluno || !alunoStudent) return;
+        const goals = alunoStudent.goals || []; if (!goals.length) return;
+        let changed = false, cel = null;
+        const next = goals.map((g) => {
+            const ev = evalGoal(g, goalCtxAluno), seen = (g.seen || {})[ev.period];
+            if (seen === undefined || ev.level > seen) {
+                changed = true;
+                if (seen !== undefined && (!cel || ev.level > cel.level)) cel = { ev, level: ev.level };
+                const keep = Object.keys(g.seen || {}).sort().slice(-2).reduce((o, k) => ({ ...o, [k]: g.seen[k] }), {});
+                return { ...g, seen: { ...keep, [ev.period]: ev.level } };
+            }
+            return g;
+        });
+        if (changed) { updateStudent(alunoId, { goals: next }); if (cel) setGoalCel(cel); }
+    }, [goalCtxAluno]);
+    const shareGoal = (ev) => { if (alunoStudent) setShareCard(goalShareData(ev, alunoStudent.name, todayISO())); };
     const focusStudent = students.find((s) => s.id === focusId);
     // meta semanal (do campo "Frequência semanal" da ficha) no lugar da sequência de dias seguidos
     const weeklyTarget = parseWeeklyTarget(focusStudent && focusStudent.freqWeekly);
@@ -1593,12 +1618,13 @@ function CancioClub() {
             prof: { name: profStudent.name, comments: (eid) => (data.messages || []).filter((m) => m.studentId === profId && m.fromProf && m.cardioId === eid),
                 onComment: (e, note) => { const WDs = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"]; const d = new Date(e.date + "T12:00:00"); const what = String(e.activity || "cardio").toLowerCase() + (cardioKm(e) ? " de " + String(Math.round(cardioKm(e) * 100) / 100).replace(".", ",") + " km" : ""); const when = e.date === todayISO() ? "de hoje" : "de " + WDs[d.getDay()] + " (" + d.getDate() + "/" + (d.getMonth() + 1) + ")"; replyMessage("Sobre a sua " + what + " " + when + ": " + note, profId, { cardioId: e.id, note }); } } }),
         role === "aluno" && alunoStudent && cardioHistOpen && React.createElement(CardioHistory, { list: cardioList(data, alunoId), today: todayISO(), onClose: () => setCardioHistOpen(false), onNew: () => { setCardioHistOpen(false); setCardioLive({ type: "corrida" }); }, onShare: shareCardioEntry, onDelete: deleteCardio }),
+        role === "aluno" && alunoStudent && goalCel && React.createElement(GoalCelebrate, { ev: goalCel.ev, level: goalCel.level, onClose: () => setGoalCel(null), onShare: (ev) => { setGoalCel(null); shareGoal(ev); } }),
         role === "aluno" && alunoStudent && cardioLive && React.createElement(CardioLive, { kg: (bodyOf(alunoStudent) || {}).kg, onHistory: cardioLive.fromPlan ? null : () => { setCardioLive(null); setCardioHistOpen(true); }, initialType: cardioLive.type, planned: cardioLive.planned && typeof cardioLive.planned === "object" ? cardioLive.planned : null, onClose: () => setCardioLive(null), onSave: saveCardioLive }),
         shareCard && React.createElement(React.Suspense, { fallback: React.createElement("div", { className: "cc-fade-in", style: { position: "fixed", inset: 0, zIndex: 100, background: "rgba(5,6,10,.92)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: F.mono, fontSize: 13, color: C.muted } }, "carregando…") }, React.createElement(ShareCard, { data: shareCard, onClose: () => setShareCard(null) })),
         role === "aluno" && alunoStudent && avisosOpen && React.createElement("div", { role: "dialog", "aria-modal": "true", "aria-label": "Avisos", style: { position: "fixed", inset: 0, zIndex: 130, background: C.bg, overflowY: "auto" } }, React.createElement("div", { style: { maxWidth: 620, margin: "0 auto", padding: "calc(16px + env(safe-area-inset-top, 0px)) 20px 40px" } }, React.createElement(AvisosV3, { kind: "student", auth: { code: alunoStudent.code }, backLabel: "Perfil", onBack: () => setAvisosOpen(false) }))),
         role === "aluno" && alunoStudent && monthOpen && React.createElement(MonthRecap, { studentName: alunoStudent.name, week, sessions: (data.sessions || {})[alunoId] || [], year: monthOpen.year, month: monthOpen.month, onClose: () => setMonthOpen(null) }),
         role === "aluno" && alunoStudent && weekOpen && React.createElement(WeekSummary, { studentName: alunoStudent.name, week, sessions: (data.sessions || {})[alunoId] || [], weeklyTarget, onClose: () => setWeekOpen(false) }),
-        role === "aluno" && alunoStudent && profileOpen && React.createElement(StudentProfile, { key: "perfil-" + profileKey, onOpenWeek: () => setWeekOpen(true), onOpenAvisos: () => setAvisosOpen(true), student: alunoStudent, diaryCount: (diary || []).length, calories: kcalSummary(diary, bodyOf(alunoStudent), todayISO()), cardioRow: (() => { const cl = cardioList(data, alunoId); if (!cl.length) return { sub: "Corrida, caminhada e bike com GPS", onOpen: () => setCardioHistOpen(true) }; const m = cardioTotals(cl, todayISO()).month; return { sub: (m.count ? m.count + (m.count === 1 ? " atividade" : " atividades") + " neste mês · " + (m.sec >= 3600 ? Math.floor(m.sec / 3600) + "h" + String(Math.round((m.sec % 3600) / 60)).padStart(2, "0") : Math.round(m.sec / 60) + " min") : cl.length + (cl.length === 1 ? " atividade" : " atividades") + " no histórico"), onOpen: () => setCardioHistOpen(true) }; })(), diaryView: React.createElement(DiaryCalendar, { diary: diary, records: records, month: diaryMonth, onMonthChange: changeDiaryMonth, onShare: role === "aluno" ? shareSession : null }), week: (data.workouts || {})[alunoId] || emptyWeek(), checkins: (data.checkins || {})[alunoId] || [], freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify: async () => setNotifPerm(await askNotify()), onUpdate: (patch) => updateStudent(alunoId, patch), onOpenCard: () => setMemberCardOpen(true), onOpenSelo: () => setLogoCard(true), onOpenMyData: () => setMyDataOpen(true), onOpenReassess: () => setReassessOpen(true), onMessage: () => { setProfileOpen(false); setAlunoTab("recados"); window.scrollTo(0, 0); }, onLogout: () => { setProfileOpen(false); logout(); }, onClose: () => setProfileOpen(false),
+        role === "aluno" && alunoStudent && profileOpen && React.createElement(StudentProfile, { key: "perfil-" + profileKey, onOpenWeek: () => setWeekOpen(true), onOpenAvisos: () => setAvisosOpen(true), student: alunoStudent, diaryCount: (diary || []).length, calories: kcalSummary(diary, bodyOf(alunoStudent), todayISO()), goalCtx: goalCtxAluno, onShareGoal: shareGoal, startView: profileStart && profileStart.view, startGoal: profileStart && profileStart.goal, cardioRow: (() => { const cl = cardioList(data, alunoId); if (!cl.length) return { sub: "Corrida, caminhada e bike com GPS", onOpen: () => setCardioHistOpen(true) }; const m = cardioTotals(cl, todayISO()).month; return { sub: (m.count ? m.count + (m.count === 1 ? " atividade" : " atividades") + " neste mês · " + (m.sec >= 3600 ? Math.floor(m.sec / 3600) + "h" + String(Math.round((m.sec % 3600) / 60)).padStart(2, "0") : Math.round(m.sec / 60) + " min") : cl.length + (cl.length === 1 ? " atividade" : " atividades") + " no histórico"), onOpen: () => setCardioHistOpen(true) }; })(), diaryView: React.createElement(DiaryCalendar, { diary: diary, records: records, month: diaryMonth, onMonthChange: changeDiaryMonth, onShare: role === "aluno" ? shareSession : null }), week: (data.workouts || {})[alunoId] || emptyWeek(), checkins: (data.checkins || {})[alunoId] || [], freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify: async () => setNotifPerm(await askNotify()), onUpdate: (patch) => updateStudent(alunoId, patch), onOpenCard: () => setMemberCardOpen(true), onOpenSelo: () => setLogoCard(true), onOpenMyData: () => setMyDataOpen(true), onOpenReassess: () => setReassessOpen(true), onMessage: () => { setProfileOpen(false); setAlunoTab("recados"); window.scrollTo(0, 0); }, onLogout: () => { setProfileOpen(false); logout(); }, onClose: () => setProfileOpen(false),
             todayDone: todaySessionAluno ? { name: ((data.dayNames || {})[alunoId] || {})[todaySessionAluno.day] || "Treino", onView: () => { setDay(todaySessionAluno.day); setAlunoTab("treino"); setProfileOpen(false); window.scrollTo(0, 0); } } : null }),
         // abas (20/nov): no nível de cima, pra continuarem à mostra com o Perfil aberto. Só depois do termo e da anamnese.
         role === "aluno" && alunoStudent && alunoStudent.ackAt && alunoStudent.consentAt && alunoStudent.assessmentAt && !assessmentJustDone && React.createElement(TabBarV3, {
@@ -1606,7 +1632,7 @@ function CancioClub() {
             hidden: tabsHidden && !profileOpen,
             badge: messages.filter((m) => m.studentId === alunoId && m.fromProf && !m.read).length,
             // tocar em Perfil com o Perfil aberto volta pro começo dele (sai de Corpo, Evolução...)
-            onChange: (k) => { if (k === "perfil") { if (profileOpen) setProfileKey((n) => n + 1); setProfileOpen(true); return; } setProfileOpen(false); setAlunoTab(k); window.scrollTo(0, 0); },
+            onChange: (k) => { if (k === "perfil") { setProfileStart(null); if (profileOpen) setProfileKey((n) => n + 1); setProfileOpen(true); return; } setProfileOpen(false); setAlunoTab(k); window.scrollTo(0, 0); },
         }),
         logoCard && React.createElement(LogoCard, { onClose: () => setLogoCard(false) }),
         role === "aluno" && alunoStudent && memberCardOpen && React.createElement(MemberCard, { student: alunoStudent, trainedDays: memberTrainedDays, onClose: () => setMemberCardOpen(false) }),
@@ -1902,6 +1928,14 @@ function CancioClub() {
                 React.createElement("div", { key: "aba-" + (alunoTab === "diario" ? "diario" : alunoTab), className: "cc-tab-in" },
                 alunoTab === "hoje" && React.createElement(HojeV3, {
                     student: alunoStudent, greetWord, weekLine: weeklyLine, streak, todayKey, dayKey: hojeKey, dayDate: todayISO(),
+                    goalHint: (() => {
+                        // a meta (carga/reps) cujo exercício está no treino de hoje e ainda não foi batida
+                        if (!goalCtxAluno) return null;
+                        const names = new Set((((data.workouts || {})[alunoId] || {})[hojeKey] || []).map((e) => String(e.name || "").trim().toLowerCase()));
+                        const ev = (alunoStudent.goals || []).map((g) => evalGoal(g, goalCtxAluno)).filter((e) => (e.type === "carga" || e.type === "reps") && !e.done && names.has(String(e.goal.exercise || "").trim().toLowerCase())).sort((a, b) => b.pct - a.pct)[0];
+                        if (!ev) return null;
+                        return { pct: Math.round(ev.pct * 100), text: ev.missing.charAt(0).toUpperCase() + ev.missing.slice(1) + " pra meta", sub: "Hoje tem " + ev.goal.exercise + " · meta " + ev.targetTxt, onOpen: () => { setProfileStart({ view: "metas", goal: ev.id }); setProfileKey((n) => n + 1); setProfileOpen(true); } };
+                    })(),
                     sessions: (data.sessions || {})[alunoId] || [], recovery: ((data.recoveryLog || {})[alunoId] || {})[todayISO()] || { hydration: false, sleep: false, mobility: false },
                     onToggleRecovery: toggleRecovery, onCloseRest: () => finalizeWorkout("descanso", { dayKey: todayKey }), onSwapDay: swapHoje,
                     week, dayNames: (data.dayNames || {})[alunoId] || {}, cardio: cardioFocus,

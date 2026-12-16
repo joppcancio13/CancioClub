@@ -32,7 +32,7 @@ function estimateMinutes(rows, targetDuration) {
 }
 
 function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDate, week, dayNames, cardio, dayDone, inProgress, lastProfMsg, unreadFromProf,
-    sessions, recovery, onToggleRecovery, onCloseRest, onSwapDay, onStart, onShare, onOpenRecados, onCardio, banners }) {
+    sessions, recovery, onToggleRecovery, onCloseRest, onSwapDay, onStart, onShare, onOpenRecados, onCardio, banners, goalHint }) {
     // dayKey: o dia da ficha que o aluno vai treinar hoje (o da semana, ou o que ele trocou em "Treinar outro dia")
     const k = dayKey || todayKey;
     const [swapOpen, setSwapOpen] = useState(false);
@@ -116,6 +116,19 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
                 )}
                 {state === "train" && list.length === 0 && <span style={{ fontSize: 15, color: C.text2 }}>Hoje é dia de cardio.</span>}
             </div>
+
+            {/* 16/dez: o treino de hoje tem o exercício de uma meta — lembra quanto falta */}
+            {goalHint && state !== "empty" && (
+                <button type="button" className="cc-tap" onClick={() => { haptic("tick"); goalHint.onOpen(); }}
+                    style={{ marginTop: 10, width: "100%", minHeight: 60, padding: "12px 14px", borderRadius: 20, border: "none", background: "transparent", boxShadow: "inset 0 0 0 1px " + C.line, color: C.text, display: "flex", alignItems: "center", gap: 12, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
+                    <span aria-hidden="true" style={{ flex: "none", width: 38, height: 38, borderRadius: 10, background: C.panel, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 800 }}>{goalHint.pct}%</span>
+                    <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+                        <span style={{ fontSize: 15, fontWeight: 700 }}>{goalHint.text}</span>
+                        <span style={{ fontSize: 13, color: C.text3 }}>{goalHint.sub}</span>
+                    </span>
+                    <Caret />
+                </button>
+            )}
 
             {/* 15/dez: cardio livre com GPS (corrida, caminhada, bike) a qualquer dia, fora da ficha */}
             {onCardio && state !== "empty" && (

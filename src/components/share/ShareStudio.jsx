@@ -281,6 +281,50 @@ function drawCardioCard(ctx, c, ball, phrase) {
     }
     ctx.fillStyle = "#5A6273"; font(ctx, 400, 26); ctx.textAlign = "center"; ctx.fillText(phrase, W / 2, SAFE_B); ctx.textAlign = "left";
 }
+// ---------- meta (16/dez): "rumo à meta" (barra + quanto falta) ou "meta batida" ----------
+function goalDateTag(iso) { if (!iso) return ""; const d = new Date(String(iso).slice(0, 10) + "T12:00:00"); return d.getDate() + " " + MO[d.getMonth()]; }
+function drawGoalCard(ctx, data, ball, phrase) {
+    const g = data.goal || {};
+    ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H);
+    const L = 72, R = W - 72;
+    const glow = ctx.createRadialGradient(W / 2, 760, 40, W / 2, 760, 760); glow.addColorStop(0, "rgba(198,210,228," + (g.done ? ".20" : ".10") + ")"); glow.addColorStop(1, "rgba(198,210,228,0)"); ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+    safeDraw(ctx, hq(ball.small, 64), L, SAFE_T - 40, 64, 64);
+    ctx.fillStyle = TEXT; font(ctx, 900, 30, "expanded"); spaced(ctx, "CANCIO CLUB", L + 84, SAFE_T + 4, 5);
+    ctx.fillStyle = MUTED; font(ctx, 500, 26); spaced(ctx, dateTag(data.targetDate), R, SAFE_T + 4, 2, "right");
+    let y = 500;
+    ctx.fillStyle = "#C6D2E4"; font(ctx, 700, 28); spaced(ctx, g.done ? "★ META BATIDA" : g.monthly ? "META DO MÊS" : "RUMO À META", L, y, 8);
+    y += 110; ctx.fillStyle = TEXT; const title = String(g.title || "").toUpperCase(); fitSize(ctx, title, 900, 84, R - L, 44, "expanded"); ctx.textAlign = "left"; ctx.fillText(fitText(ctx, title, R - L), L, y);
+    // número grande: o valor de agora (ou o alvo, quando batida)
+    y += 330; const big = g.done ? g.targetTxt : g.curTxt; const sp = String(big || "").split(" "); const n0 = sp[0], u0 = sp.slice(1).join(" ");
+    font(ctx, 900, 300, "condensed"); ctx.fillStyle = silverFill(ctx, L, y - 280, L + 600, y); ctx.fillText(n0, L - 8, y);
+    const bw = ctx.measureText(n0).width; ctx.fillStyle = TEXT; font(ctx, 800, 64, "expanded"); ctx.fillText(u0, L + bw + 18, y);
+    y += 90; ctx.fillStyle = "#AEB7C6"; font(ctx, 500, 40);
+    ctx.fillText(g.done ? (g.startTxt ? "começou em " + g.startTxt : "") + (g.doneDate ? (g.startTxt ? " · " : "") + "batida em " + goalDateTag(g.doneDate) : "") : "meta: " + g.targetTxt, L, y);
+    // barra de progresso
+    y += 110; const pct = Math.max(0, Math.min(1, g.pct || 0));
+    ctx.fillStyle = "#1A1D24"; ctx.beginPath(); ctx.roundRect(L, y, R - L, 34, 17); ctx.fill();
+    if (pct > 0) { ctx.fillStyle = silverFill(ctx, L, y, R, y + 34); ctx.beginPath(); ctx.roundRect(L, y, Math.max(34, (R - L) * pct), 34, 17); ctx.fill(); }
+    y += 96; ctx.fillStyle = TEXT; font(ctx, 900, 60, "condensed"); ctx.textAlign = "left"; ctx.fillText(Math.round(pct * 100) + "%", L, y);
+    if (!g.done) { ctx.fillStyle = "#C6D2E4"; font(ctx, 600, 36); ctx.textAlign = "right"; ctx.fillText(String(g.missing || ""), R, y); ctx.textAlign = "left"; }
+    ctx.fillStyle = "#5A6273"; font(ctx, 400, 26); ctx.textAlign = "center"; ctx.fillText(phrase, W / 2, SAFE_B); ctx.textAlign = "left";
+}
+function drawGoalNumbers(ctx, data, ball) {
+    const g = data.goal || {}, cx = W / 2, pct = Math.max(0, Math.min(1, g.pct || 0));
+    let y = SAFE_T + 60;
+    shadowOn(ctx); safeDraw(ctx, hq(ball.big, 150), cx - 75, y, 150, 150); y += 230;
+    ctx.fillStyle = "#FFFFFF"; font(ctx, 800, 28); spaced(ctx, g.done ? "★ META BATIDA" : "RUMO À META", cx, y, 6, "center"); y += 90;
+    const title = String(g.title || "").toUpperCase(); fitSize(ctx, title, 900, 72, W - 140, 40, "expanded"); ctx.textAlign = "center"; ctx.fillText(title, cx, y); y += 70;
+    // anel
+    const r = 230, cy = y + r + 20;
+    ctx.lineWidth = 34; ctx.lineCap = "round"; ctx.strokeStyle = "rgba(255,255,255,.18)"; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    if (pct > 0) { ctx.strokeStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.01, pct)); ctx.stroke(); }
+    ctx.fillStyle = "#FFFFFF"; font(ctx, 900, 150, "condensed"); ctx.textAlign = "center"; ctx.fillText(Math.round(pct * 100) + "%", cx, cy + 50);
+    y = cy + r + 120;
+    font(ctx, 900, 80, "condensed"); ctx.fillText(g.done ? g.targetTxt : g.curTxt + " / " + g.targetTxt, cx, y); y += 80;
+    if (!g.done) { font(ctx, 600, 36); ctx.fillText(String(g.missing || ""), cx, y); y += 60; }
+    font(ctx, 900, 26, "expanded"); spaced(ctx, "CANCIO CLUB", cx, y + 30, 8, "center");
+    shadowOff(ctx); ctx.textAlign = "left";
+}
 function cardioItems(c) { return [c.km && [c.km + " km", "DISTÂNCIA"], c.time && [c.time, "TEMPO"], c.showKcal && c.kcal > 0 && ["~" + thousands(c.kcal) + " kcal", "CALORIAS"], c.km && [c.rate.v + (c.rate.u === "/km" ? " /km" : " km/h"), c.rate.u === "/km" ? "RITMO" : "VELOCIDADE"]].filter(Boolean); }
 function drawCardioNumbers(ctx, c, ball) {
     const cx = W / 2, items = cardioItems(c);
@@ -326,13 +370,15 @@ function ShareStudio({ data, onClose }) {
     const cardio = !!data.isCardio;
     const cs0 = React.useMemo(() => (cardio ? summarizeCardio(data) : null), [data, cardio]);
     const cs = React.useMemo(() => (cs0 ? { ...cs0, showKcal } : cs0), [cs0, showKcal]);
-    const modes = cardio ? [["card", "Card"], ["numeros", "Números"], ...(cs && cs.route.length ? [["rota", "Rota"]] : [])] : MODES;
+    const goal = !!data.isGoal;
+    const modes = goal ? [["card", "Card"], ["numeros", "Números"]] : cardio ? [["card", "Card"], ["numeros", "Números"], ...(cs && cs.route.length ? [["rota", "Rota"]] : [])] : MODES;
     useEffect(() => { let off = false; (async () => { try { if (document.fonts) { await document.fonts.load("900 40px Archivo"); await document.fonts.ready; } } catch (e) { } const [big, small, selo] = await Promise.all([loadImg(SIL_URL), loadImg(SIL_SMALL_URL), data.isMember ? loadImg(SELO_URL) : null]); ballRef.current = { big: big || small || null, small: small || big || null, selo }; if (!off) setReady(true); })(); return () => { off = true; }; }, []);
     useEffect(() => {
         if (!ready || !canvasRef.current) return;
         const ctx = canvasRef.current.getContext("2d"); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
         ctx.clearRect(0, 0, W, H);
-        if (cardio) { if (mode === "card") drawCardioCard(ctx, cs, ballRef.current, phrase); else { if (photo) drawPhoto(ctx, photo); if (mode === "rota") drawCardioRoute(ctx, cs, ballRef.current); else drawCardioNumbers(ctx, cs, ballRef.current); } }
+        if (goal) { if (mode === "card") drawGoalCard(ctx, data, ballRef.current, phrase); else { if (photo) drawPhoto(ctx, photo); drawGoalNumbers(ctx, data, ballRef.current); } }
+        else if (cardio) { if (mode === "card") drawCardioCard(ctx, cs, ballRef.current, phrase); else { if (photo) drawPhoto(ctx, photo); if (mode === "rota") drawCardioRoute(ctx, cs, ballRef.current); else drawCardioNumbers(ctx, cs, ballRef.current); } }
         else if (data.isWeeklySummary) drawWeekly(ctx, data, ballRef.current);
         else if (data.isRecord) drawRecord(ctx, data, ballRef.current);
         else if (data.isMember) drawMember(ctx, data, ballRef.current);
@@ -341,14 +387,14 @@ function ShareStudio({ data, onClose }) {
         else { if (photo) drawPhoto(ctx, photo); if (mode === "numeros") drawNumbers(ctx, s, ballRef.current); else drawTiles(ctx, s, ballRef.current); }
     }, [ready, mode, photo, s, cs, phrase]);
     const blob = () => new Promise((r) => canvasRef.current.toBlob(r, "image/png"));
-    const fname = () => cardio ? `cancio-cardio-${mode}${photo && mode !== "card" ? "-foto" : ""}.png` : data.isRecord ? "cancio-recorde.png" : data.isMember ? "cancio-membro.png" : `cancio-${mode}${photo && mode !== "card" ? "-foto" : ""}.png`;
+    const fname = () => goal ? `cancio-meta-${mode}${photo && mode !== "card" ? "-foto" : ""}.png` : cardio ? `cancio-cardio-${mode}${photo && mode !== "card" ? "-foto" : ""}.png` : data.isRecord ? "cancio-recorde.png" : data.isMember ? "cancio-membro.png" : `cancio-${mode}${photo && mode !== "card" ? "-foto" : ""}.png`;
     const flash = (t) => { setToast(t); setTimeout(() => setToast(null), 2200); };
     const download = async () => { setBusy(true); try { const b = await blob(); const url = URL.createObjectURL(b); const a = document.createElement("a"); a.href = url; a.download = fname(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); flash("PNG salvo"); } finally { setBusy(false); } };
     const share = async () => { setBusy(true); try { const b = await blob(); const file = new File([b], fname(), { type: "image/png" }); if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) { if (e && e.name !== "AbortError") throw e; } } else { await download(); } } catch (e) { flash("Não deu pra compartilhar. Tente baixar."); } finally { setBusy(false); } };
     const pickPhoto = (e) => { const f = e.target.files && e.target.files[0]; if (!f) return; const url = URL.createObjectURL(f); loadImg(url).then((img) => { setPhoto(img); if (mode === "card") setMode("numeros"); }); e.target.value = ""; };
 
-    const workout = !cardio && !data.isRestDay && !data.isWeeklySummary && !data.isRecord && !data.isMember;
-    const tabs = workout || cardio;
+    const workout = !goal && !cardio && !data.isRestDay && !data.isWeeklySummary && !data.isRecord && !data.isMember;
+    const tabs = workout || cardio || goal;
     const idx = modes.findIndex(([k]) => k === mode);
     const go = (d) => { const n = idx + d; if (n >= 0 && n < modes.length) setMode(modes[n][0]); };
     const onTouchStart = (e) => { swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; };
@@ -411,7 +457,7 @@ function ShareStudio({ data, onClose }) {
                 {tabs && mode !== "card" && (
 
                     <label style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderRadius: 16, background: C.panel, cursor: "pointer" }}>
-                        <span style={{ flex: 1, fontFamily: F.body, fontSize: 13, color: C.text3 }}>{photo ? "Aplicado sobre a sua foto" : cardio ? "Números e Rota vão sobre a sua foto" : "Números e Pastilhas vão sobre a sua foto"}</span>
+                        <span style={{ flex: 1, fontFamily: F.body, fontSize: 13, color: C.text3 }}>{photo ? "Aplicado sobre a sua foto" : goal ? "O modo Números vai sobre a sua foto" : cardio ? "Números e Rota vão sobre a sua foto" : "Números e Pastilhas vão sobre a sua foto"}</span>
                         <span style={{ fontFamily: F.body, fontSize: 13, fontWeight: 700, color: TEXT }}>{photo ? "Trocar foto" : "Escolher foto"}</span>
                         <input type="file" accept="image/*" onChange={pickPhoto} style={{ display: "none" }} />
                     </label>
