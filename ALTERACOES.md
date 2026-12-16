@@ -353,3 +353,10 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - **Hoje:** lembrete quando o treino do dia tem o exercício de uma meta; toca e abre a meta.
   Arquivos: utils/goals.js (novo), student/GoalsV3.jsx (novo), student/StudentProfile.jsx, student/HojeV3.jsx, share/ShareStudio.jsx, App.jsx
 - Cache v83.
+
+## v84 — metas etapa 2: professor, check-in do dia e desafios da semana
+- **Professor e metas:** bloco "Metas" na ficha do aluno abre as metas dele (detalhe completo). Parabenizar (frases prontas ou texto) vira recado ligado à meta (goalId). Sugerir meta usa o mesmo formulário e chega como recado com goalSuggest; o aluno toca em "Aceitar meta" e ela entra nas metas dele (suggested: true). Por recado de propósito: o sync do aluno sobrescreve goals inteiro.
+- **Check-in do dia:** no Hoje, sono / energia / dor em 3 toques (recoveryLog[aluno][data].feel, que já sincroniza por data). Dor forte mostra "Avisar o prof". Na ficha: último check-in, quantos dos 7 dias e alerta de dor forte.
+- **Desafios da semana:** treinar a meta semanal da ficha (padrão 3), cardio (alvo em minutos pela média das 4 semanas anteriores +10%, ou 1 atividade) e check-in em 5 dias. Alvos calculados só com o que veio antes da semana. Os 3 batidos = selo; Perfil › Desafios e selos. Tudo recalculado do histórico (nada guardado), a partir da semana de 14/dez.
+  Arquivos: utils/weekly.js (novo), student/WeeklyV3.jsx (novo), student/GoalsV3.jsx, student/HojeV3.jsx, student/StudentProfile.jsx, student/StudentMessages.jsx, professor/FichaV3.jsx, App.jsx
+- Cache v84.

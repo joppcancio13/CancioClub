@@ -56,7 +56,7 @@ function GoalChart({ ev }) {
     );
 }
 
-function GoalDetail({ ev, onBack, onShare, onDelete }) {
+function GoalDetail({ ev, onBack, onShare, onDelete, prof }) {
     const g = ev.goal;
     const deadline = g.deadline ? (ev.daysLeft > 0 ? "Prazo: " + dLong(g.deadline) + " · faltam " + ev.daysLeft + (ev.daysLeft === 1 ? " dia" : " dias") : ev.daysLeft === 0 ? "Prazo: hoje" : "Prazo passou (" + dLong(g.deadline) + ")") : null;
     return (
@@ -88,13 +88,15 @@ function GoalDetail({ ev, onBack, onShare, onDelete }) {
             </div>
             {g.why && <div style={{ display: "flex", flexDirection: "column", gap: 4 }}><span style={COL_LABEL}>POR QUE ESSA META</span><span style={{ fontSize: 15, lineHeight: 1.45, color: C.text2 }}>{g.why}</span></div>}
             {ev.startTxt && !ev.monthly && <span style={{ fontSize: 13, color: C.text3 }}>{"Começou em " + ev.startTxt + (g.createdAt ? " · criada em " + dLong(g.createdAt) : "")}</span>}
+            {prof ? <ProfCongrats ev={ev} prof={prof} /> : <>
             <button type="button" onClick={() => { haptic("tick"); onShare(ev); }} style={btnMain}>{ev.done ? "Compartilhar meta batida" : "Compartilhar progresso"}</button>
-            <button type="button" onClick={() => { if (window.confirm("Apagar esta meta?")) { haptic("confirm"); onDelete(g.id); } }} style={{ minHeight: 44, border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 13, cursor: "pointer" }}>Apagar meta</button>
+            {g.suggested && <span style={{ fontSize: 13, color: C.text3, textAlign: "center" }}>Meta sugerida pelo professor</span>}
+            <button type="button" onClick={() => { if (window.confirm("Apagar esta meta?")) { haptic("confirm"); onDelete(g.id); } }} style={{ minHeight: 44, border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 13, cursor: "pointer" }}>Apagar meta</button></>}
         </div>
     );
 }
 
-function GoalForm({ ctx, exercises, onCancel, onSave }) {
+function GoalForm({ ctx, exercises, onCancel, onSave, submitLabel }) {
     const [type, setType] = useState(null);
     const [f, setF] = useState({ exercise: exercises[0] || "", group: "corrida", dist: 5, field: "cintura", target: "", min: "", sec: "", deadline: "", why: "" });
     const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
@@ -154,7 +156,7 @@ function GoalForm({ ctx, exercises, onCancel, onSave }) {
                     <input inputMode="decimal" placeholder={type === "carga" ? "ex.: 200" : type === "reps" ? "ex.: 10" : type === "treinos_mes" ? "ex.: 14" : ""} value={f.target} onChange={(e) => set("target", e.target.value.replace(/[^0-9.,]/g, "").slice(0, 7))} style={inp} />
                 </label>
             )}
-            {nowV != null && <span style={{ fontSize: 13, color: C.text3 }}>{"Hoje você está em " + fmtVal(draft, nowV) + "."}</span>}
+            {nowV != null && <span style={{ fontSize: 13, color: C.text3 }}>{(submitLabel ? "Hoje o aluno está em " : "Hoje você está em ") + fmtVal(draft, nowV) + "."}</span>}
             <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>{label("PRAZO (OPCIONAL)")}
                 <input type="date" value={f.deadline} min={ctx.today} onChange={(e) => set("deadline", e.target.value)} style={{ ...inp, fontSize: 15, colorScheme: "dark" }} />
             </label>
@@ -163,7 +165,7 @@ function GoalForm({ ctx, exercises, onCancel, onSave }) {
             </label>
             <div style={{ display: "flex", gap: 8 }}>
                 <button type="button" onClick={onCancel} style={{ ...btnGhost, flex: 1 }}>Cancelar</button>
-                <button type="button" disabled={!ok} onClick={() => { haptic("confirm"); onSave({ ...draft, deadline: f.deadline || undefined, why: f.why.trim() || undefined }); }} style={{ ...btnMain, flex: 2, opacity: ok ? 1 : 0.5 }}>Criar meta</button>
+                <button type="button" disabled={!ok} onClick={() => { haptic("confirm"); onSave({ ...draft, deadline: f.deadline || undefined, why: f.why.trim() || undefined }); }} style={{ ...btnMain, flex: 2, opacity: ok ? 1 : 0.5 }}>{submitLabel || "Criar meta"}</button>
             </div>
         </div>
     );
@@ -218,6 +220,65 @@ function GoalsV3({ goals, fixedRow, ctx, exercises, onSave, onShare, openId }) {
     );
 }
 
+// professor: parabenizar (vira recado ligado à meta) e o que já mandou sobre ela
+function ProfCongrats({ ev, prof }) {
+    const [text, setText] = useState("");
+    const sent = prof.sent(ev.id);
+    const QUICK = ev.done ? ["Meta batida! Parabéns!", "Que orgulho, mereceu!", "Bora pra próxima?"] : ["Tá chegando, segue firme!", "Boa evolução!", "Falta pouco!"];
+    const send = (t) => { const v = (t || text).trim(); if (!v) return; haptic("confirm"); prof.onCongrats(ev, v); setText(""); };
+    return (
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <span style={COL_LABEL}>{"MANDAR UM RECADO PRO " + String(prof.name || "aluno").split(" ")[0].toUpperCase()}</span>
+            {sent.map((m) => <span key={m.id} style={{ alignSelf: "flex-end", maxWidth: "84%", padding: "9px 12px", borderRadius: "14px 14px 4px 14px", background: C.text, color: C.bg, fontSize: 14 }}>{m.note || m.text}</span>)}
+            <div style={{ display: "flex", gap: 6, overflowX: "auto", scrollbarWidth: "none" }}>{QUICK.map((q) => <button key={q} type="button" onClick={() => send(q)} style={chip(false)}>{q}</button>)}</div>
+            <div style={{ display: "flex", gap: 8 }}>
+                <input value={text} onChange={(e) => setText(e.target.value.slice(0, 300))} onKeyDown={(e) => { if (e.key === "Enter") send(); }} placeholder="Escreva um recado sobre a meta" style={{ ...inp, flex: 1, fontSize: 15 }} />
+                <button type="button" onClick={() => send()} disabled={!text.trim()} style={{ ...btnMain, width: 96, opacity: text.trim() ? 1 : 0.5 }}>Enviar</button>
+            </div>
+        </div>
+    );
+}
+
+// metas do aluno vistas pelo professor (tela cheia): lista, detalhe com recado e "sugerir meta"
+function ProfGoals({ name, goals, ctx, exercises, onClose, onSuggest, onCongrats, sent, suggested }) {
+    const [mode, setMode] = useState({ kind: "list" });
+    const evs = useMemo(() => (goals || []).map((g) => evalGoal(g, ctx)), [goals, ctx]);
+    const prof = { name, onCongrats, sent };
+    let body;
+    if (mode.kind === "new") body = <GoalForm ctx={ctx} exercises={exercises} onCancel={() => setMode({ kind: "list" })} onSave={(draft) => { onSuggest(draft); setMode({ kind: "list" }); }} submitLabel="Sugerir ao aluno" />;
+    else {
+        const open = mode.kind === "detail" && evs.find((e) => e.id === mode.id);
+        if (open) body = <GoalDetail ev={open} prof={prof} onBack={() => setMode({ kind: "list" })} />;
+        else body = (
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {evs.map((e) => (
+                    <button key={e.id} type="button" onClick={() => setMode({ kind: "detail", id: e.id })} style={{ display: "flex", alignItems: "center", gap: 14, padding: "12px 14px", borderRadius: 16, border: "none", background: C.panel, color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
+                        <Ring pct={e.pct} size={58} stroke={6}><span style={{ fontSize: 13, fontWeight: 800 }}>{Math.round(e.pct * 100)}%</span></Ring>
+                        <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
+                            <span style={{ fontSize: 15, fontWeight: 700 }}>{e.title}</span>
+                            <span style={{ fontSize: 13, color: C.text3 }}>{e.done ? "★ Batida em " + dShort(e.doneDate) : e.curTxt + " · " + e.missing}</span>
+                            {sent(e.id).length > 0 && <span style={{ fontSize: 12, color: C.text4 }}>{"você mandou " + sent(e.id).length + (sent(e.id).length === 1 ? " recado" : " recados")}</span>}
+                        </span>
+                        <span aria-hidden="true" style={{ color: C.text3 }}>›</span>
+                    </button>
+                ))}
+                {!evs.length && <span style={{ fontSize: 15, color: C.text2, padding: "6px 2px" }}>{String(name || "O aluno").split(" ")[0] + " ainda não criou metas. Sugira uma: ela chega nos recados e o aluno aceita com um toque."}</span>}
+                {suggested.length > 0 && <span style={{ fontSize: 13, color: C.text3 }}>{"Sugestões esperando o aluno aceitar: " + suggested.map((x) => x.title).join(", ")}</span>}
+                <button type="button" onClick={() => setMode({ kind: "new" })} style={{ ...btnMain, marginTop: 6 }}>Sugerir uma meta</button>
+            </div>
+        );
+    }
+    return (
+        <div role="dialog" aria-modal="true" aria-label="Metas do aluno" style={{ position: "fixed", inset: 0, zIndex: 95, background: C.bg, color: C.text, fontFamily: F.body, overflowY: "auto" }}>
+            <div style={{ maxWidth: 620, margin: "0 auto", padding: "calc(env(safe-area-inset-top, 0px) + 18px) 20px 40px", display: "flex", flexDirection: "column", gap: 16 }}>
+                <button type="button" onClick={onClose} style={{ alignSelf: "flex-start", minHeight: 44, padding: 0, border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 15, cursor: "pointer" }}>‹ Ficha</button>
+                <span style={{ fontFamily: F.display, fontSize: 28, fontWeight: 900, fontStretch: "125%" }}>{"METAS · " + String(name || "").split(" ")[0].toUpperCase()}</span>
+                {body}
+            </div>
+        </div>
+    );
+}
+
 // comemoração quando a meta passa de um marco (25/50/75/100%) — abre sozinha depois de registrar
 const CEL_TEXT = { 25: "UM QUARTO DO CAMINHO", 50: "METADE DO CAMINHO", 75: "FALTA SÓ UM QUARTO", 100: "META BATIDA" };
 function GoalCelebrate({ ev, level, onShare, onClose }) {
@@ -241,4 +302,4 @@ function GoalCelebrate({ ev, level, onShare, onClose }) {
     );
 }
 
-export { GoalsV3, Ring, GoalCelebrate };
+export { GoalsV3, Ring, GoalCelebrate, ProfGoals };

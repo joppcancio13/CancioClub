@@ -47,7 +47,8 @@ import { playDisco, playFinishChime } from "./utils/audio";
 import { fmtDate, fmtDateTime, fmtDur, fmtVolume, isThisWeek, isoOf, parseWeeklyTarget, todayISO } from "./utils/date";
 import { cardioList, newRecords, totals as cardioTotals, kmOf as cardioKm } from "./utils/cardioStats";
 import { bodyOf, strengthKcal, cardioKcal, kcalSummary, fmtKcal } from "./utils/calories";
-import { evalGoal, goalCtx as buildGoalCtx, goalShareData } from "./utils/goals";
+import { evalGoal, goalCtx as buildGoalCtx, goalShareData, startValueFor, titleOf } from "./utils/goals";
+import { feelOf, feelText, feelDone, challengesOf, badgesOf, mondayOf as weekMonday, addDays as addDaysW } from "./utils/weekly";
 import { mergeCloudRows, mergeLocalActivityInto, mergeWorkoutsForStudent, splitGlobalForCloud, splitStudentForCloud, mergeTombstones, removedSet } from "./utils/merge";
 import { genCode, greeting, haptic, noop, pickDailyPhrase, uid, uidShort } from "./utils/misc";
 import { seed } from "./utils/seedData";
@@ -127,6 +128,7 @@ const L_CardioHistory = () => import("./components/cardio/CardioHistory");
 const CardioHistory = lazyNamed(L_CardioHistory, "CardioHistory");
 const L_GoalsV3 = () => import("./components/student/GoalsV3");
 const GoalCelebrate = lazyNamed(L_GoalsV3, "GoalCelebrate");
+const ProfGoals = lazyNamed(L_GoalsV3, "ProfGoals");
 const L_CardioLive = () => import("./components/cardio/CardioLive");
 const CardioLive = lazyNamed(L_CardioLive, "CardioLive");
 const L_WelcomeV3 = () => import("./components/student/WelcomeV3");
@@ -449,6 +451,7 @@ function CancioClub() {
     // cardio com GPS (15/dez): { type, planned, fromPlan } — reabre sozinho se havia atividade gravando
     const [cardioLive, setCardioLive] = useState(() => { try { const v = JSON.parse(localStorage.getItem("cancio:cardioLive") || "null"); return v ? { type: v.type, resume: true } : null; } catch (e) { return null; } });
     const [cardioHistOpen, setCardioHistOpen] = useState(false); // área de cardio (etapa 2)
+    const [profGoalsOpen, setProfGoalsOpen] = useState(false); // metas do aluno vistas pelo professor (16/dez)
     const [profCardioOpen, setProfCardioOpen] = useState(false); // cardio do aluno visto pelo professor (etapa 3)
     const [cardioAuto, setCardioAuto] = useState(false); // "Começar cardio" no Hoje já liga o cronômetro
     const addLibrary = (name, url, tag, catalogId) => setData((p) => { const next = { ...p, library: [...(p.library || []), { id: uid(), name, url: url || "", tag: tag || "", ...(catalogId ? { catalogId } : {}) }] }; syncGlobalToCloud(next); return next; });
@@ -1495,6 +1498,25 @@ function CancioClub() {
         });
         if (changed) { updateStudent(alunoId, { goals: next }); if (cel) setGoalCel(cel); }
     }, [goalCtxAluno]);
+    const weeklyAluno = React.useMemo(() => {
+        if (role !== "aluno" || !alunoId) return null;
+        const wt = parseWeeklyTarget(alunoStudent && alunoStudent.freqWeekly);
+        return { ch: challengesOf(data, alunoId, weekMonday(todayISO()), wt), badges: badgesOf(data, alunoId, todayISO(), wt) };
+    }, [data, role, alunoId]);
+    const setFeel = (feel) => setData((p) => {
+        const t = todayISO(), rl = { ...(p.recoveryLog || {}) }, mine = { ...(rl[alunoId] || {}) };
+        mine[t] = { ...(mine[t] || { hydration: false, sleep: false, mobility: false }), feel };
+        rl[alunoId] = mine; const next = { ...p, recoveryLog: rl }; syncStudentToCloud(next, alunoId); return next;
+    });
+    // meta sugerida pelo professor (recado com goalSuggest): o aluno aceita e ela entra nas metas dele
+    const acceptGoal = (draft) => {
+        if (!alunoStudent || !goalCtxAluno) return;
+        const goals = alunoStudent.goals || []; if (goals.some((g) => g.id === draft.id)) return;
+        const g = { ...draft, createdAt: todayISO(), suggested: true };
+        const st = startValueFor(g, goalCtxAluno); if (st != null && (g.type === "peso" || g.type === "medida" || g.type === "cardio_tempo")) g.start = st;
+        const ev = evalGoal(g, goalCtxAluno); g.seen = { [ev.period]: ev.level };
+        updateStudent(alunoId, { goals: [...goals, g] });
+    };
     const shareGoal = (ev) => { if (alunoStudent) setShareCard(goalShareData(ev, alunoStudent.name, todayISO())); };
     const focusStudent = students.find((s) => s.id === focusId);
     // meta semanal (do campo "Frequência semanal" da ficha) no lugar da sequência de dias seguidos
@@ -1614,6 +1636,13 @@ function CancioClub() {
         feedbackModal && React.createElement(FeedbackModal, { question: feedbackModal.question, onSend: (txt) => { submitFeedback(feedbackModal.sessionId, txt); const sd = feedbackModal.shareData; setFeedbackModal(null); if (sd)
                 setShareCard(sd); }, onSkip: () => { const sd = feedbackModal.shareData; setFeedbackModal(null); if (sd)
                 setShareCard(sd); } }),
+        role === "prof" && profUnlocked && profStudent && profGoalsOpen && React.createElement(ProfGoals, {
+            name: profStudent.name, goals: profStudent.goals || [], ctx: buildGoalCtx(data, profId, todayISO()), onClose: () => setProfGoalsOpen(false),
+            exercises: [...new Set(Object.values((data.workouts || {})[profId] || {}).flatMap((l) => (Array.isArray(l) ? l : []).map((e) => String(e.name || "").trim())).filter(Boolean))].sort((x, y) => x.localeCompare(y, "pt-BR")),
+            sent: (gid) => (data.messages || []).filter((m) => m.studentId === profId && m.fromProf && m.goalId === gid),
+            suggested: (data.messages || []).filter((m) => m.studentId === profId && m.goalSuggest && !(profStudent.goals || []).some((g) => g.id === m.goalSuggest.id)).map((m) => ({ id: m.id, title: titleOf(m.goalSuggest) })),
+            onSuggest: (draft) => { const g = { ...draft, id: Date.now().toString(36) }; replyMessage("Sugeri uma meta pra você: " + titleOf(g) + ". Se topar, é só aceitar aqui embaixo.", profId, { goalSuggest: g }); },
+            onCongrats: (ev, note) => replyMessage("Meta · " + ev.title + " — " + note, profId, { goalId: ev.id, note }) }),
         role === "prof" && profUnlocked && profStudent && profCardioOpen && React.createElement(CardioHistory, { list: cardioList(data, profId), today: todayISO(), onClose: () => setProfCardioOpen(false), onNew: () => { }, onShare: () => { }, onDelete: deleteCardio,
             prof: { name: profStudent.name, comments: (eid) => (data.messages || []).filter((m) => m.studentId === profId && m.fromProf && m.cardioId === eid),
                 onComment: (e, note) => { const WDs = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"]; const d = new Date(e.date + "T12:00:00"); const what = String(e.activity || "cardio").toLowerCase() + (cardioKm(e) ? " de " + String(Math.round(cardioKm(e) * 100) / 100).replace(".", ",") + " km" : ""); const when = e.date === todayISO() ? "de hoje" : "de " + WDs[d.getDay()] + " (" + d.getDate() + "/" + (d.getMonth() + 1) + ")"; replyMessage("Sobre a sua " + what + " " + when + ": " + note, profId, { cardioId: e.id, note }); } } }),
@@ -1624,7 +1653,7 @@ function CancioClub() {
         role === "aluno" && alunoStudent && avisosOpen && React.createElement("div", { role: "dialog", "aria-modal": "true", "aria-label": "Avisos", style: { position: "fixed", inset: 0, zIndex: 130, background: C.bg, overflowY: "auto" } }, React.createElement("div", { style: { maxWidth: 620, margin: "0 auto", padding: "calc(16px + env(safe-area-inset-top, 0px)) 20px 40px" } }, React.createElement(AvisosV3, { kind: "student", auth: { code: alunoStudent.code }, backLabel: "Perfil", onBack: () => setAvisosOpen(false) }))),
         role === "aluno" && alunoStudent && monthOpen && React.createElement(MonthRecap, { studentName: alunoStudent.name, week, sessions: (data.sessions || {})[alunoId] || [], year: monthOpen.year, month: monthOpen.month, onClose: () => setMonthOpen(null) }),
         role === "aluno" && alunoStudent && weekOpen && React.createElement(WeekSummary, { studentName: alunoStudent.name, week, sessions: (data.sessions || {})[alunoId] || [], weeklyTarget, onClose: () => setWeekOpen(false) }),
-        role === "aluno" && alunoStudent && profileOpen && React.createElement(StudentProfile, { key: "perfil-" + profileKey, onOpenWeek: () => setWeekOpen(true), onOpenAvisos: () => setAvisosOpen(true), student: alunoStudent, diaryCount: (diary || []).length, calories: kcalSummary(diary, bodyOf(alunoStudent), todayISO()), goalCtx: goalCtxAluno, onShareGoal: shareGoal, startView: profileStart && profileStart.view, startGoal: profileStart && profileStart.goal, cardioRow: (() => { const cl = cardioList(data, alunoId); if (!cl.length) return { sub: "Corrida, caminhada e bike com GPS", onOpen: () => setCardioHistOpen(true) }; const m = cardioTotals(cl, todayISO()).month; return { sub: (m.count ? m.count + (m.count === 1 ? " atividade" : " atividades") + " neste mês · " + (m.sec >= 3600 ? Math.floor(m.sec / 3600) + "h" + String(Math.round((m.sec % 3600) / 60)).padStart(2, "0") : Math.round(m.sec / 60) + " min") : cl.length + (cl.length === 1 ? " atividade" : " atividades") + " no histórico"), onOpen: () => setCardioHistOpen(true) }; })(), diaryView: React.createElement(DiaryCalendar, { diary: diary, records: records, month: diaryMonth, onMonthChange: changeDiaryMonth, onShare: role === "aluno" ? shareSession : null }), week: (data.workouts || {})[alunoId] || emptyWeek(), checkins: (data.checkins || {})[alunoId] || [], freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify: async () => setNotifPerm(await askNotify()), onUpdate: (patch) => updateStudent(alunoId, patch), onOpenCard: () => setMemberCardOpen(true), onOpenSelo: () => setLogoCard(true), onOpenMyData: () => setMyDataOpen(true), onOpenReassess: () => setReassessOpen(true), onMessage: () => { setProfileOpen(false); setAlunoTab("recados"); window.scrollTo(0, 0); }, onLogout: () => { setProfileOpen(false); logout(); }, onClose: () => setProfileOpen(false),
+        role === "aluno" && alunoStudent && profileOpen && React.createElement(StudentProfile, { key: "perfil-" + profileKey, onOpenWeek: () => setWeekOpen(true), onOpenAvisos: () => setAvisosOpen(true), student: alunoStudent, diaryCount: (diary || []).length, calories: kcalSummary(diary, bodyOf(alunoStudent), todayISO()), goalCtx: goalCtxAluno, onShareGoal: shareGoal, weekly: weeklyAluno, startView: profileStart && profileStart.view, startGoal: profileStart && profileStart.goal, cardioRow: (() => { const cl = cardioList(data, alunoId); if (!cl.length) return { sub: "Corrida, caminhada e bike com GPS", onOpen: () => setCardioHistOpen(true) }; const m = cardioTotals(cl, todayISO()).month; return { sub: (m.count ? m.count + (m.count === 1 ? " atividade" : " atividades") + " neste mês · " + (m.sec >= 3600 ? Math.floor(m.sec / 3600) + "h" + String(Math.round((m.sec % 3600) / 60)).padStart(2, "0") : Math.round(m.sec / 60) + " min") : cl.length + (cl.length === 1 ? " atividade" : " atividades") + " no histórico"), onOpen: () => setCardioHistOpen(true) }; })(), diaryView: React.createElement(DiaryCalendar, { diary: diary, records: records, month: diaryMonth, onMonthChange: changeDiaryMonth, onShare: role === "aluno" ? shareSession : null }), week: (data.workouts || {})[alunoId] || emptyWeek(), checkins: (data.checkins || {})[alunoId] || [], freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify: async () => setNotifPerm(await askNotify()), onUpdate: (patch) => updateStudent(alunoId, patch), onOpenCard: () => setMemberCardOpen(true), onOpenSelo: () => setLogoCard(true), onOpenMyData: () => setMyDataOpen(true), onOpenReassess: () => setReassessOpen(true), onMessage: () => { setProfileOpen(false); setAlunoTab("recados"); window.scrollTo(0, 0); }, onLogout: () => { setProfileOpen(false); logout(); }, onClose: () => setProfileOpen(false),
             todayDone: todaySessionAluno ? { name: ((data.dayNames || {})[alunoId] || {})[todaySessionAluno.day] || "Treino", onView: () => { setDay(todaySessionAluno.day); setAlunoTab("treino"); setProfileOpen(false); window.scrollTo(0, 0); } } : null }),
         // abas (20/nov): no nível de cima, pra continuarem à mostra com o Perfil aberto. Só depois do termo e da anamnese.
         role === "aluno" && alunoStudent && alunoStudent.ackAt && alunoStudent.consentAt && alunoStudent.assessmentAt && !assessmentJustDone && React.createElement(TabBarV3, {
@@ -1777,6 +1806,18 @@ function CancioClub() {
                                 onEdit: (k) => { setDay(k); setExpanded(null); setProfViewMode("edit"); setFichaTab("treino"); window.scrollTo(0, 0); },
                                 onOpenRend: () => { setRendEx(null); setFichaTab("rend"); window.scrollTo(0, 0); },
                                 onOpenVol: () => { setFichaTab("volume"); window.scrollTo(0, 0); },
+                                blocks: [(() => {
+                                    const ctx = buildGoalCtx(data, profId, todayISO()), evs = (ps.goals || []).map((g) => evalGoal(g, ctx));
+                                    const open = evs.filter((e) => !e.done || e.monthly).sort((a, b) => b.pct - a.pct)[0], doneN = evs.filter((e) => e.done && !e.monthly).length;
+                                    return { kicker: "Metas · " + (evs.length ? evs.length + (doneN ? " · " + doneN + (doneN === 1 ? " batida" : " batidas") : "") : "nenhuma"), line: open ? open.title + " · " + Math.round(open.pct * 100) + "%" : evs.length ? "Todas batidas" : "Sugerir uma meta", sub: open ? open.missing : null, onOpen: () => setProfGoalsOpen(true) };
+                                })(), (() => {
+                                    const days = []; for (let i = 0; i < 7; i++) { const d = addDaysW(todayISO(), -i); const f = feelOf(data, profId, d); if (feelDone(f)) days.push({ d, f }); }
+                                    if (!days.length) return null;
+                                    const last = days[0], WDs = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+                                    const when = last.d === todayISO() ? "hoje" : WDs[new Date(last.d + "T12:00:00").getDay()] + " " + Number(last.d.slice(8)) + "/" + Number(last.d.slice(5, 7));
+                                    const pain = days.filter((x) => x.f.dor === 2).length;
+                                    return { kicker: "Check-in · " + days.length + " de 7 dias", line: when + ": " + feelText(last.f), alert: last.f.dor === 2, sub: pain ? "dor forte em " + pain + (pain === 1 ? " dia" : " dias") + " na semana" : null };
+                                })()],
                                 kcalLine: (() => { const k = kcalSummary(diary, bodyOf(ps), todayISO()); if (!k) return null; const n = (v) => Math.round(v).toLocaleString("pt-BR"); const parts = [k.week ? "~" + n(k.week) + " kcal em treinos nesta semana" : null, k.rest ? "~" + n(k.rest) + " kcal/dia em repouso" : null].filter(Boolean); return parts.length ? parts.join(" · ") + " (estimativa)" : null; })(),
                                 cardioBlock: (() => { const cl = cardioList(data, profId); if (!cl.length) return null; const m = cardioTotals(cl, todayISO()).month; const last = cl[0]; const WDs = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"]; const when = last.date === todayISO() ? "hoje" : WDs[new Date(last.date + "T12:00:00").getDay()] + " " + Number(last.date.slice(8)) + "/" + Number(last.date.slice(5, 7)); return { kicker: "Cardio · " + (m.count ? m.count + (m.count === 1 ? " atividade" : " atividades") + " no mês" : cl.length + " no histórico"), line: "Última: " + String(last.activity || "cardio").toLowerCase() + (cardioKm(last) ? " " + String(Math.round(cardioKm(last) * 100) / 100).replace(".", ",") + " km" : "") + " · " + when, onOpen: () => setProfCardioOpen(true) }; })(),
                             });
@@ -1928,6 +1969,9 @@ function CancioClub() {
                 React.createElement("div", { key: "aba-" + (alunoTab === "diario" ? "diario" : alunoTab), className: "cc-tab-in" },
                 alunoTab === "hoje" && React.createElement(HojeV3, {
                     student: alunoStudent, greetWord, weekLine: weeklyLine, streak, todayKey, dayKey: hojeKey, dayDate: todayISO(),
+                    feel: feelOf(data, alunoId, todayISO()), onFeel: setFeel, weekly: weeklyAluno,
+                    onTellProf: () => { setAlunoTab("recados"); window.scrollTo(0, 0); },
+                    onOpenBadges: () => { setProfileStart({ view: "selos" }); setProfileKey((n) => n + 1); setProfileOpen(true); },
                     goalHint: (() => {
                         // a meta (carga/reps) cujo exercício está no treino de hoje e ainda não foi batida
                         if (!goalCtxAluno) return null;
@@ -1975,7 +2019,9 @@ function CancioClub() {
                         React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 4 } },
                             React.createElement("div", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 30, lineHeight: 1 } }, "RECADOS"),
                             React.createElement("div", { style: { fontFamily: F.body, fontSize: 13, color: C.text3 } }, "Conversa com o Prof. Cancio"))),
-                    React.createElement(StudentMessages, { other: { name: "Prof Cancio", photo: data.profPhoto }, pinned: alunoStudent.pinnedNote ? alunoStudent.pinnedNote.text : null, messages: messages.filter((m) => m.studentId === alunoId), onSend: (t) => { markProfRead(alunoId); sendMessage(t); } })),
+                    React.createElement(StudentMessages, { other: { name: "Prof Cancio", photo: data.profPhoto }, pinned: alunoStudent.pinnedNote ? alunoStudent.pinnedNote.text : null, messages: messages.filter((m) => m.studentId === alunoId), onSend: (t) => { markProfRead(alunoId); sendMessage(t); },
+                        extra: (m) => { if (!m.goalSuggest) return null; const have = (alunoStudent.goals || []).some((g) => g.id === m.goalSuggest.id);
+                            return React.createElement("button", { type: "button", disabled: have, onClick: () => acceptGoal(m.goalSuggest), style: { minHeight: 44, padding: "0 16px", borderRadius: 12, border: "none", background: have ? "transparent" : C.text, boxShadow: have ? "inset 0 0 0 1px " + C.line : "none", color: have ? C.text3 : C.bg, fontFamily: F.body, fontSize: 14, fontWeight: 700, cursor: have ? "default" : "pointer" } }, have ? "★ Está nas suas metas" : "Aceitar meta: " + titleOf(m.goalSuggest)); } })),
                 alunoTab === "treino" && (React.createElement(React.Fragment, null,
                 React.createElement("div", { onTouchStart: onDaySwipeStart, onTouchEnd: onDaySwipeEnd, style: { display: "flex", gap: 14, marginBottom: 14 } },
                     React.createElement("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 10 } },

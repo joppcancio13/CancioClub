@@ -3,6 +3,7 @@ import { C, DAYS, F, NON_COUNTING_KINDS, KICKER, COL_LABEL } from "../../styles/
 import { haptic } from "../../utils/misc";
 import { Icon, Caret } from "../shared/Icon";
 import { describe } from "./WorkoutV3";
+import { CheckinCard, ChallengesCard } from "./WeeklyV3";
 
 // Tela "Hoje" do aluno — design v3 (design/v3/README.md · "Hoje"; decisões em design/v3/DECISOES.md).
 // Saudação + nome, semana e sequência, card do dia em 4 estados (treino do dia, já feito, descanso,
@@ -32,7 +33,7 @@ function estimateMinutes(rows, targetDuration) {
 }
 
 function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDate, week, dayNames, cardio, dayDone, inProgress, lastProfMsg, unreadFromProf,
-    sessions, recovery, onToggleRecovery, onCloseRest, onSwapDay, onStart, onShare, onOpenRecados, onCardio, banners, goalHint }) {
+    sessions, recovery, onToggleRecovery, onCloseRest, onSwapDay, onStart, onShare, onOpenRecados, onCardio, banners, goalHint, feel, onFeel, onTellProf, weekly, onOpenBadges }) {
     // dayKey: o dia da ficha que o aluno vai treinar hoje (o da semana, ou o que ele trocou em "Treinar outro dia")
     const k = dayKey || todayKey;
     const [swapOpen, setSwapOpen] = useState(false);
@@ -142,6 +143,10 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
                     <Caret />
                 </button>
             )}
+
+            {/* 16/dez: check-in do dia (sono, energia, dor) e os desafios da semana */}
+            {onFeel && state !== "empty" && <CheckinCard key={feel && feel.at ? feel.at : "novo"} feel={feel} onSave={onFeel} onTellProf={onTellProf} />}
+            {weekly && state !== "empty" && <ChallengesCard ch={weekly.ch} badges={weekly.badges} onOpenBadges={onOpenBadges} />}
 
             {lastProfMsg && unreadFromProf && (
                 <button type="button" onClick={onOpenRecados} style={{ marginTop: 12, width: "100%", padding: "12px 14px", borderRadius: 16, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.line}`, display: "flex", gap: 12, textAlign: "left", cursor: "pointer", color: C.text }}>

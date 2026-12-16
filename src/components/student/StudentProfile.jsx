@@ -10,6 +10,7 @@ import { todayISO } from "../../utils/date";
 import { computeDayRecords } from "../../utils/records";
 import { AssessmentSummary } from "../assessment/AssessmentSummary";
 import { GoalsV3 } from "./GoalsV3";
+import { BadgesView } from "./WeeklyV3";
 import { evalGoal } from "../../utils/goals";
 
 // Perfil do aluno (versão 1c): topo "pôster" + blocos que abrem o detalhe.
@@ -62,7 +63,7 @@ function Spark({ pts, h, stroke }) {
 }
 
 const kcalN = (v) => Math.round(v).toLocaleString("pt-BR");
-function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify, onUpdate, onOpenCard, onOpenSelo, onOpenMyData, onOpenReassess, onMessage, onLogout, onClose, todayDone, diaryView, diaryCount, onOpenWeek, onOpenAvisos, cardioRow, calories, goalCtx, onShareGoal, startView, startGoal }) {
+function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify, onUpdate, onOpenCard, onOpenSelo, onOpenMyData, onOpenReassess, onMessage, onLogout, onClose, todayDone, diaryView, diaryCount, onOpenWeek, onOpenAvisos, cardioRow, calories, goalCtx, onShareGoal, startView, startGoal, weekly }) {
     const [view, setView] = useState(startView || null);
     const [contact, setContact] = useState(null);
     const [goalForm, setGoalForm] = useState(null);
@@ -121,6 +122,8 @@ function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTa
         const exNames = [...new Set(Object.values(week || {}).flatMap((l) => (Array.isArray(l) ? l : []).map((e) => String(e.name || "").trim())).filter(Boolean))].sort((x, y) => x.localeCompare(y, "pt-BR"));
         return shell("METAS", React.createElement(GoalsV3, { goals, ctx: goalCtx, exercises: exNames, openId: startGoal, onShare: onShareGoal, fixedRow: goalRows.find((g) => g.fixed) || null, onSave: (next) => onUpdate({ goals: next }) }));
     }
+
+    if (view === "selos") return shell("DESAFIOS E SELOS", React.createElement(BadgesView, { badges: (weekly && weekly.badges) || [], ch: weekly && weekly.ch }));
 
     if (view === "corpo") {
         const keys = [["peso", "Peso", "kg"], ["cintura", "Cintura", "cm"], ["quadril", "Quadril", "cm"], ["braco", "Braço", "cm"], ["coxa", "Coxa", "cm"]];
@@ -223,6 +226,7 @@ function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTa
             cardioRow && row("Cardio", cardioRow.sub, cardioRow.onOpen),
             calories && row("Calorias", calories.week ? "~" + kcalN(calories.week) + " kcal em treinos nesta semana" : "Estimativa do gasto nos treinos", () => setView("calorias")),
             row("Metas", (() => { const evs = goalCtx ? goals.map((g) => evalGoal(g, goalCtx)) : []; const open = evs.find((e) => !e.done) || evs[0]; if (open) return open.title + " · " + (open.done ? "batida!" : Math.round(open.pct * 100) + "% · " + open.missing); return g0 ? g0.cur + " de " + g0.target + " · treinos nesta semana" : "Criar uma meta"; })(), () => setView("metas")),
+            weekly && row("Desafios e selos", (weekly.ch.done ? "★ Semana completa" : "Desafios da semana: " + weekly.ch.count + "/3") + (weekly.badges.length ? " · " + weekly.badges.length + (weekly.badges.length === 1 ? " selo" : " selos") : ""), () => setView("selos")),
             row("Ajustes", "Contato, anamnese, avisos e seus dados", () => setView("ajustes"))),
         // convite: um cartão próprio no fim, em vez de mais uma linha da lista
         React.createElement("button", { className: "cc-tap", onClick: inviteFriend, style: { display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 16, border: "none", cursor: "pointer", textAlign: "left", background: "transparent", boxShadow: "inset 0 0 0 1px " + C.outline, color: C.text, fontFamily: F.body } },

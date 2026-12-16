@@ -14,7 +14,7 @@ const kicker = KICKER;
 
 // other: { name, photo } de quem está do outro lado · docked: campo de digitar preso embaixo da tela
 // (acima das abas), como em qualquer app de conversa — antes ele descia junto com as mensagens
-function StudentMessages({ messages, onSend, side = "aluno", placeholder, emptyText, events = [], quick, pinned, onEditPin, other, docked = true }) {
+function StudentMessages({ messages, onSend, side = "aluno", placeholder, emptyText, events = [], quick, pinned, onEditPin, other, docked = true, extra }) {
     const [text, setText] = useState("");
     const dockRef = useRef(null);
     const [dockH, setDockH] = useState(140);
@@ -60,6 +60,7 @@ function StudentMessages({ messages, onSend, side = "aluno", placeholder, emptyT
                                 {link && <div style={{ ...kicker, padding: "8px 14px", background: "#DCE4F0", color: C.bg, fontVariantNumeric: "tabular-nums" }}>{link}</div>}
                                 <div style={{ padding: "11px 14px", fontFamily: F.body, fontSize: 15, lineHeight: 1.4, whiteSpace: "pre-wrap" }}>{body}</div>
                             </div>
+                            {extra && extra(m)}
                             <span style={{ fontFamily: F.body, fontSize: 11, color: C.text3 }}>{time(m.date) + (mine && side === "aluno" ? (m.read ? " · lido" : " · enviado") : "")}</span>
                         </div>
                         </div>

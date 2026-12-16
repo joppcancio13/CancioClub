@@ -30,7 +30,7 @@ function statusOf(r) {
     return low ? { t: "abaixo", c: C.accent } : high ? { t: "no teto", c: C.text } : { t: "no alvo", c: C.text2 };
 }
 
-function FichaV3({ student, week, dayNames, sessions, todayKey, cardio, rend, onAula, onEdit, onOpenRend, onOpenVol, cardioBlock, kcalLine }) {
+function FichaV3({ student, week, dayNames, sessions, todayKey, cardio, rend, onAula, onEdit, onOpenRend, onOpenVol, cardioBlock, kcalLine, blocks }) {
     const [openEx, setOpenEx] = useState(null);
     const days = DAYS.filter((d) => (week[d.key] || []).length);
     const nameOf = (k) => String((dayNames && dayNames[k]) || (DAYS.find((d) => d.key === k) || {}).full || "").split("·")[0].trim();
@@ -153,6 +153,15 @@ function FichaV3({ student, week, dayNames, sessions, todayKey, cardio, rend, on
                     <span aria-hidden="true" style={{ color: C.text3 }}>›</span>
                 </button>
             )}
+
+            {/* 16/dez: metas e check-in do aluno */}
+            {(blocks || []).filter(Boolean).map((b) => React.createElement(b.onOpen ? "button" : "div", { key: b.kicker, type: b.onOpen ? "button" : undefined, onClick: b.onOpen || undefined, style: { marginTop: 10, width: "100%", boxSizing: "border-box", minHeight: 60, display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", borderRadius: 16, border: "none", background: b.onOpen ? C.panel : "transparent", boxShadow: b.onOpen ? "none" : "inset 0 0 0 1px " + C.line, color: C.text, textAlign: "left", cursor: b.onOpen ? "pointer" : "default", fontFamily: F.body } },
+                <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
+                    <span style={kicker}>{b.kicker}</span>
+                    <span style={{ fontSize: 15, color: b.alert ? C.accent : C.text }}>{b.line}</span>
+                    {b.sub && <span style={{ fontSize: 13, color: C.text3 }}>{b.sub}</span>}
+                </span>,
+                b.onOpen ? <span aria-hidden="true" style={{ color: C.text3 }}>›</span> : null))}
 
             <div style={{ marginTop: 26, display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
                 <span style={kicker}>{"Volume · " + rangeLabel}</span>
