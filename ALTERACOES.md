@@ -399,3 +399,11 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - **Compartilhar:** dia com treino e cardio pergunta o que compartilhar (Hoje e Diário).
   Arquivos: App.jsx, utils/workout.js, cardio/CardioLive.jsx
 - Cache v89.
+
+## v90 — formatos e figurinhas novas no Compartilhar, revisão de todos os cards
+- **Formatos do Card:** Story, Post (4:5), Quadrado (1:1), Cartão (cantos arredondados, fundo transparente) e Sem fundo (só as letras, em branco com sombra). O app acha o conteúdo do card e reenquadra; o globo de marca d'água é redesenhado em cada tamanho.
+- **Figurinhas novas (treino e cardio):** Faixa (linha com 3 números), Gigante (número principal enorme) e Selo (redondo, no estilo do selo do Club). Sem foto, saem cortadas no tamanho do conteúdo.
+- **Letras brancas ou escuras** em toda figurinha transparente (escuras pra foto clara).
+- **Revisão dos cards:** topo da Semana, Recorde e Descanso dentro da área segura do story; sequência do Descanso acima do campo de resposta; números longos encolhem pra caber ("3h 52min"); nomes das Pastilhas numa coluna; rodapés dentro da área segura.
+  Arquivos: share/ShareStudio.jsx
+- Cache v90.
