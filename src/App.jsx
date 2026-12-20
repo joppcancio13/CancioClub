@@ -16,6 +16,7 @@ import { DayTabs } from "./components/student/DayTabs";
 import { WorkoutV3 } from "./components/student/WorkoutV3";
 import { WorkoutInline } from "./components/student/WorkoutInline";
 import { HojeV3 } from "./components/student/HojeV3";
+import { OwnWorkoutBuilder } from "./components/student/OwnWorkoutBuilder";
 import { TabBarV3 } from "./components/student/TabBarV3";
 import { UndoPill } from "./components/shared/UndoPill";
 import { RestDayV3 } from "./components/student/RestDayV3";
@@ -487,7 +488,7 @@ function CancioClub() {
     // dateForWeekday(day) — o nome ficou do jeito que já é usado em cascata (ExerciseCard,
     // finalizeWorkout, checkInTodayFor, addCardio, toggleRecovery, hasSetOnDay/...).
     const dayDate = todayISO();
-    const dayFull = DAYS.find((d) => d.key === day).full;
+    const dayFull = (DAYS.find((d) => d.key === day) || { full: "Livre" }).full; // v92: "livre" = treino montado pelo aluno
     const cardioFocus = (data?.cardio && data.cardio[focusId]) || {};
     const dayName = (data?.dayNames && data.dayNames[focusId] && data.dayNames[focusId][day]) || "";
     const cardioOn = !!cardioFocus[day];
@@ -1470,8 +1471,36 @@ function CancioClub() {
     // design v3: a tela "Hoje" substituiu as duas aberturas automáticas que existiam aqui (a tela
     // cheia de entrada do dia e o perfil quando já treinou). A entrada do dia continua no "Trocar treino".
     const [hojeSwap, setHojeSwap] = useState(() => { try { return JSON.parse(localStorage.getItem("cancio:hoje") || "null"); } catch (e) { return null; } });
-    const loggedTodayKey = role === "aluno" ? (DAYS.find((d) => (week[d.key] || []).some((ex) => (ex.history || []).some((h) => h.date === todayISO() && Array.isArray(h.entries) && h.entries.length))) || {}).key : null;
+    const loggedTodayKey = role === "aluno" ? ([...DAYS, { key: "livre" }].find((d) => (week[d.key] || []).some((ex) => (ex.history || []).some((h) => h.date === todayISO() && Array.isArray(h.entries) && h.entries.length))) || {}).key : null;
     const hojeKey = loggedTodayKey || (hojeSwap && hojeSwap.date === todayISO() && hojeSwap.sid === alunoId && ((week[hojeSwap.key] || []).length || (cardioFocus && cardioFocus[hojeSwap.key])) ? hojeSwap.key : todayKey);
+    // v92: "Montar meu treino" — o treino extra do aluno vira o dia "livre" da ficha (vale direto; o professor recebe um recado)
+    const [buildOpen, setBuildOpen] = useState(false);
+    const saveOwnWorkout = (name, items, startNow) => {
+        if (!alunoId) return;
+        const now = Date.now(); let msg = null;
+        setData((p) => {
+            const w = { ...((p.workouts || {})[alunoId] || emptyWeek()) }; const old = w.livre || []; const byId = new Map(old.map((e) => [e.id, e]));
+            const list = items.map((it) => {
+                const o = it.id && byId.get(it.id);
+                if (o) { const same = Number(o.sets) === it.sets && String(o.reps) === it.reps; return same && o.name === it.name ? o : { ...o, name: it.name, sets: it.sets, reps: it.reps, catalogId: it.catalogId, planAt: now, setPlan: defaultSetPlan(it.sets, it.reps).map((x) => ({ ...x, id: uidShort() })) }; }
+                return { id: uid(), name: it.name, sets: it.sets, reps: it.reps, rest: 90, catalogId: it.catalogId, own: true, planAt: now, setPlan: defaultSetPlan(it.sets, it.reps).map((x) => ({ ...x, id: uidShort() })), history: [] };
+            });
+            w.livre = list;
+            const changed = old.length !== list.length || list.some((e, i) => !old[i] || old[i].id !== e.id || old[i].planAt !== e.planAt) || ((p.dayNames || {})[alunoId] || {}).livre !== name;
+            if (changed) msg = (old.length ? "Atualizei meu treino extra: " : "Montei um treino extra: ") + name + " — " + list.map((e) => e.name + " " + e.sets + "×" + e.reps).join(", ") + ".";
+            const next = { ...p, workouts: { ...p.workouts, [alunoId]: w }, dayNames: { ...(p.dayNames || {}), [alunoId]: { ...((p.dayNames || {})[alunoId] || {}), livre: name } } };
+            syncStudentToCloud(next, alunoId); return next;
+        });
+        if (msg) setTimeout(() => sendMessage(msg, alunoId), 0);
+        setBuildOpen(false);
+        if (startNow) { swapHoje("livre"); setTimeout(() => { setDay("livre"); setExpanded(null); setCardioAuto(false); setAlunoTab("treino"); window.scrollTo(0, 0); }, 0); }
+    };
+    const deleteOwnWorkout = () => {
+        if (!alunoId) return;
+        setData((p) => { const w = { ...((p.workouts || {})[alunoId] || emptyWeek()) }; w.livre = []; const next = { ...p, workouts: { ...p.workouts, [alunoId]: w } }; syncStudentToCloud(next, alunoId); return next; });
+        if (hojeSwap && hojeSwap.key === "livre") swapHoje(todayKey);
+        setBuildOpen(false);
+    };
     const swapHoje = (k) => { const v = { date: todayISO(), sid: alunoId, key: k }; setHojeSwap(v); try { localStorage.setItem("cancio:hoje", JSON.stringify(v)); } catch (e) { } setDay(k); setExpanded(null); };
     const todaySessionAluno = role === "aluno" && alunoId ? ((data && data.sessions && data.sessions[alunoId]) || []).filter((x) => x.date === todayISO()).slice(-1)[0] : null;
     // compartilhar uma sessão registrada (hoje pela tela Hoje, ou qualquer dia pelo Diário) — mesmo card
@@ -1604,6 +1633,7 @@ function CancioClub() {
         null,
         null,
         null,
+        role === "aluno" && alunoStudent && buildOpen && (() => { const wk = (data.workouts || {})[alunoId] || {}; const has = (wk.livre || []).length > 0; return React.createElement(OwnWorkoutBuilder, { initialName: has ? ((data.dayNames || {})[alunoId] || {}).livre : "", initialList: wk.livre || [], week: wk, onSave: saveOwnWorkout, onDelete: deleteOwnWorkout, onClose: () => setBuildOpen(false) }); })(),
         role === "aluno" && alunoStudent && welcomeOpen && React.createElement(WelcomeV3, { student: alunoStudent, onStart: () => { setWelcomeOpen(false); setAlunoTab("hoje"); window.scrollTo(0, 0); },
             onShare: () => { setWelcomeOpen(false); setShareCard({ isMember: true, name: alunoStudent.name, kind: memberKind(alunoStudent), memberNo: Number.isInteger(alunoStudent.memberNo) ? alunoStudent.memberNo : null, sinceLabel: fmtSince(alunoStudent.memberSince || alunoStudent.startDate || todayISO()) }); } }),
         recordCel && React.createElement(RecordCelebration, { records: recordCel.records, sound: recordCel.sound, onShare: () => { const s = recordCel.shareData; setRecordCel(null); setShareCard({ ...s, isRecord: true, records: recordCel.records, firstName: String((s && s.name) || "").split(" ")[0] }); }, onClose: () => setRecordCel(null) }),
@@ -2007,7 +2037,7 @@ function CancioClub() {
                         return { pct: Math.round(ev.pct * 100), text: ev.missing.charAt(0).toUpperCase() + ev.missing.slice(1) + " pra meta", sub: "Hoje tem " + ev.goal.exercise + " · meta " + ev.targetTxt, onOpen: () => { setProfileStart({ view: "metas", goal: ev.id }); setProfileKey((n) => n + 1); setProfileOpen(true); } };
                     })(),
                     sessions: (data.sessions || {})[alunoId] || [], recovery: ((data.recoveryLog || {})[alunoId] || {})[todayISO()] || { hydration: false, sleep: false, mobility: false },
-                    onToggleRecovery: toggleRecovery, onCloseRest: () => finalizeWorkout("descanso", { dayKey: todayKey }), onSwapDay: swapHoje,
+                    onToggleRecovery: toggleRecovery, onCloseRest: () => finalizeWorkout("descanso", { dayKey: todayKey }), onSwapDay: swapHoje, onBuild: () => setBuildOpen(true),
                     week, dayNames: (data.dayNames || {})[alunoId] || {}, cardio: cardioFocus,
                     dayDone: !!todaySessionAluno,
                     inProgress: (week[hojeKey] || []).some((ex) => (ex.history || []).some((h) => h.date === todayISO() && Array.isArray(h.entries) && h.entries.length)),

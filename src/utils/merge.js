@@ -169,11 +169,22 @@ function mergeExerciseArrayRaw(localList, cloudList) {
     });
     return order.map((id) => byId.get(id)).filter(Boolean);
 }
+// v92: o dia "livre" é o treino montado pelo aluno — quem manda na lista (quais exercícios, ordem,
+// séries) é a cópia mais nova (maior planAt); o histórico de séries é sempre somado dos dois lados
+const ownVer = (l) => (l || []).reduce((m, e) => Math.max(m, (e && e.planAt) || 0), 0);
+function mergeOwnDay(localList, cloudList) {
+    if (!Array.isArray(localList)) return cloudList || [];
+    if (!Array.isArray(cloudList)) return localList;
+    const [base, other] = ownVer(localList) >= ownVer(cloudList) ? [localList, cloudList] : [cloudList, localList];
+    const byId = new Map(other.map((e) => [e.id, e]));
+    return base.map((e) => { const o = byId.get(e.id); return o ? { ...e, history: mergeHistoryArrays(e.history, o.history) } : e; });
+}
 function mergeWorkoutsForStudent(localWorkouts, cloudWorkouts, removed) {
     const dayKeys = new Set([...Object.keys(localWorkouts || {}), ...Object.keys(cloudWorkouts || {})]);
     const merged = {};
     dayKeys.forEach((day) => {
-        merged[day] = mergeExerciseArray((localWorkouts || {})[day], (cloudWorkouts || {})[day], removed);
+        merged[day] = day === "livre" ? mergeOwnDay((localWorkouts || {}).livre, (cloudWorkouts || {}).livre)
+            : mergeExerciseArray((localWorkouts || {})[day], (cloudWorkouts || {})[day], removed);
     });
     return merged;
 }

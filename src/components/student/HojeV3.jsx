@@ -35,7 +35,7 @@ function estimateMinutes(rows, targetDuration) {
 }
 
 function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDate, week, dayNames, cardio, dayDone, inProgress, lastProfMsg, unreadFromProf,
-    sessions, recovery, onToggleRecovery, onCloseRest, onSwapDay, onStart, onShare, onOpenRecados, onCardio, banners, goalHint, feel, onFeel, onTellProf, weekly, onOpenBadges }) {
+    sessions, recovery, onToggleRecovery, onCloseRest, onSwapDay, onStart, onShare, onOpenRecados, onCardio, banners, goalHint, feel, onFeel, onTellProf, weekly, onOpenBadges, onBuild }) {
     // dayKey: o dia da ficha que o aluno vai treinar hoje (o da semana, ou o que ele trocou em "Treinar outro dia")
     const k = dayKey || todayKey;
     const [swapOpen, setSwapOpen] = useState(false);
@@ -59,7 +59,8 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
     const cta = state === "train" ? { label: inProgress ? "Continuar treino" : list.length ? "Começar treino" : "Começar cardio", onClick: onStart }
         : state === "done" ? { label: "Ver e compartilhar", onClick: onShare }
         : state === "rest" && onCloseRest ? { label: "Fechar o dia · " + recN + " de " + REC.length, onClick: () => { haptic("confirm"); onCloseRest(); } } : null;
-    const canSwap = state === "train" && !inProgress && fichaDays.length > 1 && onSwapDay;
+    const own = (week && week.livre) || [], ownName = String((dayNames && dayNames.livre) || "Meu treino");
+    const canSwap = state === "train" && !inProgress && (fichaDays.length > 1 || own.length) && onSwapDay;
 
     return (
         <div style={{ position: "relative", display: "flex", flexDirection: "column", paddingBottom: cta ? 150 : 110 }}>
@@ -146,6 +147,18 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
                     <Caret />
                 </button>
             )}
+            {/* v92: treino extra montado pelo próprio aluno */}
+            {onBuild && state !== "empty" && !inProgress && (
+                <button type="button" className="cc-tap" onClick={() => { haptic("tick"); onBuild(); }}
+                    style={{ width: "100%", minHeight: 64, padding: "10px 0", border: "none", borderBottom: "1px solid " + C.line, background: "none", color: C.text, display: "flex", alignItems: "center", gap: 14, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
+                    <ProfileGlyph name="build" />
+                    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                        <span style={{ fontSize: 15, fontWeight: 700 }}>{own.length ? ownName : "Montar meu treino"}</span>
+                        <span style={{ fontSize: 13, color: C.text3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{own.length ? "Seu treino extra · " + own.length + (own.length === 1 ? " exercício" : " exercícios") + " · editar" : "Um treino extra, do seu jeito"}</span>
+                    </span>
+                    <Caret />
+                </button>
+            )}
 
             {/* 16/dez: check-in do dia (sono, energia, dor) e os desafios da semana */}
             {onFeel && state !== "empty" && <CheckinCard key={feel && feel.at ? feel.at : "novo"} feel={feel} onSave={onFeel} onTellProf={onTellProf} />}
@@ -197,6 +210,17 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
                                 </button>
                             );
                         })}
+                        {own.length > 0 && (() => { const cur = k === "livre"; return (
+                            <button type="button" onClick={() => { haptic("confirm"); setSwapOpen(false); if (!cur) onSwapDay("livre"); }}
+                                style={{ display: "flex", alignItems: "center", gap: 14, minHeight: 68, padding: "8px 0", border: "none", borderBottom: "1px solid " + C.line, background: "none", color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
+                                <ProfileGlyph name="build" />
+                                <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
+                                    <span style={{ fontFamily: F.display, fontSize: 17, fontWeight: 900, fontStretch: "110%", textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ownName}</span>
+                                    <span style={{ fontSize: 13, color: C.text3 }}>{cur ? "escolhido pra hoje" : "seu treino extra"}</span>
+                                </span>
+                                {cur ? <Icon name="check" size={18} color={C.text} /> : <Caret />}
+                            </button>); })()}
+                        {onBuild && <button type="button" onClick={() => { setSwapOpen(false); onBuild(); }} style={{ alignSelf: "flex-start", marginTop: 14, minHeight: 40, padding: "0 16px", borderRadius: 999, border: "none", background: "rgba(255,255,255,.06)", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.body, fontSize: 14, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8 }}><Icon name="plus" size={14} stroke={26} />{own.length ? "Editar meu treino" : "Montar meu treino"}</button>}
                         <span style={{ marginTop: 12, fontSize: 13, color: C.text3 }}>O professor fica sabendo da troca.</span>
                     </div>
                 </div>,

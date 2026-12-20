@@ -82,6 +82,15 @@ const G = {
         <path d="M4 40c1-8.5 7-13 15-13s14 4.5 15 13Z" fill={s} />
         <path d="M39 18v12M33 24h12" stroke={s} strokeWidth="3.4" strokeLinecap="round" />
     </>,
+    build: (s) => <>
+        <rect x="4" y="19" width="5" height="12" rx="2" fill={s} opacity=".7" />
+        <rect x="9" y="14" width="6" height="22" rx="2.5" fill={s} />
+        <rect x="15" y="23" width="12" height="4" rx="2" fill={s} opacity=".8" />
+        <rect x="27" y="14" width="6" height="22" rx="2.5" fill={s} />
+        <rect x="33" y="19" width="4" height="12" rx="2" fill={s} opacity=".7" />
+        <circle cx="38" cy="10" r="8" fill={D} />
+        <path d="M38 5.5v9M33.5 10h9" stroke={s} strokeWidth="3" strokeLinecap="round" />
+    </>,
     gear: (s) => <>
         {Array.from({ length: 8 }, (_, i) => <rect key={i} x="21" y="3.5" width="6" height="10" rx="2" fill={s} transform={`rotate(${i * 45} 24 24)`} />)}
         <circle cx="24" cy="24" r="13.5" fill={s} />

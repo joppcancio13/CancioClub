@@ -414,3 +414,11 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - **Botões à vista:** "Ver os exercícios" (Hoje) vira pílula com contorno; "Trocar" (Treino) vira botão com ícone; "Fazer" da reavaliação vira pílula branca.
   Arquivos: student/ProfileGlyph.jsx (novo), StudentProfile.jsx, TabBarV3.jsx, HojeV3.jsx, WorkoutV3.jsx, WorkoutInline.jsx, App.jsx
 - Cache v91.
+
+## v92 — o aluno monta o próprio treino extra
+- **Montar meu treino** (Hoje, embaixo do Cardio, e na troca de treino): nome, exercícios da ficha do aluno, da biblioteca do app (por grupo) ou escritos à mão; séries (−/+) e repetições (6 a 20); reordenar e tirar. "Salvar e treinar agora" abre o treino direto.
+- Fica guardado como o dia "livre" da ficha: treinar, séries, recordes, Diário e compartilhar funcionam igual. Um treino extra por aluno (editar ou apagar).
+- Vale direto: o professor recebe um recado com o treino ("Montei um treino extra: …").
+- **Sincronização:** função student (merge.js) aceita do aluno a lista do dia "livre" e o nome dele, somando o histórico; a ficha do professor continua protegida. No app, o dia "livre" usa a cópia mais nova (planAt).
+  Arquivos: student/OwnWorkoutBuilder.jsx (novo), student/ProfileGlyph.jsx, student/HojeV3.jsx, App.jsx, utils/merge.js, supabase/functions/student/merge.js
+- Cache v92.

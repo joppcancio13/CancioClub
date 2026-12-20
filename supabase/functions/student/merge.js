@@ -82,9 +82,25 @@ function mergeDay(cloudList, incList) {
     });
 }
 
+// v92: o dia "livre" é o treino extra que o PRÓPRIO aluno monta — a lista vem do aluno (ele cria,
+// tira e reordena exercícios); da nuvem só o histórico é somado, e um ajuste mais novo do professor
+// no plano de um exercício (planAt maior) continua valendo
+function mergeOwnDay(cloudList, incList) {
+    if (!Array.isArray(incList)) return cloudList || [];
+    const cloud = new Map((cloudList || []).map((e) => [e.id, e]));
+    return incList.filter((e) => e && e.id != null).map((ie) => {
+        const ce = cloud.get(ie.id);
+        if (!ce) return ie;
+        const merged = { ...ie, history: mergeHistory(ce.history, ie.history) };
+        if ((ce.planAt || 0) > (ie.planAt || 0)) { merged.setPlan = ce.setPlan; merged.sets = ce.sets; merged.reps = ce.reps; merged.planAt = ce.planAt; }
+        return merged;
+    });
+}
+
 function mergeWorkouts(cloudW, incW) {
     const out = { ...(cloudW || {}) };
-    Object.keys(cloudW || {}).forEach((day) => { out[day] = mergeDay(cloudW[day], (incW || {})[day]); });
+    Object.keys(cloudW || {}).forEach((day) => { if (day !== "livre") out[day] = mergeDay(cloudW[day], (incW || {})[day]); });
+    if (has(incW, "livre") || has(cloudW, "livre")) out.livre = mergeOwnDay((cloudW || {}).livre, (incW || {}).livre);
     return out;
 }
 
@@ -131,6 +147,8 @@ function mergeStudentRow(cloud, incoming) {
     out.freezes = cf.month === inf.month ? { month: cf.month, used: Math.max(cf.used || 0, inf.used || 0) } : (inf.month > cf.month ? inf : cf);
     // recado: lido de qualquer lado = lido
     out.messages = unionById(c.messages, (i.messages || []).filter((m) => !m.studentId || m.studentId === c.id), (a, b) => ({ ...a, read: !!(a.read || b.read) }));
+    // v92: o nome do treino extra (dayNames.livre) é do aluno; o resto dos nomes dos dias é do professor
+    if (i.dayNames && has(i.dayNames, "livre")) out.dayNames = { ...(c.dayNames || {}), livre: String(i.dayNames.livre || "").slice(0, 40) };
     // archives, dayNames, cardio, nome, código, objetivo, obs, alerta clínico...: ficam com a nuvem
     out.id = c.id;
     out.code = c.code;
