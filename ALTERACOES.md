@@ -391,3 +391,11 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - Toque no cartão sem destaque cinza nem zoom de toque duplo.
   Arquivos: student/MemberCard.jsx
 - Cache v88.
+
+## v89 — semana pelo dia em que treinou, resumo da corrida alinhado, escolher o que compartilhar
+- **Resumo da semana (card):** cada linha é o dia do calendário em que o treino foi feito; antes era o dia da ficha (treino de segunda feito na quinta caía na segunda).
+- **Diário e card do treino:** dia sem nome próprio vira "Treino de segunda" (antes só "Segunda", que parecia a data).
+- **Resumo da corrida:** km, tempo e ritmo em fonte estreita e alinhados pela base; número comprido (2:05:00) diminui e não invade a coluna do lado. Percurso: degradê em coordenadas da tela (trecho reto não some mais).
+- **Compartilhar:** dia com treino e cardio pergunta o que compartilhar (Hoje e Diário).
+  Arquivos: App.jsx, utils/workout.js, cardio/CardioLive.jsx
+- Cache v89.

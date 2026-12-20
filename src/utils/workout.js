@@ -97,7 +97,9 @@ function buildDiary(data, studentId) {
     const out = [...sessions.map((s) => ({ s })), ...cardioDays.map((c) => ({ c }))].sort((a, b) => ((a.s || a.c).date < (b.s || b.c).date ? 1 : -1)).map(({ s, c }) => {
         if (c) return c;
         const dayInfo = DAYS.find((d) => d.key === s.day);
-        const dayLabel = (dayNames && dayNames[s.day]) || (dayInfo ? dayInfo.full : s.day);
+        // sem nome próprio: "Treino de segunda" (antes ficava só "Segunda", e um treino de segunda feito na
+        // quinta parecia ter sido feito na segunda)
+        const dayLabel = (dayNames && dayNames[s.day]) || (s.effort === "descanso" ? "Descanso" : dayInfo ? "Treino de " + dayInfo.full.toLowerCase() : s.day);
         const exercises = (workouts[s.day] || []).map((ex) => {
             const h = dayEntry(ex.history, s.date);
             if (!h)

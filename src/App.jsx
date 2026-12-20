@@ -588,7 +588,16 @@ function CancioClub() {
         const timeStr = hours > 0 ? `${hours}h ${mins}m` : `${mins} min`;
         const sess7 = ((data.sessions && data.sessions[focusId]) || []).filter((x) => isThisWeek(x.date));
         const dnW = (data.dayNames && data.dayNames[focusId]) || {};
-        const weekDays = DAYS.map((d) => { const se = sess7.find((x) => x.day === d.key); const sets = se ? (week[d.key] || []).reduce((n, e) => { const h = (e.history || []).find((hh) => hh.date === se.date); return n + (h && h.entries ? h.entries.filter((en) => !NON_COUNTING_KINDS.has(en.kind)).length : 0); }, 0) : 0; return { short: d.short.toUpperCase(), name: se ? (dnW[d.key] || d.full) : null, sets }; });
+        // v89: cada linha é o dia do calendário em que o treino foi FEITO (antes era o dia da ficha: o treino
+        // de segunda feito na quinta aparecia na linha da segunda)
+        const monW = new Date(); monW.setHours(12, 0, 0, 0); monW.setDate(monW.getDate() - ((monW.getDay() + 6) % 7));
+        const wkName = (k) => dnW[k] || "Treino de " + String((DAYS.find((d) => d.key === k) || {}).full || "").toLowerCase();
+        const weekDays = DAYS.map((d, i) => {
+            const dt = new Date(monW); dt.setDate(monW.getDate() + i); const iso = isoOf(dt);
+            const ses = sess7.filter((x) => x.date === iso && x.effort !== "descanso");
+            const sets = ses.reduce((n, se) => n + (week[se.day] || []).reduce((m, e) => { const h = (e.history || []).find((hh) => hh.date === se.date); return m + (h && h.entries ? h.entries.filter((en) => !NON_COUNTING_KINDS.has(en.kind)).length : 0); }, 0), 0);
+            return { short: d.short.toUpperCase(), name: ses.length ? [...new Set(ses.map((se) => wkName(se.day)))].join(" + ") : null, sets };
+        });
         setShareCard({ isWeeklySummary: true, name: focusStudent.name, freqWeek, streak, tint: tier.tint, dateLabel: "Nesta semana", weeklyVolume, weeklyTime: timeStr, weekDays, weeklyTarget: parseWeeklyTarget(focusStudent && focusStudent.freqWeekly) });
     };
     const addExercise = () => { const name = form.name.trim(); if (!name || !focusId)
@@ -988,7 +997,7 @@ function CancioClub() {
         const savedStart = workoutStart && workoutStart.studentId === focusId && workoutStart.date === todayISO() ? workoutStart.startedAt : Infinity;
         const startAt = Math.min(savedStart, firstSetAt);
         const durationSec = isToday && Number.isFinite(startAt) ? Math.max(1, Math.round((Date.now() - startAt) / 1000)) : null;
-        const sWorkoutName = dayName || dayFull;
+        const sWorkoutName = dayName || "Treino de " + dayFull.toLowerCase();
         const sStreak = computeStreak(trainingWeekdays, new Set([...focusCheckins, dayDate]));
         // daySummary já lida com os dois formatos de histórico (achatado antigo / entries novo) —
         // acessar h.entries direto quebra em qualquer registro que ainda esteja no formato antigo.
@@ -1467,11 +1476,14 @@ function CancioClub() {
     const todaySessionAluno = role === "aluno" && alunoId ? ((data && data.sessions && data.sessions[alunoId]) || []).filter((x) => x.date === todayISO()).slice(-1)[0] : null;
     // compartilhar uma sessão registrada (hoje pela tela Hoje, ou qualquer dia pelo Diário) — mesmo card
     // do fim do treino, com a data e a sequência daquele dia
-    const shareSession = (s) => {
+    // v89: dia com treino e cardio pergunta qual compartilhar (antes só saía o de força)
+    const [shareChoice, setShareChoice] = useState(null);
+    const shareSession = (s, only) => {
         if (!s || !alunoStudent) return;
         if (s.cardioOnly) { const c = [...(s.cardio || [])].sort((a, b) => cardioKm(b) - cardioKm(a))[0]; shareCardioEntry(c); return; }
+        if (!only && s.effort !== "descanso") { const cs = cardioList(data, alunoId).filter((c) => c.date === s.date); if (cs.length) { setShareChoice({ s, cs }); return; } }
         const wk = (data.workouts && data.workouts[alunoId]) || {}; const lst = wk[s.day] || [];
-        const dn = ((data.dayNames || {})[alunoId] || {})[s.day] || (DAYS.find((d) => d.key === s.day) || {}).full || "Treino";
+        const dn = ((data.dayNames || {})[alunoId] || {})[s.day] || ((DAYS.find((d) => d.key === s.day) || {}).full ? "Treino de " + DAYS.find((d) => d.key === s.day).full.toLowerCase() : "Treino");
         const ch = (data.checkins && data.checkins[alunoId]) || [];
         const st = s.date === todayISO() ? streak : computeStreak(trainingWds(wk, data.cardio && data.cardio[alunoId]), new Set(ch), s.date);
         setShareCard({ kcal: s.kcalTreino, name: alunoStudent.name, workoutName: dn, durationLabel: s.durationSec ? fmtDur(s.durationSec) : "—", dateLabel: fmtDate(s.date), targetDate: s.date, streak: st, tint: tier.tint, isRestDay: s.effort === "descanso", exercises: lst.map((e) => ({ id: e.id, name: e.name, history: e.history, sets: e.sets, setPlan: e.setPlan })) });
@@ -1646,6 +1658,20 @@ function CancioClub() {
         role === "prof" && profUnlocked && profStudent && profCardioOpen && React.createElement(CardioHistory, { list: cardioList(data, profId), today: todayISO(), onClose: () => setProfCardioOpen(false), onNew: () => { }, onShare: () => { }, onDelete: deleteCardio,
             prof: { name: profStudent.name, comments: (eid) => (data.messages || []).filter((m) => m.studentId === profId && m.fromProf && m.cardioId === eid),
                 onComment: (e, note) => { const WDs = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"]; const d = new Date(e.date + "T12:00:00"); const what = String(e.activity || "cardio").toLowerCase() + (cardioKm(e) ? " de " + String(Math.round(cardioKm(e) * 100) / 100).replace(".", ",") + " km" : ""); const when = e.date === todayISO() ? "de hoje" : "de " + WDs[d.getDay()] + " (" + d.getDate() + "/" + (d.getMonth() + 1) + ")"; replyMessage("Sobre a sua " + what + " " + when + ": " + note, profId, { cardioId: e.id, note }); } } }),
+        role === "aluno" && alunoStudent && shareChoice && (() => {
+            const s = shareChoice.s, close = () => setShareChoice(null);
+            const dn = ((data.dayNames || {})[alunoId] || {})[s.day] || "Treino de " + String((DAYS.find((d) => d.key === s.day) || {}).full || "").toLowerCase();
+            const row = (key, title, sub, onClick) => React.createElement("button", { key, type: "button", className: "cc-tap", onClick: () => { close(); onClick(); }, style: { width: "100%", minHeight: 60, display: "flex", alignItems: "center", gap: 12, padding: "10px 0", border: "none", borderBottom: `1px solid ${C.line}`, background: "none", color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body } },
+                React.createElement("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 } }, React.createElement("span", { style: { fontSize: 16, fontWeight: 700 } }, title), sub && React.createElement("span", { style: { fontSize: 13, color: C.text3 } }, sub)),
+                React.createElement(Icon, { name: "share", size: 18, color: C.text2 }));
+            return React.createElement("div", { onClick: close, style: { position: "fixed", inset: 0, zIndex: 150, display: "flex", alignItems: "flex-end", background: "rgba(5,6,10,.7)" } },
+                React.createElement("div", { className: "cc-sheet-in", role: "dialog", "aria-modal": "true", "aria-label": "O que compartilhar", onClick: (e) => e.stopPropagation(), style: { width: "100%", maxWidth: 560, margin: "0 auto", boxSizing: "border-box", background: C.panel, borderRadius: "24px 24px 0 0", padding: "12px 20px calc(env(safe-area-inset-bottom, 0px) + 16px)", display: "flex", flexDirection: "column" } },
+                    React.createElement("span", { style: { width: 36, height: 4, borderRadius: 2, background: C.line2, margin: "0 auto 12px" } }),
+                    React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 18, marginBottom: 6 } }, "O QUE COMPARTILHAR?"),
+                    row("treino", dn, "Treino de força · " + fmtDate(s.date), () => shareSession(s, true)),
+                    ...shareChoice.cs.map((c) => row(c.id, c.activity || "Cardio", [cardioKm(c) ? String(Math.round(cardioKm(c) * 100) / 100).replace(".", ",") + " km" : null, (Number(c.durationSec) || (Number(c.minutes) || 0) * 60) ? fmtDur(Number(c.durationSec) || Number(c.minutes) * 60) : null].filter(Boolean).join(" · ") || "Cardio", () => shareCardioEntry(c))),
+                    React.createElement("button", { type: "button", onClick: close, style: { marginTop: 8, minHeight: 48, border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 15, cursor: "pointer" } }, "Cancelar")));
+        })(),
         role === "aluno" && alunoStudent && cardioHistOpen && React.createElement(CardioHistory, { list: cardioList(data, alunoId), today: todayISO(), onClose: () => setCardioHistOpen(false), onNew: () => { setCardioHistOpen(false); setCardioLive({ type: "corrida" }); }, onShare: shareCardioEntry, onDelete: deleteCardio }),
         role === "aluno" && alunoStudent && goalCel && React.createElement(GoalCelebrate, { ev: goalCel.ev, level: goalCel.level, onClose: () => setGoalCel(null), onShare: (ev) => { setGoalCel(null); shareGoal(ev); } }),
         role === "aluno" && alunoStudent && cardioLive && React.createElement(CardioLive, { kg: (bodyOf(alunoStudent) || {}).kg, onHistory: cardioLive.fromPlan ? null : () => { setCardioLive(null); setCardioHistOpen(true); }, initialType: cardioLive.type, planned: cardioLive.planned && typeof cardioLive.planned === "object" ? cardioLive.planned : null, onClose: () => setCardioLive(null), onSave: saveCardioLive }),
@@ -2039,7 +2065,7 @@ function CancioClub() {
                             onFinalize: () => {
                         flushAllPendingSaves();
                         if (dayDone) {
-                            setShareCard({ name: focusStudent.name, workoutName: dayName || dayFull, durationLabel: daySession && daySession.durationSec ? fmtDur(daySession.durationSec) : "—", dateLabel: fmtDate(dayDate), targetDate: dayDate, streak, tint: tier.tint, isRestDay, exercises: list.map((e) => ({ id: e.id, name: e.name, history: e.history, sets: e.sets, setPlan: e.setPlan })) });
+                            setShareCard({ name: focusStudent.name, workoutName: dayName || "Treino de " + dayFull.toLowerCase(), durationLabel: daySession && daySession.durationSec ? fmtDur(daySession.durationSec) : "—", dateLabel: fmtDate(dayDate), targetDate: dayDate, streak, tint: tier.tint, isRestDay, exercises: list.map((e) => ({ id: e.id, name: e.name, history: e.history, sets: e.sets, setPlan: e.setPlan })) });
                             return;
                         }
                         if (!hasLoggedSomething)
@@ -2061,7 +2087,7 @@ function CancioClub() {
                             restrictionOf: (name) => restrictionFor(name, alunoStudent, "aluno"),
                             onFinalize: () => {
                                 if (dayDone) {
-                                    setShareCard({ name: focusStudent.name, workoutName: dayName || dayFull, durationLabel: daySession && daySession.durationSec ? fmtDur(daySession.durationSec) : "—", dateLabel: fmtDate(dayDate), targetDate: dayDate, streak, tint: tier.tint, isRestDay, exercises: list.map((e) => ({ id: e.id, name: e.name, history: e.history, sets: e.sets, setPlan: e.setPlan })) });
+                                    setShareCard({ name: focusStudent.name, workoutName: dayName || "Treino de " + dayFull.toLowerCase(), durationLabel: daySession && daySession.durationSec ? fmtDur(daySession.durationSec) : "—", dateLabel: fmtDate(dayDate), targetDate: dayDate, streak, tint: tier.tint, isRestDay, exercises: list.map((e) => ({ id: e.id, name: e.name, history: e.history, sets: e.sets, setPlan: e.setPlan })) });
                                     return;
                                 }
                                 if (hasLoggedSomething) setFimOpen(true); // design v3: resumo do fim (FimV3) no lugar da janela de esforço

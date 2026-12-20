@@ -26,7 +26,7 @@ function RouteSvg({ route, h = 220 }) {
     const first = lines[0][0], lastSeg = lines[lines.length - 1], last = lastSeg[lastSeg.length - 1];
     return (
         <svg viewBox={`0 0 ${W} ${h}`} width="100%" style={{ display: "block", maxHeight: h }} aria-label="Percurso">
-            <defs><linearGradient id="cc-rt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFFFFF" /><stop offset=".55" stopColor="#AEB9CB" /><stop offset="1" stopColor="#6E7889" /></linearGradient></defs>
+            <defs><linearGradient id="cc-rt" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={W} y2={h}><stop offset="0" stopColor="#FFFFFF" /><stop offset=".55" stopColor="#AEB9CB" /><stop offset="1" stopColor="#6E7889" /></linearGradient></defs>
             {lines.map((g, i) => <polyline key={i} points={g.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ")} fill="none" stroke="url(#cc-rt)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />)}
             <circle cx={first[0]} cy={first[1]} r="6" fill={C.bg} stroke="#AEB9CB" strokeWidth="3" />
             <circle cx={last[0]} cy={last[1]} r="6" fill="#FFFFFF" />
@@ -123,10 +123,11 @@ function CardioLive({ initialType, planned, onClose, onSave, onHistory, kg }) {
 
     const btnMain = { height: 56, borderRadius: 16, border: "none", background: C.text, color: C.bg, fontFamily: F.body, fontWeight: 800, fontSize: 15, cursor: "pointer" };
     const btnSec = { height: 52, borderRadius: 16, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.body, fontWeight: 700, fontSize: 15, cursor: "pointer" };
-    const big = (v, l, size = 64) => (
+    // narrow: três números lado a lado (resumo) — fonte estreita, como no histórico, pra "1:02:15" não invadir a coluna do lado
+    const big = (v, l, size = 64, narrow) => (
         <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
             <span style={COL_LABEL}>{l}</span>
-            <span style={{ fontFamily: F.display, fontSize: size, fontWeight: 900, fontStretch: "125%", lineHeight: 1, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{v}</span>
+            <span style={{ fontFamily: F.display, fontSize: narrow ? Math.round(size * (String(v).length >= 7 ? 0.8 : 1)) : size, fontWeight: 900, fontStretch: narrow ? "75%" : "125%", lineHeight: 1, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "clip", ...(narrow ? { height: size, display: "flex", alignItems: "flex-end" } : {}) }}>{v}</span>
         </div>
     );
     const shell = (children) => createPortal(
@@ -219,9 +220,9 @@ function CardioLive({ initialType, planned, onClose, onSave, onHistory, kg }) {
             <span style={{ fontFamily: F.display, fontSize: 34, fontWeight: 900, fontStretch: "125%", lineHeight: 1 }}>{act.label.toUpperCase()}</span>
             {log.route.length > 0 && <div style={{ padding: 12, borderRadius: 16, background: C.panel }}><RouteSvg route={log.route} /></div>}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8 }}>
-                {big(kmNum ? String(kmNum.toFixed(2)).replace(".", ",") : "—", "KM", 34)}
-                {big(fmtClock(secNow), "TEMPO", 34)}
-                {big(sumRate, act.unit === "speed" ? "KM/H" : "RITMO /KM", 34)}
+                {big(kmNum ? String(kmNum.toFixed(2)).replace(".", ",") : "—", "KM", 40, true)}
+                {big(fmtClock(secNow), "TEMPO", 40, true)}
+                {big(sumRate, act.unit === "speed" ? "KM/H" : "RITMO /KM", 40, true)}
             </div>
             {kcalTxt && <span style={{ marginTop: -6, fontSize: 13, color: C.text3 }}><span style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{kcalTxt}</span>{" gastas · estimativa"}</span>}
             {/* sem GPS (ou GPS que não pegou): o aluno ajusta tempo e coloca os km do painel */}
