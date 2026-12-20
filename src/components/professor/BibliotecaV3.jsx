@@ -84,7 +84,7 @@ function TplCard({ tpl, open, onToggle, inUse, students, defaultStudent, onApply
     );
 }
 
-function BibliotecaV3({ templates, library, students, workouts, dayNames, defaultStudent, onApplyTemplate, onAddTemplate, onUpdateTemplate, onRemoveTemplate, onAddLib, onUpdateLib, onRemoveLib, onLinkCatalog }) {
+function BibliotecaV3({ templates, library, students, workouts, dayNames, defaultStudent, onApplyTemplate, onAddTemplate, onUpdateTemplate, onRemoveTemplate, onAddLib, onUpdateLib, onRemoveLib, onLinkCatalog, suggestions = [], onSeeSuggestion }) {
     const [tab, setTab] = useState("modelos");
     const [openTpl, setOpenTpl] = useState(null);
     const [editing, setEditing] = useState(null); // null · { id } (editar) · { draft } (novo, já com a origem escolhida)
@@ -96,7 +96,7 @@ function BibliotecaV3({ templates, library, students, workouts, dayNames, defaul
 
     if (editing) return (
         <TemplateEditorV3 key={editing.id || "novo"} isNew={!editTpl} initial={editTpl || editing.draft} inUse={editTpl ? tplUse(editTpl) : 0} library={library} onCancel={() => setEditing(null)}
-            onSave={(name, exs, level) => { if (editTpl) onUpdateTemplate(editTpl.id, name, exs, level); else onAddTemplate(name, exs, level); setEditing(null); }} />
+            onSave={(name, exs, level) => { if (editTpl) onUpdateTemplate(editTpl.id, name, exs, level); else onAddTemplate(name, exs, level); if (editing.sug && onSeeSuggestion) onSeeSuggestion(editing.sug); setEditing(null); }} />
     );
 
     return (
@@ -111,6 +111,22 @@ function BibliotecaV3({ templates, library, students, workouts, dayNames, defaul
 
             {tab === "modelos" && (
                 <>
+                    {/* v94: treinos que alunos montaram e sugeriram como modelo */}
+                    {suggestions.length > 0 && (
+                        <div style={{ marginTop: 16, padding: "14px 16px", borderRadius: 16, background: C.panel, fontFamily: F.body, boxShadow: `inset 0 0 0 1px ${C.outline}` }}>
+                            <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: ".14em", color: C.text3 }}>{suggestions.length === 1 ? "SUGESTÃO DE ALUNO" : suggestions.length + " SUGESTÕES DE ALUNOS"}</div>
+                            {suggestions.map((sg) => (
+                                <div key={sg.id} style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${C.line}` }}>
+                                    <div style={{ fontFamily: F.display, fontWeight: 900, fontStretch: "110%", fontSize: 18, textTransform: "uppercase" }}>{sg.name}</div>
+                                    <div style={{ marginTop: 2, fontSize: 13, color: C.text3 }}>{"de " + sg.studentName + " · " + sg.exercises.map((e) => e.name + " " + e.sets + "×" + e.reps).join(", ")}</div>
+                                    <div style={{ marginTop: 10, display: "flex", gap: 8 }}>
+                                        <button type="button" onClick={() => setEditing({ draft: { name: sg.name, exercises: sg.exercises }, sug: sg })} style={{ minHeight: 40, padding: "0 16px", borderRadius: 999, border: "none", background: C.text, color: C.bg, fontFamily: F.body, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>Revisar e salvar</button>
+                                        <button type="button" onClick={() => onSeeSuggestion && onSeeSuggestion(sg)} style={{ ...ghost, minHeight: 40, padding: "0 16px", borderRadius: 999 }}>Descartar</button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
                     <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 8 }}>
                         {templates.length === 0 && <PremiumEmptyState icon="grid" title="Nenhum modelo salvo ainda." sub="Monte um dia de treino pronto e aplique em qualquer aluno com um toque." />}
                         {templates.map((t) => (

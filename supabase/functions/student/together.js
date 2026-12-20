@@ -44,6 +44,16 @@ async function verifiedEntries(secret, ownerId, list) {
     return out;
 }
 
+// v94: o treino que os dois vão fazer (quem mostra o código escolhe). Só nome, séries e repetições.
+function cleanPlan(pl) {
+    if (!pl || typeof pl !== "object" || !Array.isArray(pl.items)) return null;
+    const items = pl.items.slice(0, 20).filter((it) => it && typeof it.name === "string" && it.name.trim()).map((it) => ({
+        name: it.name.trim().slice(0, 60), sets: Math.max(1, Math.min(10, Math.round(Number(it.sets) || 3))), reps: String(it.reps == null ? "10" : it.reps).slice(0, 12),
+        ...(Number(it.rest) > 0 ? { rest: Math.min(600, Math.round(Number(it.rest))) } : {}), ...(typeof it.catalogId === "string" ? { catalogId: it.catalogId.slice(0, 60) } : {}),
+    }));
+    return items.length ? { name: String(pl.name || "Treino").trim().slice(0, 40) || "Treino", items } : null;
+}
+
 // o código de quem mostrou, se ainda vale
 function activePin(data, now) { const j = data && data.juntoCode; return j && typeof j.pin === "string" && j.exp > now ? j : null; }
 
@@ -67,4 +77,4 @@ function withEntry(data, entry, personId, person, { clearPin } = {}) {
     return out;
 }
 
-export { PIN_TTL_MS, randomPin, normPin, activePin, makePair, withEntry, verifiedEntries, signEntry, firstName, cleanPhoto };
+export { cleanPlan, isoDate, PIN_TTL_MS, randomPin, normPin, activePin, makePair, withEntry, verifiedEntries, signEntry, firstName, cleanPhoto };

@@ -14,7 +14,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { mergeStudentRow, publicStudentView } from "./merge.js";
-import { PIN_TTL_MS, randomPin, normPin, activePin, makePair, withEntry, verifiedEntries } from "./together.js";
+import { cleanPlan, isoDate, PIN_TTL_MS, randomPin, normPin, activePin, makePair, withEntry, verifiedEntries } from "./together.js";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -176,14 +176,17 @@ Deno.serve(async (req: Request) => {
   // v93: treinar junto. "juntoStart": quem mostra pede um código de 4 letras (vale 10 min).
   // "juntoJoin": o parceiro digita o código; o servidor grava o registro nas DUAS fichas.
   // "juntoStatus": quem mostrou o código pergunta se o parceiro já entrou.
+  // v94: o código leva o treino que os dois vão fazer (plan); quem digita recebe uma cópia. Conta no perfil
+  // quando cada um termina o treino (isso o app confere, pelas sessões do dia)
   if (action === "juntoStart") {
+    const day = isoDate(body?.date);
     let pin = randomPin();
     for (let t = 0; t < 6; t++) {
       const { data: clash } = await admin.from("cancio").select("id").like("id", "student_%").eq("data->juntoCode->>pin", pin).neq("id", row.id).limit(1);
       if (!clash || !clash.length) break;
       pin = randomPin();
     }
-    const juntoCode = { pin, exp: Date.now() + PIN_TTL_MS, workout: typeof body?.workout === "string" ? body.workout.slice(0, 40) : "", since: Date.now() };
+    const juntoCode = { pin, date: day, exp: Date.now() + PIN_TTL_MS, workout: typeof body?.workout === "string" ? body.workout.slice(0, 40) : "", since: Date.now(), plan: cleanPlan(body?.plan) };
     const { error: upErr } = await admin.from("cancio").update({ data: { ...row.data, juntoCode } }).eq("id", row.id);
     if (upErr) return json({ error: "erro ao gravar" }, 500);
     return json({ pin, exp: juntoCode.exp });
@@ -209,7 +212,7 @@ Deno.serve(async (req: Request) => {
       admin.from("cancio").update({ data: { ...theirs, updatedAt: now } }).eq("id", other.id),
     ]);
     if (a.error || b.error) return json({ error: "erro ao gravar" }, 500);
-    return json({ entry: already || pair.forJoiner, personId: other.data.id, person: pair.personOfShower });
+    return json({ entry: already || pair.forJoiner, personId: other.data.id, person: pair.personOfShower, plan: (activePin(other.data, now) || {}).plan || null });
   }
 
   if (action === "juntoStatus") {

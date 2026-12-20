@@ -1,4 +1,5 @@
 import { sortedHistory } from "./workout";
+import { isOwnKey } from "./ownWorkouts";
 
 function splitGlobalForCloud(d) {
     return {
@@ -6,6 +7,7 @@ function splitGlobalForCloud(d) {
         soundOn: d.soundOn !== undefined ? d.soundOn : true,
         library: d.library || [],
         templates: d.templates || [],
+        tplSeen: d.tplSeen, // v94: sugestões de modelo dos alunos já vistas
         quickReplies: d.quickReplies, // design v4 (50c): respostas rápidas do professor
         profPhoto: d.profPhoto, // 18/nov: foto do professor (o aluno recebe pela função student)
         attnIgnored: d.attnIgnored, // 18/nov: avisos de atenção ignorados { sid: { k, until } }
@@ -183,7 +185,7 @@ function mergeWorkoutsForStudent(localWorkouts, cloudWorkouts, removed) {
     const dayKeys = new Set([...Object.keys(localWorkouts || {}), ...Object.keys(cloudWorkouts || {})]);
     const merged = {};
     dayKeys.forEach((day) => {
-        merged[day] = day === "livre" ? mergeOwnDay((localWorkouts || {}).livre, (cloudWorkouts || {}).livre)
+        merged[day] = isOwnKey(day) ? mergeOwnDay((localWorkouts || {})[day], (cloudWorkouts || {})[day])
             : mergeExerciseArray((localWorkouts || {})[day], (cloudWorkouts || {})[day], removed);
     });
     return merged;
@@ -232,6 +234,7 @@ function applyGlobalToLocal(local, globalData) {
         soundOn: globalData.soundOn !== undefined ? globalData.soundOn : true,
         library: globalData.library || [],
         templates: globalData.templates || [],
+        tplSeen: globalData.tplSeen !== undefined ? globalData.tplSeen : base.tplSeen,
         quickReplies: globalData.quickReplies !== undefined ? globalData.quickReplies : base.quickReplies,
         profPhoto: globalData.profPhoto !== undefined ? globalData.profPhoto : base.profPhoto,
         attnIgnored: globalData.attnIgnored !== undefined ? globalData.attnIgnored : base.attnIgnored,

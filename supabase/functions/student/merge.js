@@ -97,10 +97,25 @@ function mergeOwnDay(cloudList, incList) {
     });
 }
 
+// v94: treinos do aluno ("livre" e "o_…", ver Meus treinos) — os que vêm do celular entram; os da ficha, só os que a nuvem tem
+const isOwnKey = (k) => k === "livre" || String(k || "").indexOf("o_") === 0;
 function mergeWorkouts(cloudW, incW) {
     const out = { ...(cloudW || {}) };
-    Object.keys(cloudW || {}).forEach((day) => { if (day !== "livre") out[day] = mergeDay(cloudW[day], (incW || {})[day]); });
-    if (has(incW, "livre") || has(cloudW, "livre")) out.livre = mergeOwnDay((cloudW || {}).livre, (incW || {}).livre);
+    Object.keys(cloudW || {}).forEach((day) => { if (!isOwnKey(day)) out[day] = mergeDay(cloudW[day], (incW || {})[day]); });
+    const own = new Set([...Object.keys(cloudW || {}), ...Object.keys(incW || {}).slice(0, 200)].filter(isOwnKey));
+    own.forEach((day) => { out[day] = mergeOwnDay((cloudW || {})[day], (incW || {})[day]); });
+    return out;
+}
+
+// v94: marcas dos treinos do aluno (quando mexeu, apagado, sugerido como modelo): por treino, vale a mais nova
+function mergeOwnMeta(c, i) {
+    const out = { ...(c && typeof c === "object" ? c : {}) };
+    Object.entries(i && typeof i === "object" ? i : {}).slice(0, 200).forEach(([k, v]) => {
+        if (!isOwnKey(k) || !v || typeof v !== "object") return;
+        const at = Number(v.at) || 0;
+        if (out[k] && (Number(out[k].at) || 0) >= at) return;
+        out[k] = { at, ...(v.del ? { del: true } : {}), ...(v.tmp ? { tmp: true } : {}), ...(Number(v.sug) > 0 ? { sug: Number(v.sug) } : {}), ...(typeof v.from === "string" ? { from: v.from.slice(0, 24) } : {}) };
+    });
     return out;
 }
 
@@ -157,7 +172,9 @@ function mergeStudentRow(cloud, incoming) {
     if (out.together.length || Object.keys(ppl).length) out.togetherPeople = ppl;
     if (!out.together.length && !c.together) delete out.together;
     // v92: o nome do treino extra (dayNames.livre) é do aluno; o resto dos nomes dos dias é do professor
-    if (i.dayNames && has(i.dayNames, "livre")) out.dayNames = { ...(c.dayNames || {}), livre: String(i.dayNames.livre || "").slice(0, 40) };
+    // v94: e o de cada treino montado ("o_…"); as marcas deles em ownWk
+    if (i.dayNames && typeof i.dayNames === "object") { const own = Object.entries(i.dayNames).filter(([k]) => isOwnKey(k)).slice(0, 200); if (own.length) out.dayNames = { ...(c.dayNames || {}), ...Object.fromEntries(own.map(([k, v]) => [k, String(v || "").slice(0, 40)])) }; }
+    if (i.ownWk) out.ownWk = mergeOwnMeta(c.ownWk, i.ownWk);
     // archives, dayNames, cardio, nome, código, objetivo, obs, alerta clínico...: ficam com a nuvem
     out.id = c.id;
     out.code = c.code;

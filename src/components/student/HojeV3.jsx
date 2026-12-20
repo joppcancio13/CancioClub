@@ -35,7 +35,7 @@ function estimateMinutes(rows, targetDuration) {
 }
 
 function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDate, week, dayNames, cardio, dayDone, inProgress, lastProfMsg, unreadFromProf,
-    sessions, recovery, onToggleRecovery, onCloseRest, onSwapDay, onStart, onShare, onOpenRecados, onCardio, banners, goalHint, feel, onFeel, onTellProf, weekly, onOpenBadges, onBuild, onTogether, togetherCount }) {
+    sessions, recovery, onToggleRecovery, onCloseRest, onSwapDay, onStart, onShare, onOpenRecados, onCardio, banners, goalHint, feel, onFeel, onTellProf, weekly, onOpenBadges, onBuild, myItems, onTogether, togetherCount }) {
     // dayKey: o dia da ficha que o aluno vai treinar hoje (o da semana, ou o que ele trocou em "Treinar outro dia")
     const k = dayKey || todayKey;
     const [swapOpen, setSwapOpen] = useState(false);
@@ -50,6 +50,8 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
     const state = !hasAnyWorkout ? "empty" : dayDone ? "done" : list.length ? "train" : cardio && cardio[k] ? "train" : "rest";
     const recN = recovery ? REC.filter(([key]) => recovery[key]).length : 0;
     const nameOf = (key) => String((dayNames && dayNames[key]) || ((week[key] || []).length ? "Treino" : "Cardio")).split("·")[0].trim();
+    // v94: "Meus treinos" (vários); a cópia de um treino junto aparece na troca só quando é a escolhida
+    const own = (myItems || []).concat(k && String(k).indexOf("o_") === 0 && !(myItems || []).some((o) => o.key === k) && (week[k] || []).length ? [{ key: k, name: nameOf(k), n: week[k].length, tmp: true }] : []);
     const mon = mondayOf(dayDate);
     const statusOf = (key) => { const ss = (sessions || []).filter((x) => x.day === key && x.date >= mon && x.date <= dayDate).sort((a, b) => (a.date < b.date ? 1 : -1)); if (!ss.length) return "ainda não fez essa semana"; const d = new Date(ss[0].date + "T12:00:00"); return "feito " + WD[d.getDay()] + " " + d.getDate() + "/" + MO[d.getMonth()]; };
     const firstName = String(student.name || "").split(" ")[0].toUpperCase();
@@ -59,7 +61,6 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
     const cta = state === "train" ? { label: inProgress ? "Continuar treino" : list.length ? "Começar treino" : "Começar cardio", onClick: onStart }
         : state === "done" ? { label: "Ver e compartilhar", onClick: onShare }
         : state === "rest" && onCloseRest ? { label: "Fechar o dia · " + recN + " de " + REC.length, onClick: () => { haptic("confirm"); onCloseRest(); } } : null;
-    const own = (week && week.livre) || [], ownName = String((dayNames && dayNames.livre) || "Meu treino");
     const canSwap = state === "train" && !inProgress && (fichaDays.length > 1 || own.length) && onSwapDay;
 
     return (
@@ -153,8 +154,8 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
                     style={{ width: "100%", minHeight: 64, padding: "10px 0", border: "none", borderBottom: "1px solid " + C.line, background: "none", color: C.text, display: "flex", alignItems: "center", gap: 14, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
                     <ProfileGlyph name="build" />
                     <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                        <span style={{ fontSize: 15, fontWeight: 700 }}>{own.length ? ownName : "Montar meu treino"}</span>
-                        <span style={{ fontSize: 13, color: C.text3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{own.length ? "Seu treino extra · " + own.length + (own.length === 1 ? " exercício" : " exercícios") + " · editar" : "Um treino extra, do seu jeito"}</span>
+                        <span style={{ fontSize: 15, fontWeight: 700 }}>{(myItems || []).length ? "Meus treinos" : "Montar meu treino"}</span>
+                        <span style={{ fontSize: 13, color: C.text3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{(myItems || []).length ? (myItems.length === 1 ? myItems[0].name : myItems.length + " treinos montados por você") : "Um treino seu, pra repetir quando quiser"}</span>
                     </span>
                     <Caret />
                 </button>
@@ -167,7 +168,7 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
                     <ProfileGlyph name="together" />
                     <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                         <span style={{ fontSize: 15, fontWeight: 700 }}>Treinar junto</span>
-                        <span style={{ fontSize: 13, color: C.text3 }}>{togetherCount ? togetherCount + (togetherCount === 1 ? " treino junto" : " treinos juntos") + " · registrar outro" : "Com alguém do Club? Conta pros dois"}</span>
+                        <span style={{ fontSize: 13, color: C.text3 }}>{togetherCount ? togetherCount + (togetherCount === 1 ? " treino junto" : " treinos juntos") + " · treinar de novo" : "Um escolhe o treino, os dois fazem juntos"}</span>
                     </span>
                     <Caret />
                 </button>
@@ -223,17 +224,17 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
                                 </button>
                             );
                         })}
-                        {own.length > 0 && (() => { const cur = k === "livre"; return (
-                            <button type="button" onClick={() => { haptic("confirm"); setSwapOpen(false); if (!cur) onSwapDay("livre"); }}
+                        {own.map((o) => { const cur = o.key === k; return (
+                            <button key={o.key} type="button" onClick={() => { haptic("confirm"); setSwapOpen(false); if (!cur) onSwapDay(o.key); }}
                                 style={{ display: "flex", alignItems: "center", gap: 14, minHeight: 68, padding: "8px 0", border: "none", borderBottom: "1px solid " + C.line, background: "none", color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
-                                <ProfileGlyph name="build" />
+                                <ProfileGlyph name={o.tmp ? "together" : "build"} />
                                 <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
-                                    <span style={{ fontFamily: F.display, fontSize: 17, fontWeight: 900, fontStretch: "110%", textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ownName}</span>
-                                    <span style={{ fontSize: 13, color: C.text3 }}>{cur ? "escolhido pra hoje" : "seu treino extra"}</span>
+                                    <span style={{ fontFamily: F.display, fontSize: 17, fontWeight: 900, fontStretch: "110%", textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{o.name}</span>
+                                    <span style={{ fontSize: 13, color: C.text3 }}>{cur ? "escolhido pra hoje" : o.tmp ? "treino junto" : "montado por você"}</span>
                                 </span>
                                 {cur ? <Icon name="check" size={18} color={C.text} /> : <Caret />}
-                            </button>); })()}
-                        {onBuild && <button type="button" onClick={() => { setSwapOpen(false); onBuild(); }} style={{ alignSelf: "flex-start", marginTop: 14, minHeight: 40, padding: "0 16px", borderRadius: 999, border: "none", background: "rgba(255,255,255,.06)", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.body, fontSize: 14, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8 }}><Icon name="plus" size={14} stroke={26} />{own.length ? "Editar meu treino" : "Montar meu treino"}</button>}
+                            </button>); })}
+                        {onBuild && <button type="button" onClick={() => { setSwapOpen(false); onBuild(); }} style={{ alignSelf: "flex-start", marginTop: 14, minHeight: 40, padding: "0 16px", borderRadius: 999, border: "none", background: "rgba(255,255,255,.06)", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.body, fontSize: 14, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8 }}><Icon name="plus" size={14} stroke={26} />{(myItems || []).length ? "Meus treinos" : "Montar meu treino"}</button>}
                         <span style={{ marginTop: 12, fontSize: 13, color: C.text3 }}>O professor fica sabendo da troca.</span>
                     </div>
                 </div>,

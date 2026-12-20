@@ -430,3 +430,12 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - **Servidor:** função student ganha juntoStart/juntoJoin/juntoStatus (together.js). O servidor grava o registro nas fichas de todos e assina (HMAC); na sincronização só volta registro com assinatura válida. Código errado conta no limite de tentativas.
   Arquivos: student/TogetherV3.jsx (novo), student/ProfileGlyph.jsx, student/HojeV3.jsx, student/StudentProfile.jsx, student/AchievementsV3.jsx, share/ShareStudio.jsx, App.jsx, supabase/functions/student/{index.ts, merge.js, together.js}
 - Cache v93.
+
+## v94 — treinar junto com treino de verdade e Meus treinos
+- **Treinar junto:** quem mostra o código escolhe o treino dos dois (o de hoje, um dos Meus treinos ou um montado na hora). O código leva o treino; quem digita recebe uma cópia e começa direto. Cada um registra as próprias cargas.
+- Conta no perfil, nas Conquistas e no card só quando o aluno termina o treino (ou registra um cardio) naquele dia. O recado pro professor sai no fim do treino.
+- **Card:** o card separado de treino junto saiu; o card do treino (e do cardio) do dia ganha a faixa "Treino junto · com Bia" com as fotos. No formato sem fundo as fotos ficam coloridas.
+- **Meus treinos:** o aluno guarda vários treinos montados (antes era um treino extra só), pra repetir quando quiser; aparecem no Trocar treino. Dá pra sugerir um treino ao professor como modelo: chega recado e ele aparece no topo dos Modelos (Revisar e salvar · Descartar).
+- **Servidor:** a função student aceita os treinos do aluno ("o_…"), os nomes deles e as marcas (ownWk); juntoStart guarda o treino escolhido e juntoJoin devolve pro parceiro.
+  Arquivos: student/TogetherV3.jsx, student/OwnWorkoutBuilder.jsx, student/HojeV3.jsx, professor/BibliotecaV3.jsx, share/ShareStudio.jsx, utils/ownWorkouts.js (novo), utils/merge.js, App.jsx, supabase/functions/student/{index.ts, merge.js, together.js}
+- Cache v94.

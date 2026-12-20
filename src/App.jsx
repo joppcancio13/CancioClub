@@ -16,7 +16,8 @@ import { DayTabs } from "./components/student/DayTabs";
 import { WorkoutV3 } from "./components/student/WorkoutV3";
 import { WorkoutInline } from "./components/student/WorkoutInline";
 import { HojeV3 } from "./components/student/HojeV3";
-import { OwnWorkoutBuilder } from "./components/student/OwnWorkoutBuilder";
+import { OwnWorkoutBuilder, MyWorkouts } from "./components/student/OwnWorkoutBuilder";
+import { isOwnKey, ownItems, mergeOwnMeta, togetherDone } from "./utils/ownWorkouts";
 import { TabBarV3 } from "./components/student/TabBarV3";
 import { UndoPill } from "./components/shared/UndoPill";
 import { RestDayV3 } from "./components/student/RestDayV3";
@@ -844,6 +845,10 @@ function CancioClub() {
     const applyTemplate = (tpl, targetDay, sid = profId) => { setData((p) => { const w = { ...(p.workouts[sid] || emptyWeek()) }; const adds = tpl.exercises.map((e) => ({ id: uid(), name: e.name, sets: e.sets, reps: e.reps, rest: e.rest, note: e.note, url: e.url, setPlan: (e.setPlan && e.setPlan.length ? e.setPlan : defaultSetPlan(e.sets, e.reps)).map((s) => ({ ...s, id: uidShort() })), history: [] })); w[targetDay] = [...(w[targetDay] || []), ...adds]; const dn = { ...(p.dayNames || {}) }; const sd = { ...(dn[sid] || {}) }; sd[targetDay] = tpl.name; dn[sid] = sd; const next = { ...p, workouts: { ...p.workouts, [sid]: w }, dayNames: dn }; syncStudentToCloud(next, sid); return next; }); };
     const addTemplate = (name, exs, level) => setData((p) => { const next = { ...p, templates: [...(p.templates || []), { id: uid(), name, level, exercises: exs }] }; syncGlobalToCloud(next); return next; });
     const updateTemplate = (id, name, exs, level) => setData((p) => { const next = { ...p, templates: (p.templates || []).map((t) => (t.id === id ? { ...t, name, level: level || t.level, exercises: exs } : t)) }; syncGlobalToCloud(next); return next; });
+    // v94: treino que o aluno sugeriu como modelo — aparece nos Modelos até o professor salvar ou descartar
+    const tplSeen = (data && data.tplSeen) || {};
+    const tplSuggestions = role === "prof" && data ? students.flatMap((st) => { const wk = (data.workouts || {})[st.id] || {}; return ownItems(wk, (data.dayNames || {})[st.id], st.ownWk).filter((o) => o.sug && !tplSeen[st.id + ":" + o.key + ":" + o.sug]).map((o) => ({ id: st.id + ":" + o.key + ":" + o.sug, sid: st.id, studentName: String(st.name || "").trim().split(/\s+/)[0], name: o.name, exercises: (wk[o.key] || []).map((e) => ({ name: e.name, sets: e.sets, reps: e.reps, rest: e.rest, catalogId: e.catalogId, setPlan: e.setPlan })) })); }) : [];
+    const seeSuggestion = (sg) => setData((p) => { const next = { ...p, tplSeen: { ...(p.tplSeen || {}), [sg.id]: Date.now() } }; syncGlobalToCloud(next); return next; });
     const deleteTemplate = (id) => setData((p) => { const next = { ...p, templates: (p.templates || []).filter((t) => t.id !== id) }; syncGlobalToCloud(next); return next; });
     const archiveWorkout = () => { const label = archLabel.trim() || `Treino ${fmtDate(todayISO())}`; const snap = JSON.parse(JSON.stringify((data.workouts && data.workouts[profId]) || emptyWeek())); setData((p) => { const next = { ...p, archives: { ...(p.archives || {}), [profId]: [...(((p.archives || {})[profId]) || []), { id: uid(), label, date: new Date().toISOString(), week: snap }] } }; syncStudentToCloud(next, profId); return next; }); setArchLabel(""); };
     // Restaurar troca a semana inteira do aluno (com o histórico atual). Antes era um toque só, sem
@@ -1032,6 +1037,8 @@ function CancioClub() {
         const shareData = { kcal: kcalS, name: focusStudent.name, workoutName: sWorkoutName, durationLabel: durationSec ? fmtDur(durationSec) : "—", dateLabel: fmtDate(dayDate), targetDate: dayDate, streak: sStreak, tint: tier.tint, isRestDay: isRest, exercises: list.map((e) => ({ id: e.id, name: e.name, history: e.history, sets: e.sets, setPlan: e.setPlan })) };
         // aluno terminou → aviso pro professor (34a)
         if (role === "aluno" && !isRest && focusStudent && focusStudent.code) { const sets = list.reduce((n, e) => n + (((e.history || []).find((h) => h.date === dayDate) || {}).entries || []).length, 0); pushEvent("student", { code: focusStudent.code, type: "fim", text: [sWorkoutName, sets ? sets + (sets === 1 ? " série" : " séries") : null, durationSec ? fmtDur(durationSec) : null].filter(Boolean).join(" · ") }); }
+        // v94: treino junto conta quando termina o treino — o professor recebe o recado aqui
+        if (role === "aluno" && !isRest && focusStudent) { const tj = (focusStudent.together || []).filter((e) => e.date === dayDate), before = ((data.sessions || {})[focusId] || []).some((x) => x.date === dayDate && x.effort !== "descanso"); if (tj.length && !before) { const ppl = focusStudent.togetherPeople || {}; const nms = [...new Set(tj.map((e) => (ppl[e.withId] || {}).name || e.withName))]; setTimeout(() => sendMessage("Treinei junto com " + nms.join(" e ") + " hoje" + (sWorkoutName ? ": " + sWorkoutName : "") + ".", focusId), 0); } }
         // design v3: a tela Fim (FimV3) já mostrou o resumo — salva e devolve os dados do card, sem comemoração
         if (opts.silent) return shareData;
         if (isRest) {
@@ -1202,6 +1209,8 @@ function CancioClub() {
             studentFields.together = [...(studentFields.together || []), ...mineSt.together.filter((e) => !have.has(e.id))];
             studentFields.togetherPeople = { ...(mineSt.togetherPeople || {}), ...(studentFields.togetherPeople || {}) };
         }
+        if (mineSt && mineSt.ownWk) studentFields.ownWk = mergeOwnMeta(studentFields.ownWk, mineSt.ownWk); // v94: Meus treinos
+        const ownNames = Object.fromEntries(Object.entries((p.dayNames || {})[found.id] || {}).filter(([k]) => isOwnKey(k)));
         return {
             ...p,
             students: [...others, studentFields],
@@ -1209,7 +1218,7 @@ function CancioClub() {
             bestStreak: { ...(p.bestStreak || {}), [found.id]: found.bestStreak || 0 },
             archives: { ...(p.archives || {}), [found.id]: found.archives || [] },
             sessions: { ...(p.sessions || {}), [found.id]: found.sessions || [] },
-            dayNames: { ...(p.dayNames || {}), [found.id]: found.dayNames || {} },
+            dayNames: { ...(p.dayNames || {}), [found.id]: { ...ownNames, ...(found.dayNames || {}) } },
             cardio: { ...(p.cardio || {}), [found.id]: found.cardio || {} },
             cardioLog: { ...(p.cardioLog || {}), [found.id]: found.cardioLog || [] },
             recoveryLog: { ...(p.recoveryLog || {}), [found.id]: found.recoveryLog || {} },
@@ -1312,7 +1321,7 @@ function CancioClub() {
                     // biblioteca/modelos/som: os deste aparelho continuam valendo (é onde o professor edita);
                     // só num aparelho com dados de exemplo é que vêm da linha global da nuvem
                     const g = p && !p.isSeed ? p : cloud;
-                    const merged = { ...cloud, profKey: g.profKey, soundOn: g.soundOn, library: g.library, templates: g.templates, quickReplies: g.quickReplies, profPhoto: g.profPhoto, attnIgnored: g.attnIgnored, activeStudentId: local.activeStudentId || (cloud.students[0] && cloud.students[0].id), students: [...cloud.students, ...localOnly] };
+                    const merged = { ...cloud, profKey: g.profKey, soundOn: g.soundOn, library: g.library, templates: g.templates, tplSeen: g.tplSeen, quickReplies: g.quickReplies, profPhoto: g.profPhoto, attnIgnored: g.attnIgnored, activeStudentId: local.activeStudentId || (cloud.students[0] && cloud.students[0].id), students: [...cloud.students, ...localOnly] };
                     const activityAdded = new Set();
                     cloud.students.forEach((s) => { if (mergeLocalActivityInto(merged, local, s.id)) activityAdded.add(s.id); });
                     localOnly.forEach((s) => {
@@ -1481,35 +1490,54 @@ function CancioClub() {
     // design v3: a tela "Hoje" substituiu as duas aberturas automáticas que existiam aqui (a tela
     // cheia de entrada do dia e o perfil quando já treinou). A entrada do dia continua no "Trocar treino".
     const [hojeSwap, setHojeSwap] = useState(() => { try { return JSON.parse(localStorage.getItem("cancio:hoje") || "null"); } catch (e) { return null; } });
-    const loggedTodayKey = role === "aluno" ? ([...DAYS, { key: "livre" }].find((d) => (week[d.key] || []).some((ex) => (ex.history || []).some((h) => h.date === todayISO() && Array.isArray(h.entries) && h.entries.length))) || {}).key : null;
+    const loggedTodayKey = role === "aluno" ? ([...DAYS, ...Object.keys(week).filter(isOwnKey).map((k) => ({ key: k }))].find((d) => (week[d.key] || []).some((ex) => (ex.history || []).some((h) => h.date === todayISO() && Array.isArray(h.entries) && h.entries.length))) || {}).key : null;
     const hojeKey = loggedTodayKey || (hojeSwap && hojeSwap.date === todayISO() && hojeSwap.sid === alunoId && ((week[hojeSwap.key] || []).length || (cardioFocus && cardioFocus[hojeSwap.key])) ? hojeSwap.key : todayKey);
-    // v92: "Montar meu treino" — o treino extra do aluno vira o dia "livre" da ficha (vale direto; o professor recebe um recado)
-    const [buildOpen, setBuildOpen] = useState(false);
-    const saveOwnWorkout = (name, items, startNow) => {
-        if (!alunoId) return;
+    // v92: "Montar meu treino" — o treino do aluno vira um dia extra da ficha (vale direto; o professor recebe um recado)
+    // v94: "Meus treinos" — vários, cada um com a chave "o_…" (ver utils/ownWorkouts.js); dá pra sugerir como modelo
+    const [build, setBuild] = useState(null); // null · { key, mode: "save" | "junto" }
+    const [myOpen, setMyOpen] = useState(false);
+    const [juntoBuilt, setJuntoBuilt] = useState(null);
+    const ownMeta = (alunoStudent && alunoStudent.ownWk) || {};
+    const myItems = role === "aluno" && data ? ownItems(week, (data.dayNames || {})[alunoId], ownMeta) : [];
+    const goTrain = (k) => { swapHoje(k); setTimeout(() => { setDay(k); setExpanded(null); setCardioAuto(false); setAlunoTab("treino"); window.scrollTo(0, 0); }, 0); };
+    // grava um treino do aluno; devolve a chave. tmp = cópia/treino só do treino junto (fora de Meus treinos)
+    const writeOwnWorkout = (key, name, items, { tmp = false, suggest = false, from = "" } = {}) => {
         const now = Date.now(); let msg = null;
         setData((p) => {
-            const w = { ...((p.workouts || {})[alunoId] || emptyWeek()) }; const old = w.livre || []; const byId = new Map(old.map((e) => [e.id, e]));
+            const w = { ...((p.workouts || {})[alunoId] || emptyWeek()) }; const old = w[key] || []; const byId = new Map(old.map((e) => [e.id, e]));
             const list = items.map((it) => {
                 const o = it.id && byId.get(it.id);
                 if (o) { const same = Number(o.sets) === it.sets && String(o.reps) === it.reps; return same && o.name === it.name ? o : { ...o, name: it.name, sets: it.sets, reps: it.reps, catalogId: it.catalogId, planAt: now, setPlan: defaultSetPlan(it.sets, it.reps).map((x) => ({ ...x, id: uidShort() })) }; }
-                return { id: uid(), name: it.name, sets: it.sets, reps: it.reps, rest: 90, catalogId: it.catalogId, own: true, planAt: now, setPlan: defaultSetPlan(it.sets, it.reps).map((x) => ({ ...x, id: uidShort() })), history: [] };
+                return { id: uid(), name: it.name, sets: it.sets, reps: it.reps, rest: it.rest || 90, catalogId: it.catalogId, own: true, planAt: now, setPlan: defaultSetPlan(it.sets, it.reps).map((x) => ({ ...x, id: uidShort() })), history: [] };
             });
-            w.livre = list;
-            const changed = old.length !== list.length || list.some((e, i) => !old[i] || old[i].id !== e.id || old[i].planAt !== e.planAt) || ((p.dayNames || {})[alunoId] || {}).livre !== name;
-            if (changed) msg = (old.length ? "Atualizei meu treino extra: " : "Montei um treino extra: ") + name + " — " + list.map((e) => e.name + " " + e.sets + "×" + e.reps).join(", ") + ".";
-            const next = { ...p, workouts: { ...p.workouts, [alunoId]: w }, dayNames: { ...(p.dayNames || {}), [alunoId]: { ...((p.dayNames || {})[alunoId] || {}), livre: name } } };
+            w[key] = list;
+            const st0 = (p.students || []).find((x) => x.id === alunoId) || {}; const m0 = (st0.ownWk || {})[key] || {};
+            const changed = old.length !== list.length || list.some((e, i) => !old[i] || old[i].id !== e.id || old[i].planAt !== e.planAt) || ((p.dayNames || {})[alunoId] || {})[key] !== name;
+            const meta = { at: now, ...(tmp ? { tmp: true } : {}), ...(from ? { from } : {}), ...(suggest ? { sug: now } : m0.sug ? { sug: m0.sug } : {}) };
+            const desc = name + " — " + list.map((e) => e.name + " " + e.sets + "×" + e.reps).join(", ") + ".";
+            if (!tmp && suggest) msg = "Sugeri um treino meu como modelo (está nos seus Modelos): " + desc;
+            else if (!tmp && changed) msg = (old.length ? "Atualizei um treino meu: " : "Montei um treino: ") + desc;
+            const next = { ...p, workouts: { ...p.workouts, [alunoId]: w }, dayNames: { ...(p.dayNames || {}), [alunoId]: { ...((p.dayNames || {})[alunoId] || {}), [key]: name } },
+                students: p.students.map((x) => (x.id === alunoId ? { ...x, ownWk: { ...(x.ownWk || {}), [key]: meta } } : x)) };
             syncStudentToCloud(next, alunoId); return next;
         });
         if (msg) setTimeout(() => sendMessage(msg, alunoId), 0);
-        setBuildOpen(false);
-        if (startNow) { swapHoje("livre"); setTimeout(() => { setDay("livre"); setExpanded(null); setCardioAuto(false); setAlunoTab("treino"); window.scrollTo(0, 0); }, 0); }
+        return key;
+    };
+    const saveOwnWorkout = (name, items, opts = {}) => {
+        if (!alunoId || !build) return;
+        const junto = build.mode === "junto";
+        const key = build.key || "o_" + uidShort();
+        writeOwnWorkout(key, name, items, { tmp: junto && !opts.keep, suggest: !junto && !!opts.suggest });
+        setBuild(null);
+        if (junto) { setJuntoBuilt({ key, name, n: items.length }); return; }
+        if (opts.start) { setMyOpen(false); goTrain(key); }
     };
     const deleteOwnWorkout = () => {
-        if (!alunoId) return;
-        setData((p) => { const w = { ...((p.workouts || {})[alunoId] || emptyWeek()) }; w.livre = []; const next = { ...p, workouts: { ...p.workouts, [alunoId]: w } }; syncStudentToCloud(next, alunoId); return next; });
-        if (hojeSwap && hojeSwap.key === "livre") swapHoje(todayKey);
-        setBuildOpen(false);
+        const key = build && build.key; if (!alunoId || !key) return;
+        setData((p) => { const next = { ...p, students: p.students.map((x) => (x.id === alunoId ? { ...x, ownWk: { ...(x.ownWk || {}), [key]: { ...((x.ownWk || {})[key] || {}), del: true, at: Date.now() } } } : x)) }; syncStudentToCloud(next, alunoId); return next; });
+        if (hojeSwap && hojeSwap.key === key) swapHoje(todayKey);
+        setBuild(null);
     };
     const swapHoje = (k) => { const v = { date: todayISO(), sid: alunoId, key: k }; setHojeSwap(v); try { localStorage.setItem("cancio:hoje", JSON.stringify(v)); } catch (e) { } setDay(k); setExpanded(null); };
     const todaySessionAluno = role === "aluno" && alunoId ? ((data && data.sessions && data.sessions[alunoId]) || []).filter((x) => x.date === todayISO()).slice(-1)[0] : null;
@@ -1525,6 +1553,15 @@ function CancioClub() {
         return ((data.dayNames || {})[alunoId] || {})[k] || (d ? "Treino de " + d.full.toLowerCase() : "");
     };
     const juntoApi = (action, extra) => callStudentApi(action, { code: alunoStudent.code, ...extra });
+    // v94: quem mostra o código escolhe o treino dos dois; o código leva a lista e o parceiro recebe uma cópia.
+    // Conta no perfil quando cada um termina o treino (togetherDone).
+    const dayLabel = (k) => (((data && data.dayNames) || {})[alunoId] || {})[k] || ((DAYS.find((x) => x.key === k) || {}).full ? "Treino de " + DAYS.find((x) => x.key === k).full.toLowerCase() : "Treino");
+    const juntoChoices = role === "aluno" && alunoId && data ? { today: (week[hojeKey] || []).length ? { key: hojeKey, name: dayLabel(hojeKey), n: week[hojeKey].length } : null, own: myItems.filter((o) => o.key !== hojeKey) } : {};
+    const startJunto = async (key) => {
+        const list = (key && week[key]) || [];
+        const plan = list.length ? { name: dayLabel(key), items: list.map((e) => ({ name: e.name, sets: Number(e.sets) || 3, reps: String(e.reps || "10"), rest: e.rest, catalogId: e.catalogId })) } : null;
+        return juntoApi("juntoStart", { workout: plan ? plan.name : todayWorkoutName(), date: todayISO(), plan });
+    };
     const gotTogether = (items) => setData((p) => {
         const st = (p.students || []).find((x) => x.id === alunoId); if (!st) return p;
         const list = [...(st.together || [])], ppl = { ...(st.togetherPeople || {}) };
@@ -1534,17 +1571,26 @@ function CancioClub() {
     });
     const joinTogether = async (pin) => {
         const r = await juntoApi("juntoJoin", { pin, date: todayISO(), workout: todayWorkoutName() });
-        const known = ((alunoStudent && alunoStudent.together) || []).some((e) => e.id === r.entry.id);
-        if (!known) { const e = r.entry, nm = r.person.name; sendMessage("Treinei junto com " + nm + " hoje" + (e.workout || e.withWorkout ? " (" + [e.workout && "eu: " + e.workout, e.withWorkout && nm + ": " + e.withWorkout].filter(Boolean).join(" · ") + ")" : "") + ".", alunoId); }
-        return r;
+        const pl = r.plan;
+        if (pl && Array.isArray(pl.items) && pl.items.length) {
+            const key = "o_" + uidShort(), nm = String(pl.name || "Treino junto").slice(0, 40);
+            writeOwnWorkout(key, nm, pl.items.map((it) => ({ name: String(it.name || "").slice(0, 60), sets: Math.max(1, Math.min(10, Number(it.sets) || 3)), reps: String(it.reps || "10").slice(0, 12), rest: Number(it.rest) || 90, catalogId: it.catalogId })), { tmp: true, from: (r.person && r.person.name) || "" });
+            return { ...r, plan: { key, name: nm, n: pl.items.length } };
+        }
+        return { ...r, plan: null };
     };
-    const shareTogether = (joined) => {
-        if (!alunoStudent || !joined || !joined.length) return;
-        const first = String(alunoStudent.name || "").trim().split(/\s+/)[0];
-        const all = [...((alunoStudent.together || [])), ...joined.map((j) => j.entry)];
-        setTogetherOpen(false);
-        setShareCard({ isTogether: true, targetDate: joined[0].entry.date, nth: togetherDays(all).length, me: { name: first, photo: alunoStudent.photo, workout: joined[0].entry.workout }, partners: joined.map((j) => ({ name: j.person.name, photo: j.person.photo, workout: j.entry.withWorkout })) });
-    };
+    const alunoTogether = role === "aluno" && alunoStudent ? togetherDone(alunoStudent.together, (data.sessions || {})[alunoId], cardioList(data, alunoId)) : [];
+    const alunoForProfile = React.useMemo(() => (alunoStudent ? { ...alunoStudent, together: alunoTogether } : alunoStudent), [alunoStudent, alunoTogether.length]);
+    // o card do dia leva quem treinou junto naquela data (Hoje, fim do treino, Diário, cardio)
+    const shareCardData = React.useMemo(() => {
+        const sc = shareCard;
+        if (!sc || role !== "aluno" || !alunoStudent || sc.isRestDay || sc.isWeeklySummary || sc.isRecord || sc.isMember || sc.isGoal) return sc;
+        const d = sc.targetDate || (sc.cardio && sc.cardio.date), es = (alunoStudent.together || []).filter((e) => e.date === d);
+        if (!d || !es.length) return sc;
+        const ppl = alunoStudent.togetherPeople || {}, seen = new Set();
+        const partners = es.filter((e) => !seen.has(e.withId) && seen.add(e.withId)).map((e) => ({ name: (ppl[e.withId] || {}).name || e.withName, photo: (ppl[e.withId] || {}).photo || null }));
+        return { ...sc, together: { me: { name: String(alunoStudent.name || "").trim().split(/\s+/)[0], photo: alunoStudent.photo || null }, partners } };
+    }, [shareCard, alunoStudent, role]);
     const shareSession = (s, only) => {
         if (!s || !alunoStudent) return;
         if (s.cardioOnly) { const c = [...(s.cardio || [])].sort((a, b) => cardioKm(b) - cardioKm(a))[0]; shareCardioEntry(c); return; }
@@ -1671,8 +1717,9 @@ function CancioClub() {
         null,
         null,
         null,
-        role === "aluno" && alunoStudent && togetherOpen && React.createElement(TogetherV3, { me: { name: alunoStudent.name, photo: alunoStudent.photo }, together: alunoStudent.together || [], people: alunoStudent.togetherPeople || {}, onStart: () => juntoApi("juntoStart", { workout: todayWorkoutName() }), onStatus: (since) => juntoApi("juntoStatus", { since }), onJoin: joinTogether, onGot: gotTogether, onShare: shareTogether, onClose: () => setTogetherOpen(false) }),
-        role === "aluno" && alunoStudent && buildOpen && (() => { const wk = (data.workouts || {})[alunoId] || {}; const has = (wk.livre || []).length > 0; return React.createElement(OwnWorkoutBuilder, { initialName: has ? ((data.dayNames || {})[alunoId] || {}).livre : "", initialList: wk.livre || [], week: wk, onSave: saveOwnWorkout, onDelete: deleteOwnWorkout, onClose: () => setBuildOpen(false) }); })(),
+        role === "aluno" && alunoStudent && togetherOpen && React.createElement(TogetherV3, { me: { name: alunoStudent.name, photo: alunoStudent.photo }, together: alunoTogether, people: alunoStudent.togetherPeople || {}, choices: juntoChoices, builtPlan: juntoBuilt, onBuildPlan: () => setBuild({ key: null, mode: "junto" }), onStart: startJunto, onStatus: (since) => juntoApi("juntoStatus", { since }), onJoin: joinTogether, onGot: gotTogether, onTrain: (k) => { setTogetherOpen(false); goTrain(k); }, onClose: () => setTogetherOpen(false) }),
+        role === "aluno" && alunoStudent && myOpen && React.createElement(MyWorkouts, { items: myItems, todayKey: hojeKey, onTrain: (k) => { setMyOpen(false); goTrain(k); }, onEdit: (k) => setBuild({ key: k, mode: "save" }), onNew: () => setBuild({ key: null, mode: "save" }), onClose: () => setMyOpen(false) }),
+        role === "aluno" && alunoStudent && build && (() => { const wk = (data.workouts || {})[alunoId] || {}; const k = build.key; const it = k && myItems.find((o) => o.key === k); return React.createElement(OwnWorkoutBuilder, { key: (k || "novo") + build.mode, mode: build.mode, initialName: k ? ((data.dayNames || {})[alunoId] || {})[k] || "" : "", initialList: (k && wk[k]) || [], week: wk, suggested: it && it.sug ? "Você já sugeriu este treino como modelo pro professor." : null, onSave: saveOwnWorkout, onDelete: k ? deleteOwnWorkout : null, onClose: () => setBuild(null) }); })(),
         role === "aluno" && alunoStudent && welcomeOpen && React.createElement(WelcomeV3, { student: alunoStudent, onStart: () => { setWelcomeOpen(false); setAlunoTab("hoje"); window.scrollTo(0, 0); },
             onShare: () => { setWelcomeOpen(false); setShareCard({ isMember: true, name: alunoStudent.name, kind: memberKind(alunoStudent), memberNo: Number.isInteger(alunoStudent.memberNo) ? alunoStudent.memberNo : null, sinceLabel: fmtSince(alunoStudent.memberSince || alunoStudent.startDate || todayISO()) }); } }),
         recordCel && React.createElement(RecordCelebration, { records: recordCel.records, sound: recordCel.sound, onShare: () => { const s = recordCel.shareData; setRecordCel(null); setShareCard({ ...s, isRecord: true, records: recordCel.records, firstName: String((s && s.name) || "").split(" ")[0] }); }, onClose: () => setRecordCel(null) }),
@@ -1744,11 +1791,11 @@ function CancioClub() {
         role === "aluno" && alunoStudent && cardioHistOpen && React.createElement(CardioHistory, { list: cardioList(data, alunoId), today: todayISO(), onClose: () => setCardioHistOpen(false), onNew: () => { setCardioHistOpen(false); setCardioLive({ type: "corrida" }); }, onShare: shareCardioEntry, onDelete: deleteCardio }),
         role === "aluno" && alunoStudent && goalCel && React.createElement(GoalCelebrate, { ev: goalCel.ev, level: goalCel.level, onClose: () => setGoalCel(null), onShare: (ev) => { setGoalCel(null); shareGoal(ev); } }),
         role === "aluno" && alunoStudent && cardioLive && React.createElement(CardioLive, { kg: (bodyOf(alunoStudent) || {}).kg, onHistory: cardioLive.fromPlan ? null : () => { setCardioLive(null); setCardioHistOpen(true); }, initialType: cardioLive.type, planned: cardioLive.planned && typeof cardioLive.planned === "object" ? cardioLive.planned : null, onClose: () => setCardioLive(null), onSave: saveCardioLive }),
-        shareCard && React.createElement(React.Suspense, { fallback: React.createElement("div", { className: "cc-fade-in", style: { position: "fixed", inset: 0, zIndex: 100, background: "rgba(5,6,10,.92)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: F.mono, fontSize: 13, color: C.muted } }, "carregando…") }, React.createElement(ShareCard, { data: shareCard, onClose: () => setShareCard(null) })),
+        shareCard && React.createElement(React.Suspense, { fallback: React.createElement("div", { className: "cc-fade-in", style: { position: "fixed", inset: 0, zIndex: 100, background: "rgba(5,6,10,.92)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: F.mono, fontSize: 13, color: C.muted } }, "carregando…") }, React.createElement(ShareCard, { data: shareCardData, onClose: () => setShareCard(null) })),
         role === "aluno" && alunoStudent && avisosOpen && React.createElement("div", { role: "dialog", "aria-modal": "true", "aria-label": "Avisos", style: { position: "fixed", inset: 0, zIndex: 130, background: C.bg, overflowY: "auto" } }, React.createElement("div", { style: { maxWidth: 620, margin: "0 auto", padding: "calc(16px + env(safe-area-inset-top, 0px)) 20px 40px" } }, React.createElement(AvisosV3, { kind: "student", auth: { code: alunoStudent.code }, backLabel: "Perfil", onBack: () => setAvisosOpen(false) }))),
         role === "aluno" && alunoStudent && monthOpen && React.createElement(MonthRecap, { studentName: alunoStudent.name, week, sessions: (data.sessions || {})[alunoId] || [], year: monthOpen.year, month: monthOpen.month, onClose: () => setMonthOpen(null) }),
         role === "aluno" && alunoStudent && weekOpen && React.createElement(WeekSummary, { studentName: alunoStudent.name, week, sessions: (data.sessions || {})[alunoId] || [], weeklyTarget, onClose: () => setWeekOpen(false) }),
-        role === "aluno" && alunoStudent && profileOpen && React.createElement(StudentProfile, { key: "perfil-" + profileKey, onOpenTogether: () => setTogetherOpen(true), onOpenWeek: () => setWeekOpen(true), onOpenAvisos: () => setAvisosOpen(true), student: alunoStudent, diaryCount: (diary || []).length, calories: kcalSummary(diary, bodyOf(alunoStudent), todayISO()), goalCtx: goalCtxAluno, onShareGoal: shareGoal, weekly: weeklyAluno, startView: profileStart && profileStart.view, startGoal: profileStart && profileStart.goal, cardioRow: (() => { const cl = cardioList(data, alunoId); if (!cl.length) return { sub: "Corrida, caminhada e bike com GPS", onOpen: () => setCardioHistOpen(true) }; const m = cardioTotals(cl, todayISO()).month; return { sub: (m.count ? m.count + (m.count === 1 ? " atividade" : " atividades") + " neste mês · " + (m.sec >= 3600 ? Math.floor(m.sec / 3600) + "h" + String(Math.round((m.sec % 3600) / 60)).padStart(2, "0") : Math.round(m.sec / 60) + " min") : cl.length + (cl.length === 1 ? " atividade" : " atividades") + " no histórico"), onOpen: () => setCardioHistOpen(true) }; })(), diaryView: React.createElement(DiaryCalendar, { diary: diary, records: records, month: diaryMonth, onMonthChange: changeDiaryMonth, onShare: role === "aluno" ? shareSession : null }), week: (data.workouts || {})[alunoId] || emptyWeek(), checkins: (data.checkins || {})[alunoId] || [], freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify: async () => setNotifPerm(await askNotify()), onUpdate: (patch) => updateStudent(alunoId, patch), onOpenCard: () => setMemberCardOpen(true), onOpenSelo: () => setLogoCard(true), onOpenMyData: () => setMyDataOpen(true), onOpenReassess: () => setReassessOpen(true), onMessage: () => { setProfileOpen(false); setAlunoTab("recados"); window.scrollTo(0, 0); }, onLogout: () => { setProfileOpen(false); logout(); }, onClose: () => setProfileOpen(false),
+        role === "aluno" && alunoStudent && profileOpen && React.createElement(StudentProfile, { key: "perfil-" + profileKey, onOpenTogether: () => setTogetherOpen(true), student: alunoForProfile, onOpenWeek: () => setWeekOpen(true), onOpenAvisos: () => setAvisosOpen(true),  diaryCount: (diary || []).length, calories: kcalSummary(diary, bodyOf(alunoStudent), todayISO()), goalCtx: goalCtxAluno, onShareGoal: shareGoal, weekly: weeklyAluno, startView: profileStart && profileStart.view, startGoal: profileStart && profileStart.goal, cardioRow: (() => { const cl = cardioList(data, alunoId); if (!cl.length) return { sub: "Corrida, caminhada e bike com GPS", onOpen: () => setCardioHistOpen(true) }; const m = cardioTotals(cl, todayISO()).month; return { sub: (m.count ? m.count + (m.count === 1 ? " atividade" : " atividades") + " neste mês · " + (m.sec >= 3600 ? Math.floor(m.sec / 3600) + "h" + String(Math.round((m.sec % 3600) / 60)).padStart(2, "0") : Math.round(m.sec / 60) + " min") : cl.length + (cl.length === 1 ? " atividade" : " atividades") + " no histórico"), onOpen: () => setCardioHistOpen(true) }; })(), diaryView: React.createElement(DiaryCalendar, { diary: diary, records: records, month: diaryMonth, onMonthChange: changeDiaryMonth, onShare: role === "aluno" ? shareSession : null }), week: (data.workouts || {})[alunoId] || emptyWeek(), checkins: (data.checkins || {})[alunoId] || [], freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify: async () => setNotifPerm(await askNotify()), onUpdate: (patch) => updateStudent(alunoId, patch), onOpenCard: () => setMemberCardOpen(true), onOpenSelo: () => setLogoCard(true), onOpenMyData: () => setMyDataOpen(true), onOpenReassess: () => setReassessOpen(true), onMessage: () => { setProfileOpen(false); setAlunoTab("recados"); window.scrollTo(0, 0); }, onLogout: () => { setProfileOpen(false); logout(); }, onClose: () => setProfileOpen(false),
             todayDone: todaySessionAluno ? { name: ((data.dayNames || {})[alunoId] || {})[todaySessionAluno.day] || "Treino", onView: () => { setDay(todaySessionAluno.day); setAlunoTab("treino"); setProfileOpen(false); window.scrollTo(0, 0); } } : null }),
         // abas (20/nov): no nível de cima, pra continuarem à mostra com o Perfil aberto. Só depois do termo e da anamnese.
         role === "aluno" && alunoStudent && alunoStudent.ackAt && alunoStudent.consentAt && alunoStudent.assessmentAt && !assessmentJustDone && React.createElement(TabBarV3, {
@@ -2012,7 +2059,7 @@ function CancioClub() {
                             React.createElement(StudentMessages, { docked: false, messages: messages.filter((m) => m.studentId === profId), onSend: (text) => sendMessage(text, profId) }))))))),
                 (profTab === "modelos" || profTab === "biblioteca") && React.createElement(BibliotecaV3, { templates, library, students, workouts: data.workouts, dayNames: data.dayNames, defaultStudent: profId || undefined,
                     onApplyTemplate: (t, sid, dk) => { const st = students.find((x) => x.id === sid); withUndo(t.name + " entrou na ficha de " + (st ? st.name.split(" ")[0] : "aluno"), [sid], false, () => applyTemplate(t, dk, sid)); },
-                    onAddTemplate: addTemplate, onUpdateTemplate: updateTemplate, onRemoveTemplate: (id) => { const t = templates.find((x) => x.id === id); withUndo((t ? t.name : "Modelo") + " foi apagado", [], true, () => deleteTemplate(id)); }, onAddLib: addLibrary, onLinkCatalog: linkCatalogByName, onUpdateLib: updateLibrary, onRemoveLib: (id) => { const it = library.find((x) => x.id === id); withUndo((it ? it.name : "Exercício") + " saiu da biblioteca", [], true, () => removeLibrary(id)); } }),
+                    onAddTemplate: addTemplate, onUpdateTemplate: updateTemplate, suggestions: tplSuggestions, onSeeSuggestion: seeSuggestion, onRemoveTemplate: (id) => { const t = templates.find((x) => x.id === id); withUndo((t ? t.name : "Modelo") + " foi apagado", [], true, () => deleteTemplate(id)); }, onAddLib: addLibrary, onLinkCatalog: linkCatalogByName, onUpdateLib: updateLibrary, onRemoveLib: (id) => { const it = library.find((x) => x.id === id); withUndo((it ? it.name : "Exercício") + " saiu da biblioteca", [], true, () => removeLibrary(id)); } }),
                 profTab === "recados" && (React.createElement(React.Fragment, null,
                     // design v3: o título (não lidos + RECADOS) agora vem do próprio ProfInbox
                     React.createElement("div", { style: { marginBottom: 26 } },
@@ -2076,7 +2123,7 @@ function CancioClub() {
                         return { pct: Math.round(ev.pct * 100), text: ev.missing.charAt(0).toUpperCase() + ev.missing.slice(1) + " pra meta", sub: "Hoje tem " + ev.goal.exercise + " · meta " + ev.targetTxt, onOpen: () => { setProfileStart({ view: "metas", goal: ev.id }); setProfileKey((n) => n + 1); setProfileOpen(true); } };
                     })(),
                     sessions: (data.sessions || {})[alunoId] || [], recovery: ((data.recoveryLog || {})[alunoId] || {})[todayISO()] || { hydration: false, sleep: false, mobility: false },
-                    onToggleRecovery: toggleRecovery, onCloseRest: () => finalizeWorkout("descanso", { dayKey: todayKey }), onSwapDay: swapHoje, onBuild: () => setBuildOpen(true), onTogether: () => setTogetherOpen(true), togetherCount: togetherDays(alunoStudent && alunoStudent.together).length,
+                    onToggleRecovery: toggleRecovery, onCloseRest: () => finalizeWorkout("descanso", { dayKey: todayKey }), onSwapDay: swapHoje, onBuild: () => (myItems.length ? setMyOpen(true) : setBuild({ key: null, mode: "save" })), myItems, onTogether: () => setTogetherOpen(true), togetherCount: togetherDays(alunoTogether).length,
                     week, dayNames: (data.dayNames || {})[alunoId] || {}, cardio: cardioFocus,
                     dayDone: !!todaySessionAluno,
                     inProgress: (week[hojeKey] || []).some((ex) => (ex.history || []).some((h) => h.date === todayISO() && Array.isArray(h.entries) && h.entries.length)),
