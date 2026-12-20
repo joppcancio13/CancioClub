@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { C, DAYS, F, NON_COUNTING_KINDS, KICKER, COL_LABEL } from "../../styles/tokens";
 import { haptic } from "../../utils/misc";
 import { Icon, Caret } from "../shared/Icon";
+import { ProfileGlyph } from "./ProfileGlyph";
 import { describe } from "./WorkoutV3";
 import { CheckinCard, ChallengesCard } from "./WeeklyV3";
 
@@ -104,7 +105,7 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
                 {(state === "train" || state === "done") && rows.length > 0 && (
                     <>
                         <span style={{ fontSize: 15, color: C.text2, ...num }}>{[rows.length + (rows.length === 1 ? " exercício" : " exercícios"), (state === "done" || inProgress ? doneSets + " de " + totalSets : totalSets) + " séries", estimateMinutes(rows, student.targetDuration)].join(" · ")}</span>
-                        <button type="button" onClick={() => setListOpen(!listOpen)} aria-expanded={listOpen} style={{ alignSelf: "flex-start", minHeight: 40, padding: 0, border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>{listOpen ? "Esconder os exercícios" : "Ver os exercícios"}<Caret dir={listOpen ? "up" : "down"} /></button>
+                        <button type="button" onClick={() => setListOpen(!listOpen)} aria-expanded={listOpen} style={{ alignSelf: "flex-start", minHeight: 40, marginTop: 4, padding: "0 16px", borderRadius: 999, border: "none", background: "rgba(255,255,255,.06)", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.body, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>{listOpen ? "Esconder os exercícios" : "Ver os exercícios"}<Caret dir={listOpen ? "up" : "down"} /></button>
                         {listOpen && <div style={{ display: "flex", flexDirection: "column" }}>
                             {rows.map((r, i) => (
                                 <div key={r.ex.id} style={{ display: "flex", gap: 12, alignItems: "baseline", padding: "9px 0", ...divider }}>
@@ -137,7 +138,7 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
             {onCardio && state !== "empty" && (
                 <button type="button" className="cc-tap" onClick={() => { haptic("tick"); onCardio(); }}
                     style={{ width: "100%", minHeight: 64, padding: "10px 0", border: "none", borderBottom: "1px solid " + C.line, background: "none", color: C.text, display: "flex", alignItems: "center", gap: 14, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
-                    <span style={{ flex: "none", width: 40, height: 40, borderRadius: "50%", boxShadow: "inset 0 0 0 1px " + C.outline, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="route" size={22} stroke={16} color={C.text2} /></span>
+                    <ProfileGlyph name="route" />
                     <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
                         <span style={{ fontSize: 15, fontWeight: 700 }}>Cardio</span>
                         <span style={{ fontSize: 13, color: C.text3 }}>Corrida, caminhada ou bike com GPS</span>

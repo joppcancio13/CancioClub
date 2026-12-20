@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { C, F, SIL_URL, KICKER } from "../../styles/tokens";
 import { Icon, Caret } from "../shared/Icon";
+import { ProfileGlyph } from "./ProfileGlyph";
 import { BackButton } from "../shared/BackButton";
 import { EvolutionV3, evolutionSeries } from "./EvolutionV3";
 import { BodyPhotos } from "./BodyPhotos";
@@ -194,7 +195,7 @@ function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTa
     // linha com número: título + linha curta à esquerda, número (e mini gráfico) à direita
     const ROW_ICON = { evo: "chart", rec: "trophy", metas: "target", corpo: "camera", selos: "medal", conq: "star", diario: "book", semana: "calendar", cardio: "route", kcal: "flame", cart: "card", selo: "seal", convite: "userPlus", ajustes: "gear" };
     const stat = (key, title, sub, value, onClick, spark) => React.createElement("button", { key, className: "cc-tap", onClick, style: { minHeight: 64, display: "flex", alignItems: "center", gap: 14, padding: "10px 0", border: "none", borderBottom: `1px solid ${C.line}`, background: "none", cursor: "pointer", textAlign: "left", fontFamily: F.body, color: C.text } },
-        ROW_ICON[key] && React.createElement("span", { "aria-hidden": "true", style: { flex: "none", width: 40, height: 40, borderRadius: "50%", boxShadow: "inset 0 0 0 1px " + C.outline, display: "flex", alignItems: "center", justifyContent: "center" } }, React.createElement(Icon, { name: ROW_ICON[key], size: 20, stroke: 16, color: C.text2 })),
+        ROW_ICON[key] && React.createElement(ProfileGlyph, { name: ROW_ICON[key] }),
         React.createElement("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 } },
             React.createElement("span", { style: { fontSize: 16, fontWeight: 700 } }, title),
             sub && React.createElement("span", { style: { fontSize: 13, color: C.text3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, sub)),

@@ -407,3 +407,10 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - **Revisão dos cards:** topo da Semana, Recorde e Descanso dentro da área segura do story; sequência do Descanso acima do campo de resposta; números longos encolhem pra caber ("3h 52min"); nomes das Pastilhas numa coluna; rodapés dentro da área segura.
   Arquivos: share/ShareStudio.jsx
 - Cache v90.
+
+## v91 — ícones novos no Perfil e o que estava escondido à vista
+- **Ícones do Perfil:** preenchidos em prata (degradê das pastilhas) num quadrado escuro arredondado com brilho sutil; 14 desenhos novos (student/ProfileGlyph.jsx). A linha do Cardio no Hoje usa o mesmo estilo.
+- **Barra de abas:** o nome aparece embaixo de todos os ícones (Hoje, Treino, Recados, Perfil), não só na aba aberta.
+- **Botões à vista:** "Ver os exercícios" (Hoje) vira pílula com contorno; "Trocar" (Treino) vira botão com ícone; "Fazer" da reavaliação vira pílula branca.
+  Arquivos: student/ProfileGlyph.jsx (novo), StudentProfile.jsx, TabBarV3.jsx, HojeV3.jsx, WorkoutV3.jsx, WorkoutInline.jsx, App.jsx
+- Cache v91.

@@ -131,7 +131,7 @@ function WorkoutInline({ list, dayDate, title, workoutStart, save, dayDone, canF
             </div>
             <div style={{ marginTop: 6, display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 12 }}>
                 <span style={{ fontFamily: F.display, fontSize: String(title).length > 14 ? 26 : 34, fontWeight: 900, fontStretch: "125%", lineHeight: 1, overflowWrap: "anywhere" }}>{title}</span>
-                {onPickDay && <button type="button" onClick={onPickDay} style={{ ...btnText, flex: "none", color: C.text3 }}>Trocar ›</button>}
+                {onPickDay && <button type="button" onClick={onPickDay} style={{ ...btnText, flex: "none", minHeight: 38, padding: "0 14px", borderRadius: 999, background: "rgba(255,255,255,.06)", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontWeight: 700 }}><svg width="15" height="15" viewBox="0 0 256 256" aria-hidden="true"><path d="M176 40l40 40-40 40M216 80H72M80 136l-40 40 40 40M40 176h144" fill="none" stroke="currentColor" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round" /></svg>Trocar</button>}
             </div>
             <div style={{ marginTop: 12, height: 3, borderRadius: 2, background: C.raised, overflow: "hidden" }}><div style={{ width: pct + "%", height: "100%", backgroundImage: PROGRESS, transition: "width .3s" }} /></div>
 

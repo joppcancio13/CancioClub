@@ -2031,7 +2031,7 @@ function CancioClub() {
                             React.createElement("div", { style: { flex: 1 } },
                                 React.createElement("div", { style: { fontFamily: F.body, fontWeight: 700, fontSize: 15 } }, "Hora da reavaliação"),
                                 React.createElement("div", { style: { fontFamily: F.body, fontSize: 13, color: C.muted, marginTop: 2 } }, "Peso e medidas, 2 minutos. Seu professor compara com o início.")),
-                            React.createElement("span", { style: { fontFamily: F.body, fontWeight: 700, fontSize: 13, color: C.silver } }, "Fazer", React.createElement(Caret, null))),
+                            React.createElement("span", { style: { flex: "none", fontFamily: F.body, fontWeight: 800, fontSize: 13, color: C.bg, background: C.text, borderRadius: 999, padding: "9px 14px" } }, "Fazer")),
                         // o aluno vê só a observação do professor: os trechos que a anamnese acrescenta em `obs`
                         // ("... (relatado pelo aluno): ...") são anotação pro professor, escrita na 3ª pessoa
                         alunoObs && React.createElement("div", { style: { position: "relative", marginTop: 20 } }, obsChip(alunoObs))),

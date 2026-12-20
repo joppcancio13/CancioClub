@@ -19,10 +19,10 @@ function TabBarV3({ active, onChange, badge, hidden }) {
                     const on = k === active;
                     return (
                         <button key={k} type="button" onClick={() => onChange(k)} aria-label={label} aria-current={on ? "page" : undefined}
-                            style={{ position: "relative", height: 48, minWidth: 56, padding: on ? "0 18px" : "0 14px", borderRadius: 999, border: "none", background: on ? C.text : "transparent", color: on ? C.bg : C.text2, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontFamily: F.body, fontWeight: 700, fontSize: 15, cursor: "pointer", transition: "background .15s ease, padding .15s ease" }}>
-                            <svg width="22" height="22" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d={ICONS[k]} /></svg>
-                            {on && <span>{label}</span>}
-                            {k === "recados" && badge > 0 && !on && <span aria-hidden="true" style={{ position: "absolute", top: 9, right: 10, width: 8, height: 8, borderRadius: "50%", background: C.text }} />}
+                            style={{ position: "relative", height: 54, width: 72, padding: 0, borderRadius: 999, border: "none", background: on ? C.text : "transparent", color: on ? C.bg : C.text2, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, fontFamily: F.body, fontWeight: on ? 800 : 600, fontSize: 11, letterSpacing: ".01em", cursor: "pointer", transition: "background .15s ease, padding .15s ease" }}>
+                            <svg width="21" height="21" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d={ICONS[k]} /></svg>
+                            <span aria-hidden="true">{label}</span>
+                            {k === "recados" && badge > 0 && !on && <span aria-hidden="true" style={{ position: "absolute", top: 7, right: 20, width: 8, height: 8, borderRadius: "50%", background: C.text }} />}
                         </button>
                     );
                 })}
