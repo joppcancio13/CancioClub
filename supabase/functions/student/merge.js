@@ -147,6 +147,15 @@ function mergeStudentRow(cloud, incoming) {
     out.freezes = cf.month === inf.month ? { month: cf.month, used: Math.max(cf.used || 0, inf.used || 0) } : (inf.month > cf.month ? inf : cf);
     // recado: lido de qualquer lado = lido
     out.messages = unionById(c.messages, (i.messages || []).filter((m) => !m.studentId || m.studentId === c.id), (a, b) => ({ ...a, read: !!(a.read || b.read) }));
+    // v93: treino junto — quem grava é o servidor (index.ts, juntoJoin). Do celular só voltam registros
+    // com assinatura válida (index.ts confere ANTES de chamar esta função), somados por id; do parceiro,
+    // nome e foto só de quem aparece num registro. O código de 4 letras (juntoCode) fica com a nuvem.
+    out.together = unionById(c.together, (i.together || []).filter((e) => e && typeof e.sig === "string"));
+    const withIds = new Set(out.together.map((e) => e.withId));
+    const ppl = { ...(c.togetherPeople || {}) };
+    Object.entries(i.togetherPeople || {}).forEach(([k, v]) => { if (withIds.has(k) && !ppl[k] && v && typeof v === "object") ppl[k] = { name: String(v.name || "").slice(0, 24), photo: typeof v.photo === "string" && v.photo.length < 200000 ? v.photo : null }; });
+    if (out.together.length || Object.keys(ppl).length) out.togetherPeople = ppl;
+    if (!out.together.length && !c.together) delete out.together;
     // v92: o nome do treino extra (dayNames.livre) é do aluno; o resto dos nomes dos dias é do professor
     if (i.dayNames && has(i.dayNames, "livre")) out.dayNames = { ...(c.dayNames || {}), livre: String(i.dayNames.livre || "").slice(0, 40) };
     // archives, dayNames, cardio, nome, código, objetivo, obs, alerta clínico...: ficam com a nuvem

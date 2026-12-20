@@ -122,6 +122,9 @@ const L_MemberCard = () => import("./components/student/MemberCard");
 const MemberCard = lazyNamed(L_MemberCard, "MemberCard");
 const L_StudentProfile = () => import("./components/student/StudentProfile");
 const StudentProfile = lazyNamed(L_StudentProfile, "StudentProfile");
+const TogetherV3 = lazyNamed(() => import("./components/student/TogetherV3"), "TogetherV3"); // v93
+// v93: "treinos juntos" = dias com pelo menos um parceiro (treino em grupo conta uma vez)
+const togetherDays = (list) => [...new Set((list || []).map((e) => e.date))].sort();
 const L_DiaryCalendar = () => import("./components/student/DiaryCalendar");
 const DiaryCalendar = lazyNamed(L_DiaryCalendar, "DiaryCalendar");
 const PROF_SCREENS = [CardioSection, DadosV3, RecoverySection, BibliotecaV3, BulkLinkSheet, VolumeDashboard, SerieExport, CatalogPicker, ExerciseCard, AlunosV3, FichaV3, EditVolumeBlock, ExerciseSheet, CreateExercise, ExercisePageV3, EditExerciseList, AulaRestV3, MaisV3, DayToolsV3, VolumeFold, RendimentoV3, AulaV3, ProfInbox];
@@ -134,7 +137,7 @@ const L_CardioLive = () => import("./components/cardio/CardioLive");
 const CardioLive = lazyNamed(L_CardioLive, "CardioLive");
 const L_WelcomeV3 = () => import("./components/student/WelcomeV3");
 const WelcomeV3 = lazyNamed(L_WelcomeV3, "WelcomeV3");
-const ALUNO_SCREENS = [GoalCelebrate, CardioLive, CardioHistory, WelcomeV3, AssessmentInicial, Disclaimer, DayEntryScreen, FimV3, ForgotCode, CardioV3, AvisosV3, MyData, MemberCard, StudentProfile, DiaryCalendar];
+const ALUNO_SCREENS = [GoalCelebrate, CardioLive, CardioHistory, WelcomeV3, AssessmentInicial, Disclaimer, DayEntryScreen, FimV3, ForgotCode, CardioV3, AvisosV3, MyData, MemberCard, StudentProfile, DiaryCalendar, TogetherV3];
 
 // 652 linhas de desenho em canvas, só usadas quando o aluno termina um treino e vê a tela de
 // compartilhar — React.lazy adia esse download pro momento real de uso, não pro boot do app.
@@ -1192,6 +1195,13 @@ function CancioClub() {
         // o que não pode ir pro aparelho do aluno (clinicalAlert, privado) e as coleções agregadas
         // (que já são tratadas nas linhas abaixo, com formato próprio).
         const { checkins, bestStreak, archives, sessions, dayNames, cardio, cardioLog, recoveryLog, freezes, workouts, messages, updatedAt, clinicalAlert, ...studentFields } = found;
+        // v93: treino junto — o que já está no aparelho (vindo do servidor, assinado) soma com a nuvem
+        const mineSt = (p.students || []).find((x) => x.id === found.id);
+        if (mineSt && Array.isArray(mineSt.together) && mineSt.together.length) {
+            const have = new Set((studentFields.together || []).map((e) => e.id));
+            studentFields.together = [...(studentFields.together || []), ...mineSt.together.filter((e) => !have.has(e.id))];
+            studentFields.togetherPeople = { ...(mineSt.togetherPeople || {}), ...(studentFields.togetherPeople || {}) };
+        }
         return {
             ...p,
             students: [...others, studentFields],
@@ -1507,6 +1517,34 @@ function CancioClub() {
     // do fim do treino, com a data e a sequência daquele dia
     // v89: dia com treino e cardio pergunta qual compartilhar (antes só saía o de força)
     const [shareChoice, setShareChoice] = useState(null);
+    // v93: treinar junto — o servidor grava nas duas fichas; aqui só guarda o resultado e avisa o professor
+    const [togetherOpen, setTogetherOpen] = useState(false);
+    const todayWorkoutName = () => {
+        const k = todaySessionAluno ? todaySessionAluno.day : hojeKey; if (!k) return "";
+        const d = DAYS.find((x) => x.key === k);
+        return ((data.dayNames || {})[alunoId] || {})[k] || (d ? "Treino de " + d.full.toLowerCase() : "");
+    };
+    const juntoApi = (action, extra) => callStudentApi(action, { code: alunoStudent.code, ...extra });
+    const gotTogether = (items) => setData((p) => {
+        const st = (p.students || []).find((x) => x.id === alunoId); if (!st) return p;
+        const list = [...(st.together || [])], ppl = { ...(st.togetherPeople || {}) };
+        items.forEach(({ entry, personId, person }) => { if (entry && !list.some((e) => e.id === entry.id)) list.push(entry); if (person && personId) ppl[personId] = person; });
+        const next = { ...p, students: p.students.map((x) => (x.id === alunoId ? { ...x, together: list, togetherPeople: ppl } : x)) };
+        syncStudentToCloud(next, alunoId); return next;
+    });
+    const joinTogether = async (pin) => {
+        const r = await juntoApi("juntoJoin", { pin, date: todayISO(), workout: todayWorkoutName() });
+        const known = ((alunoStudent && alunoStudent.together) || []).some((e) => e.id === r.entry.id);
+        if (!known) { const e = r.entry, nm = r.person.name; sendMessage("Treinei junto com " + nm + " hoje" + (e.workout || e.withWorkout ? " (" + [e.workout && "eu: " + e.workout, e.withWorkout && nm + ": " + e.withWorkout].filter(Boolean).join(" · ") + ")" : "") + ".", alunoId); }
+        return r;
+    };
+    const shareTogether = (joined) => {
+        if (!alunoStudent || !joined || !joined.length) return;
+        const first = String(alunoStudent.name || "").trim().split(/\s+/)[0];
+        const all = [...((alunoStudent.together || [])), ...joined.map((j) => j.entry)];
+        setTogetherOpen(false);
+        setShareCard({ isTogether: true, targetDate: joined[0].entry.date, nth: togetherDays(all).length, me: { name: first, photo: alunoStudent.photo, workout: joined[0].entry.workout }, partners: joined.map((j) => ({ name: j.person.name, photo: j.person.photo, workout: j.entry.withWorkout })) });
+    };
     const shareSession = (s, only) => {
         if (!s || !alunoStudent) return;
         if (s.cardioOnly) { const c = [...(s.cardio || [])].sort((a, b) => cardioKm(b) - cardioKm(a))[0]; shareCardioEntry(c); return; }
@@ -1633,6 +1671,7 @@ function CancioClub() {
         null,
         null,
         null,
+        role === "aluno" && alunoStudent && togetherOpen && React.createElement(TogetherV3, { me: { name: alunoStudent.name, photo: alunoStudent.photo }, together: alunoStudent.together || [], people: alunoStudent.togetherPeople || {}, onStart: () => juntoApi("juntoStart", { workout: todayWorkoutName() }), onStatus: (since) => juntoApi("juntoStatus", { since }), onJoin: joinTogether, onGot: gotTogether, onShare: shareTogether, onClose: () => setTogetherOpen(false) }),
         role === "aluno" && alunoStudent && buildOpen && (() => { const wk = (data.workouts || {})[alunoId] || {}; const has = (wk.livre || []).length > 0; return React.createElement(OwnWorkoutBuilder, { initialName: has ? ((data.dayNames || {})[alunoId] || {}).livre : "", initialList: wk.livre || [], week: wk, onSave: saveOwnWorkout, onDelete: deleteOwnWorkout, onClose: () => setBuildOpen(false) }); })(),
         role === "aluno" && alunoStudent && welcomeOpen && React.createElement(WelcomeV3, { student: alunoStudent, onStart: () => { setWelcomeOpen(false); setAlunoTab("hoje"); window.scrollTo(0, 0); },
             onShare: () => { setWelcomeOpen(false); setShareCard({ isMember: true, name: alunoStudent.name, kind: memberKind(alunoStudent), memberNo: Number.isInteger(alunoStudent.memberNo) ? alunoStudent.memberNo : null, sinceLabel: fmtSince(alunoStudent.memberSince || alunoStudent.startDate || todayISO()) }); } }),
@@ -1709,7 +1748,7 @@ function CancioClub() {
         role === "aluno" && alunoStudent && avisosOpen && React.createElement("div", { role: "dialog", "aria-modal": "true", "aria-label": "Avisos", style: { position: "fixed", inset: 0, zIndex: 130, background: C.bg, overflowY: "auto" } }, React.createElement("div", { style: { maxWidth: 620, margin: "0 auto", padding: "calc(16px + env(safe-area-inset-top, 0px)) 20px 40px" } }, React.createElement(AvisosV3, { kind: "student", auth: { code: alunoStudent.code }, backLabel: "Perfil", onBack: () => setAvisosOpen(false) }))),
         role === "aluno" && alunoStudent && monthOpen && React.createElement(MonthRecap, { studentName: alunoStudent.name, week, sessions: (data.sessions || {})[alunoId] || [], year: monthOpen.year, month: monthOpen.month, onClose: () => setMonthOpen(null) }),
         role === "aluno" && alunoStudent && weekOpen && React.createElement(WeekSummary, { studentName: alunoStudent.name, week, sessions: (data.sessions || {})[alunoId] || [], weeklyTarget, onClose: () => setWeekOpen(false) }),
-        role === "aluno" && alunoStudent && profileOpen && React.createElement(StudentProfile, { key: "perfil-" + profileKey, onOpenWeek: () => setWeekOpen(true), onOpenAvisos: () => setAvisosOpen(true), student: alunoStudent, diaryCount: (diary || []).length, calories: kcalSummary(diary, bodyOf(alunoStudent), todayISO()), goalCtx: goalCtxAluno, onShareGoal: shareGoal, weekly: weeklyAluno, startView: profileStart && profileStart.view, startGoal: profileStart && profileStart.goal, cardioRow: (() => { const cl = cardioList(data, alunoId); if (!cl.length) return { sub: "Corrida, caminhada e bike com GPS", onOpen: () => setCardioHistOpen(true) }; const m = cardioTotals(cl, todayISO()).month; return { sub: (m.count ? m.count + (m.count === 1 ? " atividade" : " atividades") + " neste mês · " + (m.sec >= 3600 ? Math.floor(m.sec / 3600) + "h" + String(Math.round((m.sec % 3600) / 60)).padStart(2, "0") : Math.round(m.sec / 60) + " min") : cl.length + (cl.length === 1 ? " atividade" : " atividades") + " no histórico"), onOpen: () => setCardioHistOpen(true) }; })(), diaryView: React.createElement(DiaryCalendar, { diary: diary, records: records, month: diaryMonth, onMonthChange: changeDiaryMonth, onShare: role === "aluno" ? shareSession : null }), week: (data.workouts || {})[alunoId] || emptyWeek(), checkins: (data.checkins || {})[alunoId] || [], freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify: async () => setNotifPerm(await askNotify()), onUpdate: (patch) => updateStudent(alunoId, patch), onOpenCard: () => setMemberCardOpen(true), onOpenSelo: () => setLogoCard(true), onOpenMyData: () => setMyDataOpen(true), onOpenReassess: () => setReassessOpen(true), onMessage: () => { setProfileOpen(false); setAlunoTab("recados"); window.scrollTo(0, 0); }, onLogout: () => { setProfileOpen(false); logout(); }, onClose: () => setProfileOpen(false),
+        role === "aluno" && alunoStudent && profileOpen && React.createElement(StudentProfile, { key: "perfil-" + profileKey, onOpenTogether: () => setTogetherOpen(true), onOpenWeek: () => setWeekOpen(true), onOpenAvisos: () => setAvisosOpen(true), student: alunoStudent, diaryCount: (diary || []).length, calories: kcalSummary(diary, bodyOf(alunoStudent), todayISO()), goalCtx: goalCtxAluno, onShareGoal: shareGoal, weekly: weeklyAluno, startView: profileStart && profileStart.view, startGoal: profileStart && profileStart.goal, cardioRow: (() => { const cl = cardioList(data, alunoId); if (!cl.length) return { sub: "Corrida, caminhada e bike com GPS", onOpen: () => setCardioHistOpen(true) }; const m = cardioTotals(cl, todayISO()).month; return { sub: (m.count ? m.count + (m.count === 1 ? " atividade" : " atividades") + " neste mês · " + (m.sec >= 3600 ? Math.floor(m.sec / 3600) + "h" + String(Math.round((m.sec % 3600) / 60)).padStart(2, "0") : Math.round(m.sec / 60) + " min") : cl.length + (cl.length === 1 ? " atividade" : " atividades") + " no histórico"), onOpen: () => setCardioHistOpen(true) }; })(), diaryView: React.createElement(DiaryCalendar, { diary: diary, records: records, month: diaryMonth, onMonthChange: changeDiaryMonth, onShare: role === "aluno" ? shareSession : null }), week: (data.workouts || {})[alunoId] || emptyWeek(), checkins: (data.checkins || {})[alunoId] || [], freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify: async () => setNotifPerm(await askNotify()), onUpdate: (patch) => updateStudent(alunoId, patch), onOpenCard: () => setMemberCardOpen(true), onOpenSelo: () => setLogoCard(true), onOpenMyData: () => setMyDataOpen(true), onOpenReassess: () => setReassessOpen(true), onMessage: () => { setProfileOpen(false); setAlunoTab("recados"); window.scrollTo(0, 0); }, onLogout: () => { setProfileOpen(false); logout(); }, onClose: () => setProfileOpen(false),
             todayDone: todaySessionAluno ? { name: ((data.dayNames || {})[alunoId] || {})[todaySessionAluno.day] || "Treino", onView: () => { setDay(todaySessionAluno.day); setAlunoTab("treino"); setProfileOpen(false); window.scrollTo(0, 0); } } : null }),
         // abas (20/nov): no nível de cima, pra continuarem à mostra com o Perfil aberto. Só depois do termo e da anamnese.
         role === "aluno" && alunoStudent && alunoStudent.ackAt && alunoStudent.consentAt && alunoStudent.assessmentAt && !assessmentJustDone && React.createElement(TabBarV3, {
@@ -2037,7 +2076,7 @@ function CancioClub() {
                         return { pct: Math.round(ev.pct * 100), text: ev.missing.charAt(0).toUpperCase() + ev.missing.slice(1) + " pra meta", sub: "Hoje tem " + ev.goal.exercise + " · meta " + ev.targetTxt, onOpen: () => { setProfileStart({ view: "metas", goal: ev.id }); setProfileKey((n) => n + 1); setProfileOpen(true); } };
                     })(),
                     sessions: (data.sessions || {})[alunoId] || [], recovery: ((data.recoveryLog || {})[alunoId] || {})[todayISO()] || { hydration: false, sleep: false, mobility: false },
-                    onToggleRecovery: toggleRecovery, onCloseRest: () => finalizeWorkout("descanso", { dayKey: todayKey }), onSwapDay: swapHoje, onBuild: () => setBuildOpen(true),
+                    onToggleRecovery: toggleRecovery, onCloseRest: () => finalizeWorkout("descanso", { dayKey: todayKey }), onSwapDay: swapHoje, onBuild: () => setBuildOpen(true), onTogether: () => setTogetherOpen(true), togetherCount: togetherDays(alunoStudent && alunoStudent.together).length,
                     week, dayNames: (data.dayNames || {})[alunoId] || {}, cardio: cardioFocus,
                     dayDone: !!todaySessionAluno,
                     inProgress: (week[hojeKey] || []).some((ex) => (ex.history || []).some((h) => h.date === todayISO() && Array.isArray(h.entries) && h.entries.length)),

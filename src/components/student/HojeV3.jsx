@@ -35,7 +35,7 @@ function estimateMinutes(rows, targetDuration) {
 }
 
 function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDate, week, dayNames, cardio, dayDone, inProgress, lastProfMsg, unreadFromProf,
-    sessions, recovery, onToggleRecovery, onCloseRest, onSwapDay, onStart, onShare, onOpenRecados, onCardio, banners, goalHint, feel, onFeel, onTellProf, weekly, onOpenBadges, onBuild }) {
+    sessions, recovery, onToggleRecovery, onCloseRest, onSwapDay, onStart, onShare, onOpenRecados, onCardio, banners, goalHint, feel, onFeel, onTellProf, weekly, onOpenBadges, onBuild, onTogether, togetherCount }) {
     // dayKey: o dia da ficha que o aluno vai treinar hoje (o da semana, ou o que ele trocou em "Treinar outro dia")
     const k = dayKey || todayKey;
     const [swapOpen, setSwapOpen] = useState(false);
@@ -155,6 +155,19 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
                     <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                         <span style={{ fontSize: 15, fontWeight: 700 }}>{own.length ? ownName : "Montar meu treino"}</span>
                         <span style={{ fontSize: 13, color: C.text3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{own.length ? "Seu treino extra · " + own.length + (own.length === 1 ? " exercício" : " exercícios") + " · editar" : "Um treino extra, do seu jeito"}</span>
+                    </span>
+                    <Caret />
+                </button>
+            )}
+
+            {/* v93: treinar junto com outro aluno do Club (código de 4 letras) */}
+            {onTogether && state !== "empty" && (
+                <button type="button" className="cc-tap" onClick={() => { haptic("tick"); onTogether(); }}
+                    style={{ width: "100%", minHeight: 64, padding: "10px 0", border: "none", borderBottom: "1px solid " + C.line, background: "none", color: C.text, display: "flex", alignItems: "center", gap: 14, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
+                    <ProfileGlyph name="together" />
+                    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                        <span style={{ fontSize: 15, fontWeight: 700 }}>Treinar junto</span>
+                        <span style={{ fontSize: 13, color: C.text3 }}>{togetherCount ? togetherCount + (togetherCount === 1 ? " treino junto" : " treinos juntos") + " · registrar outro" : "Com alguém do Club? Conta pros dois"}</span>
                     </span>
                     <Caret />
                 </button>

@@ -64,7 +64,7 @@ function Spark({ pts, h, stroke }) {
 }
 
 const kcalN = (v) => Math.round(v).toLocaleString("pt-BR");
-function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify, onUpdate, onOpenCard, onOpenSelo, onOpenMyData, onOpenReassess, onMessage, onLogout, onClose, todayDone, diaryView, diaryCount, onOpenWeek, onOpenAvisos, cardioRow, calories, goalCtx, onShareGoal, startView, startGoal, weekly }) {
+function StudentProfile({ onOpenTogether, student, week, checkins, freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify, onUpdate, onOpenCard, onOpenSelo, onOpenMyData, onOpenReassess, onMessage, onLogout, onClose, todayDone, diaryView, diaryCount, onOpenWeek, onOpenAvisos, cardioRow, calories, goalCtx, onShareGoal, startView, startGoal, weekly }) {
     const [view, setView] = useState(startView || null);
     const [contact, setContact] = useState(null);
     const [goalForm, setGoalForm] = useState(null);
@@ -96,7 +96,8 @@ function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTa
         ...goals.map((g) => { const r = records.find((x) => x.name.trim().toLowerCase() === String(g.exercise).trim().toLowerCase()); return { id: g.id, name: `${g.exercise} ${kgs(g.target)} kg`, cur: r ? r.best : 0, target: g.target, unit: "kg" }; }),
     ].filter(Boolean);
     // conquistas (20/nov): três trilhas com data e progresso — ver AchievementsV3
-    const tracks = achievementTracks({ freqTotal, bestStreak, checkins, prDates, memberSince: student.memberSince || student.startDate || student.assessmentAt });
+    const togetherDates = [...new Set((student.together || []).map((e) => e.date))].sort(); // v93: treinos juntos (dias)
+    const tracks = achievementTracks({ freqTotal, bestStreak, checkins, prDates, togetherDates, memberSince: student.memberSince || student.startDate || student.assessmentAt });
     const ach = achievementSummary(tracks);
     const phone = student.contactPhone ?? a.whatsapp ?? "", email = student.contactEmail ?? "";
 
@@ -193,7 +194,7 @@ function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTa
     const sec = (t) => React.createElement("span", { key: "s-" + t, style: { ...label, marginTop: 10, marginBottom: -4 } }, t);
     const val = (v, u) => React.createElement(React.Fragment, null, v, u && React.createElement("span", { style: { fontSize: 13, color: C.text3, fontWeight: 600, marginLeft: 3 } }, u));
     // linha com número: título + linha curta à esquerda, número (e mini gráfico) à direita
-    const ROW_ICON = { evo: "chart", rec: "trophy", metas: "target", corpo: "camera", selos: "medal", conq: "star", diario: "book", semana: "calendar", cardio: "route", kcal: "flame", cart: "card", selo: "seal", convite: "userPlus", ajustes: "gear" };
+    const ROW_ICON = { evo: "chart", rec: "trophy", metas: "target", corpo: "camera", selos: "medal", conq: "star", diario: "book", semana: "calendar", cardio: "route", kcal: "flame", cart: "card", selo: "seal", convite: "userPlus", ajustes: "gear", junto: "together" };
     const stat = (key, title, sub, value, onClick, spark) => React.createElement("button", { key, className: "cc-tap", onClick, style: { minHeight: 64, display: "flex", alignItems: "center", gap: 14, padding: "10px 0", border: "none", borderBottom: `1px solid ${C.line}`, background: "none", cursor: "pointer", textAlign: "left", fontFamily: F.body, color: C.text } },
         ROW_ICON[key] && React.createElement(ProfileGlyph, { name: ROW_ICON[key] }),
         React.createElement("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 } },
@@ -232,6 +233,7 @@ function StudentProfile({ student, week, checkins, freqTotal, freqWeek, weeklyTa
         sec("HISTÓRICO"),
         list(
             diaryView && stat("diario", "Diário", "Seus treinos dia a dia", diaryCount ? val(diaryCount, diaryCount === 1 ? "treino" : "treinos") : null, () => setView("diario")),
+            onOpenTogether && stat("junto", "Treinar junto", togetherDates.length ? "com " + [...new Set((student.together || []).map((e) => ((student.togetherPeople || {})[e.withId] || {}).name || e.withName))].slice(0, 3).join(", ") : "Treinou com alguém do Club? Registre aqui", togetherDates.length ? val(togetherDates.length, togetherDates.length === 1 ? "treino" : "treinos") : null, onOpenTogether),
             onOpenWeek && stat("semana", "Resumo da semana", "Treinos, recordes e séries da semana", null, onOpenWeek),
             cardioRow && stat("cardio", "Cardio", cardioRow.sub, null, cardioRow.onOpen),
             calories && stat("kcal", "Calorias", calories.week ? "gasto estimado em treinos nesta semana" : "Estimativa do gasto nos treinos", calories.week ? val("~" + kcalN(calories.week), "kcal") : null, () => setView("calorias"))),

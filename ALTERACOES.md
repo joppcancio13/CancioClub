@@ -422,3 +422,11 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - **Sincronização:** função student (merge.js) aceita do aluno a lista do dia "livre" e o nome dele, somando o histórico; a ficha do professor continua protegida. No app, o dia "livre" usa a cópia mais nova (planAt).
   Arquivos: student/OwnWorkoutBuilder.jsx (novo), student/ProfileGlyph.jsx, student/HojeV3.jsx, App.jsx, utils/merge.js, supabase/functions/student/merge.js
 - Cache v92.
+
+## v93 — treinar junto
+- **Treinar junto** (Hoje e Perfil): um aluno mostra um código de 4 letras (vale 10 min), o outro digita no celular dele. O código serve pra mais de um parceiro (grupo conta).
+- Cada um vê do outro só o primeiro nome, a foto e o treino do dia. Treino em grupo no mesmo dia conta uma vez.
+- No Perfil: contador, parceiros e últimos treinos juntos; nova trilha "Treinos juntos" nas Conquistas (1, 5, 10, 25); card "Treino junto Nº X" no compartilhar; recado pro professor de quem digitou o código.
+- **Servidor:** função student ganha juntoStart/juntoJoin/juntoStatus (together.js). O servidor grava o registro nas fichas de todos e assina (HMAC); na sincronização só volta registro com assinatura válida. Código errado conta no limite de tentativas.
+  Arquivos: student/TogetherV3.jsx (novo), student/ProfileGlyph.jsx, student/HojeV3.jsx, student/StudentProfile.jsx, student/AchievementsV3.jsx, share/ShareStudio.jsx, App.jsx, supabase/functions/student/{index.ts, merge.js, together.js}
+- Cache v93.

@@ -11,7 +11,7 @@ const addMonths = (iso, n) => { const d = new Date(String(iso).slice(0, 10) + "T
 const monthsSince = (iso) => { if (!iso) return 0; const a = new Date(String(iso).slice(0, 10) + "T12:00:00"), b = new Date(); let m = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth()); if (b.getDate() < a.getDate()) m -= 1; return Math.max(0, m); };
 
 // as trilhas, já com o que foi ganho, quando, e o próximo passo de cada linha
-function achievementTracks({ freqTotal = 0, bestStreak = 0, checkins = [], prDates = [], memberSince }) {
+function achievementTracks({ freqTotal = 0, bestStreak = 0, checkins = [], prDates = [], memberSince, togetherDates = [] }) {
     const days = [...new Set(checkins || [])].sort();
     const prs = [...(prDates || [])].sort();
     const months = monthsSince(memberSince);
@@ -29,6 +29,7 @@ function achievementTracks({ freqTotal = 0, bestStreak = 0, checkins = [], prDat
             line("recordes", "Recordes batidos", prs.length, [1, 5, 10, 25, 50], ["recorde", "recordes"], (n) => prs[n - 1] || null),
         ] },
         { id: "clube", title: "Clube", sub: "Tempo de casa no Cancio Club", lines: [
+            line("junto", "Treinos juntos", togetherDates.length, [1, 5, 10, 25], ["treino junto", "treinos juntos"], (n) => togetherDates[n - 1] || null), // v93
             line("meses", "Meses no Club", months, [1, 3, 6, 12, 24], ["mês", "meses"], (n) => (memberSince ? addMonths(memberSince, n) : null)),
         ] },
     ];

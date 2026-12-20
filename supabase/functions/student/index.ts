@@ -14,6 +14,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { mergeStudentRow, publicStudentView } from "./merge.js";
+import { PIN_TTL_MS, randomPin, normPin, activePin, makePair, withEntry, verifiedEntries } from "./together.js";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -137,6 +138,8 @@ Deno.serve(async (req: Request) => {
     if (incoming.id !== row.data.id || incoming.code !== code) {
       return json({ error: "não autorizado a gravar nesse registro" }, 403);
     }
+    // v93: treino junto — só volta pra ficha o registro que este servidor assinou (ver together.js)
+    incoming.together = await verifiedEntries(SERVICE_ROLE_KEY, row.data.id, incoming.together);
     const merged = mergeStudentRow(row.data, incoming);
     const { error: upErr } = await admin
       .from("cancio")
@@ -168,6 +171,54 @@ Deno.serve(async (req: Request) => {
     if (stErr) return json({ error: "erro ao guardar a foto" }, 500);
     const { data: pub } = admin.storage.from("cardio-photos").getPublicUrl(path);
     return json({ url: pub.publicUrl });
+  }
+
+  // v93: treinar junto. "juntoStart": quem mostra pede um código de 4 letras (vale 10 min).
+  // "juntoJoin": o parceiro digita o código; o servidor grava o registro nas DUAS fichas.
+  // "juntoStatus": quem mostrou o código pergunta se o parceiro já entrou.
+  if (action === "juntoStart") {
+    let pin = randomPin();
+    for (let t = 0; t < 6; t++) {
+      const { data: clash } = await admin.from("cancio").select("id").like("id", "student_%").eq("data->juntoCode->>pin", pin).neq("id", row.id).limit(1);
+      if (!clash || !clash.length) break;
+      pin = randomPin();
+    }
+    const juntoCode = { pin, exp: Date.now() + PIN_TTL_MS, workout: typeof body?.workout === "string" ? body.workout.slice(0, 40) : "", since: Date.now() };
+    const { error: upErr } = await admin.from("cancio").update({ data: { ...row.data, juntoCode } }).eq("id", row.id);
+    if (upErr) return json({ error: "erro ao gravar" }, 500);
+    return json({ pin, exp: juntoCode.exp });
+  }
+
+  if (action === "juntoJoin") {
+    const pin = normPin(body?.pin);
+    if (pin.length !== 4) return json({ error: "O código tem 4 letras." }, 400);
+    const now = Date.now();
+    const { data: cands } = await admin.from("cancio").select("*").like("id", "student_%").eq("data->juntoCode->>pin", pin).limit(5);
+    const other = (cands || []).find((r) => r.id !== row.id && activePin(r.data, now));
+    if (!other) {
+      if ((cands || []).some((r) => r.id === row.id)) return json({ error: "Esse é o seu próprio código. Peça o código do seu parceiro." }, 400);
+      await recordLoginFailure(admin, ip);
+      return json({ error: "Código não encontrado ou vencido. Peça um novo." }, 404);
+    }
+    const pair = await makePair(SERVICE_ROLE_KEY, row.data, other.data, { date: body?.date, workout: body?.workout, now });
+    const already = (Array.isArray(row.data.together) ? row.data.together : []).find((e) => e && e.id === pair.forJoiner.id);
+    const mine = withEntry(row.data, pair.forJoiner, other.data.id, pair.personOfShower);
+    const theirs = withEntry(other.data, pair.forShower, row.data.id, pair.personOfJoiner); // o código segue valendo: grupo de 3+ também conta
+    const [a, b] = await Promise.all([
+      admin.from("cancio").update({ data: { ...mine, updatedAt: now } }).eq("id", row.id),
+      admin.from("cancio").update({ data: { ...theirs, updatedAt: now } }).eq("id", other.id),
+    ]);
+    if (a.error || b.error) return json({ error: "erro ao gravar" }, 500);
+    return json({ entry: already || pair.forJoiner, personId: other.data.id, person: pair.personOfShower });
+  }
+
+  if (action === "juntoStatus") {
+    // since vem do próprio servidor (exp do código − 10 min): sem depender do relógio do celular
+    const since = Number(body?.since) || 0;
+    const ppl = row.data.togetherPeople || {};
+    const list = (Array.isArray(row.data.together) ? row.data.together : []).filter((e) => e && e.at >= since);
+    const j = activePin(row.data, Date.now());
+    return json({ entries: list.map((e) => ({ entry: e, personId: e.withId, person: ppl[e.withId] || { name: e.withName, photo: null } })), waiting: !!j, exp: j ? j.exp : 0 });
   }
 
   return json({ error: "ação desconhecida" }, 400);

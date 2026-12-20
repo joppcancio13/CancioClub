@@ -187,6 +187,35 @@ function drawMember(ctx, data, ball) {
     ctx.fillStyle = "#5A6273"; font(ctx, 400, 28); ctx.fillText("cancioclub.netlify.app", W / 2, SAFE_B); ctx.textAlign = "left";
 }
 
+// v93: treino junto — as fotos em círculos, os nomes e o treino de cada um
+function circlePhoto(ctx, img, cx, cy, r, name) {
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r + 12, 0, Math.PI * 2); ctx.fillStyle = INK; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+    if (img) { const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, k = Math.max((2 * r) / iw, (2 * r) / ih); safeDraw(ctx, img, cx - (iw * k) / 2, cy - (ih * k) / 2, iw * k, ih * k); }
+    else { ctx.fillStyle = "#1A1D24"; ctx.fillRect(cx - r, cy - r, 2 * r, 2 * r); ctx.fillStyle = "#C6D2E4"; font(ctx, 900, r * 0.8, "expanded"); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(name || "?").charAt(0).toUpperCase(), cx, cy + 4); ctx.textBaseline = "alphabetic"; }
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.strokeStyle = silverFill(ctx, cx - r, cy - r, cx + r, cy + r); ctx.lineWidth = 5; ctx.stroke();
+}
+function drawTogether(ctx, data, ball, pics) {
+    ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H);
+    const L = 72, R = W - 72;
+    const glow = ctx.createRadialGradient(W / 2, 820, 60, W / 2, 820, 760); glow.addColorStop(0, "rgba(198,210,228,.16)"); glow.addColorStop(1, "rgba(198,210,228,0)"); if (!NOBG) { ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H); }
+    safeDraw(ctx, hq(ball.small, 64), L, SAFE_T - 40, 64, 64);
+    ctx.fillStyle = TEXT; font(ctx, 900, 30, "expanded"); spaced(ctx, "CANCIO CLUB", L + 84, SAFE_T + 4, 5);
+    ctx.fillStyle = MUTED; font(ctx, 500, 26); spaced(ctx, dateTag(data.targetDate), R, SAFE_T + 4, 2, "right");
+    const people = [data.me || {}, ...(data.partners || [])].slice(0, 4), n = people.length;
+    ctx.fillStyle = "#C6D2E4"; font(ctx, 700, 28); spaced(ctx, "TREINO JUNTO" + (data.nth ? " · Nº " + data.nth : ""), W / 2, 540, 10, "center");
+    const r = n <= 2 ? 170 : n === 3 ? 140 : 118, step = r * 2 - 46, cy = 800, x0 = W / 2 - ((n - 1) * step) / 2;
+    people.forEach((pp, i) => circlePhoto(ctx, (pics || [])[i], x0 + i * step, cy, r, pp.name));
+    const names = people.map((pp) => String(pp.name || "").toUpperCase()).join(" + ");
+    ctx.fillStyle = TEXT; fitSize(ctx, names, 900, 112, R - L, 54, "expanded"); ctx.textAlign = "center"; ctx.fillText(fitText(ctx, names, R - L), W / 2, cy + r + 190);
+    let y = cy + r + 290;
+    people.forEach((pp) => { if (!pp.workout) return; ctx.fillStyle = "#AEB7C6"; font(ctx, 500, 38); ctx.fillText(fitText(ctx, pp.name + " · " + pp.workout, R - L), W / 2, y); y += 62; });
+    ctx.fillStyle = LINE; ctx.fillRect(W / 2 - 60, Math.max(y + 30, 1400), 120, 2);
+    ctx.fillStyle = TEXT; font(ctx, 700, 40); ctx.fillText("Treinar junto é mais fácil.", W / 2, Math.max(y + 120, 1490));
+    ctx.fillStyle = "#5A6273"; font(ctx, 400, 28); ctx.fillText("Treino no Cancio Club", W / 2, SAFE_B); ctx.textAlign = "left";
+}
+
 function shadowOn(ctx) { ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 22; ctx.shadowOffsetY = 3; }
 function shadowOff(ctx) { ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; }
 
@@ -509,6 +538,8 @@ function ShareStudio({ data, onClose }) {
     const [ink, setInk] = useState("light"); // v90: letras brancas ou escuras nas figurinhas
     const [photo, setPhoto] = useState(null);
     const [ready, setReady] = useState(false);
+    const [pics, setPics] = useState(null); // v93: fotos do card "treino junto"
+    useEffect(() => { if (!data || !data.isTogether) return; let off = false; Promise.all([data.me, ...(data.partners || [])].slice(0, 4).map((pp) => (pp && pp.photo ? loadImg(pp.photo) : Promise.resolve(null)))).then((a) => { if (!off) setPics(a); }); return () => { off = true; }; }, [data]);
     // cardio com foto do painel (16/dez): abre em Números já sobre a foto
     useEffect(() => { const ph = data && data.isCardio && data.cardio && data.cardio.photo; if (!ph) return; let off = false; (String(ph).startsWith("data:") ? Promise.resolve(ph) : fetch(ph).then((r) => r.blob()).then((b) => URL.createObjectURL(b))).then(loadImg).catch(() => null).then((img) => { if (!off && img) { setPhoto(img); setMode("numeros"); } }); return () => { off = true; }; }, []);
     const [busy, setBusy] = useState(false);
@@ -537,6 +568,7 @@ function ShareStudio({ data, onClose }) {
         else if (data.isWeeklySummary) drawWeekly(ctx, data, ballRef.current);
         else if (data.isRecord) drawRecord(ctx, data, ballRef.current);
         else if (data.isMember) drawMember(ctx, data, ballRef.current);
+        else if (data.isTogether) drawTogether(ctx, data, ballRef.current, pics);
         else if (data.isRestDay) drawRest(ctx, data, ballRef.current);
         else if (mode === "card") drawCard(ctx, s, ballRef.current, phrase);
         else if (isNew) sticker(factsWorkout(s));
@@ -546,16 +578,16 @@ function ShareStudio({ data, onClose }) {
             else { if (!photo && isNew) cropToContent(cv); if (ink === "dark") invertInk(cv); if (photo) underlayPhoto(cv, photo); }
         } catch (e) { console.error("Cancio: figurinha", e); }
         NOBG = false;
-    }, [ready, mode, photo, s, cs, phrase, fmt, ink]);
+    }, [ready, mode, photo, s, cs, phrase, fmt, ink, pics]);
     const blob = () => new Promise((r) => canvasRef.current.toBlob(r, "image/png"));
     const fname = () => { let n = mode === "card" && fmt !== "story" ? fname0().replace(".png", "-" + fmt + ".png") : fname0(); if (stickerOut && ink === "dark") n = n.replace(".png", "-escura.png"); return n; };
-    const fname0 = () => goal ? `cancio-meta-${mode}${photo && mode !== "card" ? "-foto" : ""}.png` : cardio ? `cancio-cardio-${mode}${photo && mode !== "card" ? "-foto" : ""}.png` : data.isRecord ? "cancio-recorde.png" : data.isMember ? "cancio-membro.png" : `cancio-${mode}${photo && mode !== "card" ? "-foto" : ""}.png`;
+    const fname0 = () => data.isTogether ? "cancio-treino-junto.png" : goal ? `cancio-meta-${mode}${photo && mode !== "card" ? "-foto" : ""}.png` : cardio ? `cancio-cardio-${mode}${photo && mode !== "card" ? "-foto" : ""}.png` : data.isRecord ? "cancio-recorde.png" : data.isMember ? "cancio-membro.png" : `cancio-${mode}${photo && mode !== "card" ? "-foto" : ""}.png`;
     const flash = (t) => { setToast(t); setTimeout(() => setToast(null), 2200); };
     const download = async () => { setBusy(true); try { const b = await blob(); const url = URL.createObjectURL(b); const a = document.createElement("a"); a.href = url; a.download = fname(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); flash("PNG salvo"); } finally { setBusy(false); } };
     const share = async () => { setBusy(true); try { const b = await blob(); const file = new File([b], fname(), { type: "image/png" }); if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) { if (e && e.name !== "AbortError") throw e; } } else { await download(); } } catch (e) { flash("Não deu pra compartilhar. Tente baixar."); } finally { setBusy(false); } };
     const pickPhoto = (e) => { const f = e.target.files && e.target.files[0]; if (!f) return; const url = URL.createObjectURL(f); loadImg(url).then((img) => { setPhoto(img); if (mode === "card") setMode("numeros"); }); e.target.value = ""; };
 
-    const workout = !goal && !cardio && !data.isRestDay && !data.isWeeklySummary && !data.isRecord && !data.isMember;
+    const workout = !goal && !cardio && !data.isRestDay && !data.isWeeklySummary && !data.isRecord && !data.isMember && !data.isTogether;
     const tabs = workout || cardio || goal;
     const idx = modes.findIndex(([k]) => k === mode);
     const go = (d) => { const n = idx + d; if (n >= 0 && n < modes.length) setMode(modes[n][0]); };

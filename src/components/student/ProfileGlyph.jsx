@@ -91,6 +91,12 @@ const G = {
         <circle cx="38" cy="10" r="8" fill={D} />
         <path d="M38 5.5v9M33.5 10h9" stroke={s} strokeWidth="3" strokeLinecap="round" />
     </>,
+    together: (s) => <>
+        <circle cx="30" cy="16" r="5.5" fill={s} opacity=".65" />
+        <path d="M26 25.6c1.3-.4 2.6-.6 4-.6 5.8 0 10 4.6 10 11H30.5c0-4-1.6-7.7-4.5-10.4z" fill={s} opacity=".65" />
+        <circle cx="18" cy="17" r="6.5" fill={s} />
+        <path d="M6 38c0-7.2 5.4-12.5 12-12.5S30 30.8 30 38z" fill={s} />
+    </>,
     gear: (s) => <>
         {Array.from({ length: 8 }, (_, i) => <rect key={i} x="21" y="3.5" width="6" height="10" rx="2" fill={s} transform={`rotate(${i * 45} 24 24)`} />)}
         <circle cx="24" cy="24" r="13.5" fill={s} />
