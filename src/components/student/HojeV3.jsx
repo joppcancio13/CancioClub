@@ -5,7 +5,7 @@ import { haptic } from "../../utils/misc";
 import { Icon, Caret } from "../shared/Icon";
 import { ProfileGlyph } from "./ProfileGlyph";
 import { describe } from "./WorkoutV3";
-import { CheckinCard, ChallengesCard } from "./WeeklyV3";
+import { CheckinCard } from "./WeeklyV3";
 
 // Tela "Hoje" do aluno — design v3 (design/v3/README.md · "Hoje"; decisões em design/v3/DECISOES.md).
 // Saudação + nome, semana e sequência, card do dia em 4 estados (treino do dia, já feito, descanso,
@@ -23,8 +23,6 @@ const WD = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const mondayOf = (iso) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
 // recuperação ativa (39): os 3 itens que o app já guarda por dia
 const REC = [["hydration", "Hidratação", "2 litros de água"], ["sleep", "Sono", "7 horas ou mais"], ["mobility", "Mobilidade", "10 min, sem pressa"]];
-// reflexos prata em losango no fundo (44b) — o selo grande saiu
-const SPARKS = [[8, 40, 10, 0.5], [18, 22, 6, 0.35], [80, 60, 12, 0.45], [64, 30, 5, 0.3], [88, 140, 7, 0.35], [44, 96, 4, 0.25]];
 
 function estimateMinutes(rows, targetDuration) {
     const m = String(targetDuration || "").match(/\d+/);
@@ -35,11 +33,10 @@ function estimateMinutes(rows, targetDuration) {
 }
 
 function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDate, week, dayNames, cardio, dayDone, inProgress, lastProfMsg, unreadFromProf,
-    sessions, recovery, onToggleRecovery, onCloseRest, onSwapDay, onStart, onShare, onOpenRecados, onCardio, banners, goalHint, feel, onFeel, onTellProf, weekly, onOpenBadges, onBuild, myItems, onTogether, togetherCount }) {
+    sessions, recovery, onToggleRecovery, onCloseRest, onSwapDay, onStart, onShare, onOpenRecados, onCardio, banners, goalHint, feel, onFeel, onTellProf, weekly, onOpenBadges, onBuild, myItems, onTogether, togetherCount, onOpenPerfil }) {
     // dayKey: o dia da ficha que o aluno vai treinar hoje (o da semana, ou o que ele trocou em "Treinar outro dia")
     const k = dayKey || todayKey;
     const [swapOpen, setSwapOpen] = useState(false);
-    const [listOpen, setListOpen] = useState(false); // lista dos exercícios do dia, recolhida
     const list = (week && week[k]) || [];
     const rows = list.map((ex) => describe(ex, dayDate));
     const dayName = (dayNames && dayNames[k]) || "";
@@ -63,138 +60,137 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
         : state === "rest" && onCloseRest ? { label: "Fechar o dia · " + recN + " de " + REC.length, onClick: () => { haptic("confirm"); onCloseRest(); } } : null;
     const canSwap = state === "train" && !inProgress && (fichaDays.length > 1 || own.length) && onSwapDay;
 
+    // A2 (21/dez): tudo na Archivo estreita, sem brilhos de fundo, sem card dentro de card,
+    // botão principal dentro da seção do treino e check-in recolhido numa linha
+    const LAB = { fontFamily: F.display, fontSize: 13, fontWeight: 800, fontStretch: "75%", letterSpacing: "0.06em", textTransform: "uppercase", color: C.text3 };
+    const ACT = { fontFamily: F.display, fontSize: 15, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase" };
+    const NUM = { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", ...num };
+    const textBtn = { minHeight: 44, padding: 0, border: "none", background: "none", color: C.text2, cursor: "pointer", ...ACT };
+    const lineRow = { width: "100%", minHeight: 64, padding: "14px 0", border: "none", borderBottom: "1px solid " + C.line, background: "none", color: C.text, display: "flex", alignItems: "center", gap: 12, textAlign: "left", cursor: "pointer", fontFamily: F.body, fontStretch: "87.5%" };
+    const dateLabel = (() => { const d = new Date(dayDate + "T12:00:00"); const wd = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"][d.getDay()]; const mo = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"][d.getMonth()]; return wd + ", " + d.getDate() + " de " + mo; })();
+    const helloName = String(student.name || "").split(" ")[0];
+    const initials = String(student.name || "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+    // a semana (seg a dom): feito, planejado, hoje ou folga
+    const weekDays = DAYS.map((dd, i) => {
+        const d = new Date(mon + "T12:00:00"); d.setDate(d.getDate() + i);
+        const iso = d.toISOString().slice(0, 10);
+        const done = (sessions || []).some((s) => s.date === iso);
+        const planned = !!((week[dd.key] || []).length || (cardio && cardio[dd.key]));
+        return { key: dd.key, letter: dd.short.charAt(0), n: d.getDate(), done, planned, today: iso === dayDate };
+    });
+    const weekText = [weekLine, streak > 0 ? "Sequência de " + streak + (streak === 1 ? " dia" : " dias") : ""].filter(Boolean).map((t) => String(t).charAt(0).toUpperCase() + String(t).slice(1)).join(". ") + ".";
+    const [feelOpen, setFeelOpen] = useState(false);
+    const goalLine = (r) => goalHint && goalHint.exercise && String(r.ex.name || "").trim().toLowerCase() === String(goalHint.exercise).trim().toLowerCase();
+    const label = state === "done" ? "Treino feito" : state === "rest" ? "Dia de descanso" : state === "empty" ? "Sua ficha" : (inProgress ? "Treino de hoje, " + doneSets + " de " + totalSets + " séries" : "Treino de hoje" + (totalSets ? ", " + totalSets + " séries" : ""));
+    const bigTitle = state === "rest" ? "RECUPERAÇÃO" : state === "empty" ? "AINDA SEM FICHA" : title || "TREINO";
+    const tile = { minHeight: 80, padding: "10px 6px", borderRadius: 14, border: "none", background: "none", boxShadow: "inset 0 0 0 1px " + C.line, color: C.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, cursor: "pointer", fontFamily: F.body, fontStretch: "87.5%", fontSize: 15, fontWeight: 800 };
+    const extras = [
+        onCardio && { key: "cardio", label: "Cardio", onClick: onCardio, svg: <path d="M6.5 13.5l7-7M7 15a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM17 5a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" /> },
+        onBuild && !inProgress && { key: "build", label: (myItems || []).length ? "Meus treinos" : "Montar treino", onClick: onBuild, svg: <path d="M2 10h2M18 10h2M4 6.5v7M7 4.5v11M15 4.5v11M18 6.5v7M7 10h8" /> },
+        onTogether && { key: "junto", label: "Treinar junto", onClick: onTogether, svg: <path d="M10 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM16.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM1.5 17c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5M13 12.6c2.6 0 4.6 1.3 5.3 4.4" /> },
+    ].filter(Boolean);
+
     return (
-        <div style={{ position: "relative", display: "flex", flexDirection: "column", paddingBottom: cta ? 150 : 110 }}>
-            {SPARKS.map(([x, y, sz, op], i) => <span key={i} aria-hidden="true" style={{ position: "absolute", left: x + "%", top: y, width: sz, height: sz, borderRadius: 2, transform: "rotate(45deg)", background: "linear-gradient(135deg,#FFFFFF,#AEB9CB 55%,#6E7889)", opacity: op, boxShadow: "0 0 " + sz * 2 + "px rgba(198,210,228," + op + ")", pointerEvents: "none" }} />)}
-            <span style={{ position: "relative", fontSize: 15, color: C.text3 }}>{greetWord}</span>
-            <span style={{ position: "relative", marginTop: 2, fontFamily: F.display, fontSize: 30, fontWeight: 900, fontStretch: "125%", lineHeight: 1, overflowWrap: "anywhere" }}>{firstName}</span>
-            <div style={{ position: "relative", marginTop: 14, display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", fontSize: 13, color: C.text2 }}>
-                <span>{weekLine}</span>
-                {streak > 0 && <><span style={{ color: C.dim }}>·</span><span>{streak} {streak === 1 ? "dia" : "dias"} de sequência</span></>}
+        <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 16, paddingBottom: 110, fontStretch: "87.5%" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+                    <span style={LAB}>{dateLabel}</span>
+                    <h1 style={{ margin: 0, fontFamily: F.display, fontSize: 38, lineHeight: 1, fontWeight: 900, fontStretch: "75%", overflowWrap: "anywhere" }}>{"Olá, " + helloName}</h1>
+                </div>
+                {onOpenPerfil && <button type="button" aria-label="Perfil" onClick={onOpenPerfil} style={{ width: 44, height: 44, flex: "none", borderRadius: "50%", border: "none", background: C.raised, color: C.text, cursor: "pointer", ...NUM, fontSize: 16 }}>{initials}</button>}
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "6px 0 16px", borderBottom: "1px solid " + C.line }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4 }}>
+                    {weekDays.map((d) => (
+                        <div key={d.key} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+                            <span style={{ ...NUM, fontSize: 12, fontWeight: 800, color: d.today ? C.text : d.planned ? C.text3 : C.text4 }}>{d.letter}</span>
+                            <span aria-label={d.done ? "feito" : d.today ? "hoje" : d.planned ? "planejado" : "folga"} style={{ width: 32, height: 32, boxSizing: "border-box", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", ...NUM, fontSize: 15, fontWeight: 800,
+                                ...(d.done ? { background: C.text, color: C.bg } : d.today ? { boxShadow: "inset 0 0 0 1.5px " + C.silver, color: C.text } : d.planned ? { boxShadow: "inset 0 0 0 1px " + C.outline, color: C.text3 } : { color: C.text4 }) }}>{d.n}</span>
+                        </div>
+                    ))}
+                </div>
+                <span style={{ fontSize: 13, color: C.text3 }}>{weekText}</span>
             </div>
 
             {banners}
 
-            <div style={{ marginTop: 28, padding: "18px 16px", borderRadius: 24, background: C.panel, display: "flex", flexDirection: "column", gap: 12 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
-                    <span style={{ ...kicker, color: state === "done" ? C.text2 : C.text4 }}>
-                        {state === "done" ? weekday + " · TREINO FEITO" : state === "rest" ? weekday + " · DESCANSO" : state === "empty" ? "SUA FICHA" : weekday + " · HOJE É DIA DE"}
-                    </span>
-                    {state === "done" && <span aria-hidden="true" style={{ color: C.text2, fontWeight: 800 }}>✓</span>}
+            <section aria-label={label} style={{ display: "flex", flexDirection: "column", paddingTop: 8 }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 44 }}>
+                    <span style={LAB}>{label}</span>
+                    {canSwap && <button type="button" onClick={() => { haptic("tick"); setSwapOpen(true); }} style={textBtn}>Trocar</button>}
                 </div>
-                {(() => {
-                    const t = state === "rest" ? "RECUPERAÇÃO" : state === "empty" ? "AINDA SEM FICHA" : title || "TREINO";
-                    // palavra longa não pode quebrar no meio: diminui o corpo em vez de quebrar
-                    const longest = Math.max(...t.split(/\s+/).map((w) => w.length));
-                    const size = longest > 11 ? 24 : longest > 8 ? 28 : 36;
-                    return <span style={{ fontFamily: F.display, fontSize: size, fontWeight: 900, fontStretch: "125%", lineHeight: 1, textWrap: "balance" }}>{t}</span>;
-                })()}
-                {state === "rest" && <span style={{ fontSize: 15, lineHeight: 1.45, color: C.text2 }}>Dia de descanso ativo. Marque o que fez.</span>}
+                <h2 style={{ margin: 0, fontFamily: F.display, fontSize: bigTitle.length > 22 ? 36 : 44, lineHeight: 0.95, fontWeight: 900, fontStretch: "75%", textWrap: "balance" }}>{bigTitle}</h2>
+
+                {state === "rest" && <span style={{ marginTop: 10, fontSize: 15, lineHeight: 1.45, color: C.text2 }}>Dia de descanso ativo. Marque o que fez.</span>}
                 {state === "rest" && recovery && (
-                    <div style={{ display: "flex", flexDirection: "column" }}>
+                    <div style={{ display: "flex", flexDirection: "column", marginTop: 10, borderTop: "1px solid " + C.line }}>
                         {REC.map(([key, t, d]) => { const on = !!recovery[key]; return (
                             <button key={key} type="button" aria-pressed={on} onClick={() => { haptic("tick"); onToggleRecovery(key); }}
-                                style={{ display: "flex", alignItems: "center", gap: 14, minHeight: 60, padding: 0, border: "none", background: "none", boxShadow: `inset 0 -1px 0 ${C.line}`, color: on ? C.text3 : C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
-                                <span aria-hidden="true" style={{ flex: "none", width: 28, height: 28, borderRadius: 8, background: on ? C.text : "transparent", boxShadow: on ? "none" : "inset 0 0 0 1.5px #3A404C", color: C.bg, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900 }}>{on ? <Icon name="check" size={16} stroke={30} color={C.bg} /> : null}</span>
-                                <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>{t}</span>
+                                style={{ ...lineRow, gap: 14, minHeight: 60, padding: "8px 0", color: on ? C.text3 : C.text }}>
+                                <span aria-hidden="true" style={{ flex: "none", width: 28, height: 28, borderRadius: 8, background: on ? C.text : "transparent", boxShadow: on ? "none" : "inset 0 0 0 1.5px " + C.dim, display: "flex", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={16} stroke={30} color={C.bg} /> : null}</span>
+                                <span style={{ flex: 1, fontSize: 18, fontWeight: 700 }}>{t}</span>
                                 <span style={{ fontSize: 13, color: C.text3 }}>{d}</span>
                             </button>
                         ); })}
                     </div>
                 )}
-                {state === "empty" && <span style={{ fontSize: 15, lineHeight: 1.45, color: C.text2 }}>Seu professor ainda está montando o seu treino. Assim que ficar pronto, ele aparece aqui.</span>}
+                {state === "empty" && <span style={{ marginTop: 10, fontSize: 15, lineHeight: 1.45, color: C.text2 }}>Seu professor ainda está montando o seu treino. Assim que ficar pronto, ele aparece aqui.</span>}
+                {state === "train" && list.length === 0 && <span style={{ marginTop: 10, fontSize: 15, color: C.text2 }}>Hoje é dia de cardio.</span>}
 
                 {(state === "train" || state === "done") && rows.length > 0 && (
-                    <>
-                        <span style={{ fontSize: 15, color: C.text2, ...num }}>{[rows.length + (rows.length === 1 ? " exercício" : " exercícios"), (state === "done" || inProgress ? doneSets + " de " + totalSets : totalSets) + " séries", estimateMinutes(rows, student.targetDuration)].join(" · ")}</span>
-                        <button type="button" onClick={() => setListOpen(!listOpen)} aria-expanded={listOpen} style={{ alignSelf: "flex-start", minHeight: 40, marginTop: 4, padding: "0 16px", borderRadius: 999, border: "none", background: "rgba(255,255,255,.06)", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.body, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>{listOpen ? "Esconder os exercícios" : "Ver os exercícios"}<Caret dir={listOpen ? "up" : "down"} /></button>
-                        {listOpen && <div style={{ display: "flex", flexDirection: "column" }}>
-                            {rows.map((r, i) => (
-                                <div key={r.ex.id} style={{ display: "flex", gap: 12, alignItems: "baseline", padding: "9px 0", ...divider }}>
-                                    <span style={{ width: 20, fontSize: 13, color: C.text3, ...num }}>{String(i + 1).padStart(2, "0")}</span>
-                                    <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 600, fontStretch: "110%", color: r.allDone ? C.text4 : C.text }}>{r.ex.name}</span>
-                                    <span style={{ flex: "none", fontSize: 15, fontWeight: 600, fontStretch: "75%", color: C.text3, ...num }}>{r.workCount}×{r.planReps || "—"}{r.planLoad ? " · " + br(r.planLoad) + " kg" : ""}</span>
+                    <div style={{ display: "flex", flexDirection: "column", marginTop: 18, borderTop: "1px solid " + C.line }}>
+                        {rows.map((r, i) => {
+                            const g = goalLine(r);
+                            return (
+                                <div key={r.ex.id} style={{ display: "flex", alignItems: "baseline", gap: 14, padding: "13px 0", borderBottom: "1px solid " + C.line }}>
+                                    <span style={{ width: 24, flex: "none", ...NUM, fontSize: 20, fontWeight: 800, color: C.text4 }}>{String(i + 1).padStart(2, "0")}</span>
+                                    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
+                                        <span style={{ fontSize: 18, fontWeight: 700, color: r.allDone ? C.text4 : C.text }}>{r.ex.name}</span>
+                                        {g && <button type="button" onClick={() => { haptic("tick"); goalHint.onOpen(); }} style={{ alignSelf: "flex-start", padding: 0, border: "none", background: "none", color: C.text2, fontFamily: F.body, fontStretch: "87.5%", fontSize: 13, fontWeight: 500, cursor: "pointer", textAlign: "left" }}>{goalHint.line}</button>}
+                                    </span>
+                                    <span style={{ flex: "none", ...NUM, fontSize: 17, fontWeight: 800, color: C.text3 }}>{r.workCount + " × " + (r.planReps || "—")}</span>
                                 </div>
-                            ))}
-                        </div>}
-                    </>
+                            );
+                        })}
+                    </div>
                 )}
-                {state === "train" && list.length === 0 && <span style={{ fontSize: 15, color: C.text2 }}>Hoje é dia de cardio.</span>}
-            </div>
 
-            {state !== "empty" && <div aria-hidden="true" style={{ marginTop: 14, height: 1, background: C.line }} />}
-            {/* 16/dez: o treino de hoje tem o exercício de uma meta — lembra quanto falta */}
-            {goalHint && state !== "empty" && (
-                <button type="button" className="cc-tap" onClick={() => { haptic("tick"); goalHint.onOpen(); }}
-                    style={{ width: "100%", minHeight: 64, padding: "10px 0", border: "none", borderBottom: "1px solid " + C.line, background: "none", color: C.text, display: "flex", alignItems: "center", gap: 14, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
-                    <span aria-hidden="true" style={{ flex: "none", width: 40, height: 40, borderRadius: "50%", boxShadow: "inset 0 0 0 1px " + C.outline, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800 }}>{goalHint.pct}%</span>
-                    <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-                        <span style={{ fontSize: 15, fontWeight: 700 }}>{goalHint.text}</span>
-                        <span style={{ fontSize: 13, color: C.text3 }}>{goalHint.sub}</span>
-                    </span>
-                    <Caret />
-                </button>
-            )}
+                {cta && <button type="button" onClick={cta.onClick} style={{ marginTop: 20, height: 56, borderRadius: 14, border: "none", background: C.text, color: C.bg, cursor: "pointer", ...ACT, fontSize: 20 }}>{cta.label}</button>}
+            </section>
 
-            {/* 15/dez: cardio livre com GPS (corrida, caminhada, bike) a qualquer dia, fora da ficha */}
-            {onCardio && state !== "empty" && (
-                <button type="button" className="cc-tap" onClick={() => { haptic("tick"); onCardio(); }}
-                    style={{ width: "100%", minHeight: 64, padding: "10px 0", border: "none", borderBottom: "1px solid " + C.line, background: "none", color: C.text, display: "flex", alignItems: "center", gap: 14, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
-                    <ProfileGlyph name="route" />
+            {state !== "empty" && onFeel && (feel && feel.at || feelOpen
+                ? <CheckinCard key={feel && feel.at ? feel.at : "novo"} feel={feel} onSave={onFeel} onTellProf={onTellProf} />
+                : <button type="button" aria-expanded={false} onClick={() => { haptic("tick"); setFeelOpen(true); }} style={lineRow}>
                     <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
-                        <span style={{ fontSize: 15, fontWeight: 700 }}>Cardio</span>
-                        <span style={{ fontSize: 13, color: C.text3 }}>Corrida, caminhada ou bike com GPS</span>
+                        <span style={{ fontSize: 18, fontWeight: 800 }}>Como você está hoje?</span>
+                        <span style={{ fontSize: 13, color: C.text3 }}>Sono, energia e dor. O professor acompanha.</span>
                     </span>
-                    <Caret />
-                </button>
-            )}
-            {/* v92: treino extra montado pelo próprio aluno */}
-            {onBuild && state !== "empty" && !inProgress && (
-                <button type="button" className="cc-tap" onClick={() => { haptic("tick"); onBuild(); }}
-                    style={{ width: "100%", minHeight: 64, padding: "10px 0", border: "none", borderBottom: "1px solid " + C.line, background: "none", color: C.text, display: "flex", alignItems: "center", gap: 14, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
-                    <ProfileGlyph name="build" />
-                    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                        <span style={{ fontSize: 15, fontWeight: 700 }}>{(myItems || []).length ? "Meus treinos" : "Montar meu treino"}</span>
-                        <span style={{ fontSize: 13, color: C.text3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{(myItems || []).length ? (myItems.length === 1 ? myItems[0].name : myItems.length + " treinos montados por você") : "Um treino seu, pra repetir quando quiser"}</span>
-                    </span>
-                    <Caret />
-                </button>
-            )}
+                    <Caret dir="down" />
+                </button>)}
 
-            {/* v93: treinar junto com outro aluno do Club (código de 4 letras) */}
-            {onTogether && state !== "empty" && (
-                <button type="button" className="cc-tap" onClick={() => { haptic("tick"); onTogether(); }}
-                    style={{ width: "100%", minHeight: 64, padding: "10px 0", border: "none", borderBottom: "1px solid " + C.line, background: "none", color: C.text, display: "flex", alignItems: "center", gap: 14, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
-                    <ProfileGlyph name="together" />
-                    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                        <span style={{ fontSize: 15, fontWeight: 700 }}>Treinar junto</span>
-                        <span style={{ fontSize: 13, color: C.text3 }}>{togetherCount ? togetherCount + (togetherCount === 1 ? " treino junto" : " treinos juntos") + " · treinar de novo" : "Um escolhe o treino, os dois fazem juntos"}</span>
-                    </span>
-                    <Caret />
-                </button>
-            )}
-
-            {/* 16/dez: check-in do dia (sono, energia, dor) e os desafios da semana */}
-            {onFeel && state !== "empty" && <CheckinCard key={feel && feel.at ? feel.at : "novo"} feel={feel} onSave={onFeel} onTellProf={onTellProf} />}
-            {weekly && state !== "empty" && <ChallengesCard ch={weekly.ch} badges={weekly.badges} onOpenBadges={onOpenBadges} />}
-
-            {lastProfMsg && unreadFromProf && (
-                <button type="button" onClick={onOpenRecados} style={{ marginTop: 12, width: "100%", padding: "12px 14px", borderRadius: 16, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.line}`, display: "flex", gap: 12, textAlign: "left", cursor: "pointer", color: C.text }}>
-                    <span style={{ width: 32, height: 32, flex: "none", borderRadius: "50%", background: C.raised, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700 }}>PROF</span>
-                    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                        <span style={{ fontSize: 13, fontWeight: 700 }}>{unreadFromProf ? "Recado novo do professor" : "Prof. · último recado"}</span>
-                        <span style={{ fontSize: 15, lineHeight: 1.4, color: C.text2, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{lastProfMsg.text}</span>
-                    </span>
-                </button>
-            )}
-
-            {cta && (
-                <div style={{ position: "fixed", left: 0, right: 0, bottom: "calc(96px + env(safe-area-inset-bottom, 0px))", zIndex: 40, display: "flex", justifyContent: "center", pointerEvents: "none", paddingLeft: "max(12px, env(safe-area-inset-left, 0px))", paddingRight: "max(12px, env(safe-area-inset-right, 0px))" }}>
-                    <div style={{ pointerEvents: "auto", width: "100%", maxWidth: 636, display: "flex", gap: 8 }}>
-                    {canSwap && <button type="button" onClick={() => { haptic("tick"); setSwapOpen(true); }} style={{ flex: "none", width: 120, height: 56, borderRadius: 16, border: "none", background: C.bg, boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.body, fontWeight: 700, fontSize: 15, cursor: "pointer" }}>Trocar</button>}
-                    <button type="button" onClick={cta.onClick} style={{ flex: 1, minWidth: 0, height: 56, borderRadius: 16, border: "none", background: C.text, color: C.bg, fontFamily: F.body, fontWeight: 800, fontSize: 15, cursor: "pointer" }}>{cta.label}</button>
+            {state !== "empty" && extras.length > 0 && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 10, paddingTop: 6 }}>
+                    <span style={LAB}>Outras opções</span>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(" + extras.length + ", minmax(0, 1fr))", gap: 8 }}>
+                        {extras.map((x) => (
+                            <button key={x.key} type="button" className="cc-tap" onClick={() => { haptic("tick"); x.onClick(); }} style={tile}>
+                                <svg width="22" height="20" viewBox="0 0 20 20" fill="none" stroke={C.text2} strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">{x.svg}</svg>
+                                {x.label}
+                            </button>
+                        ))}
                     </div>
                 </div>
+            )}
+
+            {lastProfMsg && unreadFromProf && (
+                <button type="button" onClick={onOpenRecados} style={{ ...lineRow, alignItems: "flex-start", padding: "14px", borderRadius: 14, borderBottom: "none", boxShadow: "inset 0 0 0 1px " + C.line }}>
+                    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+                        <span style={LAB}>Recado novo do professor</span>
+                        <span style={{ fontSize: 15, lineHeight: 1.4, color: C.text, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{lastProfMsg.text}</span>
+                    </span>
+                    <Caret />
+                </button>
             )}
 
             {/* trocar o treino (17/dez, "muito feio"): gaveta por cima das abas (portal), lista limpa com o
