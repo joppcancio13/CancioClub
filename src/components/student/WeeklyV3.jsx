@@ -32,7 +32,7 @@ function CheckinCard({ feel, onSave, onTellProf }) {
         <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "16px 0", borderBottom: "1px solid " + C.line }}>
             <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                 <span style={{ fontSize: 15, fontWeight: 700 }}>Como você está hoje?</span>
-                <span style={{ fontSize: 13, color: C.text3 }}>3 toques · o professor acompanha</span>
+                <span style={{ fontSize: 13, color: C.text3 }}>Três toques. O professor acompanha.</span>
             </span>
             {FEEL_KEYS.map((k) => (
                 <div key={k} style={{ display: "flex", alignItems: "center", gap: 8 }}>
