@@ -6,6 +6,7 @@ import { CatalogPicker } from "../shared/CatalogPicker";
 import { MediaEmbed } from "../shared/MediaEmbed";
 import { Icon } from "../shared/Icon";
 import { haptic } from "../../utils/misc";
+import { LAB, ACT, BODY, chipA2, btnPrimary, field } from "../../styles/a2";
 
 // Biblioteca · Exercícios (18/nov): uma lista só com o catálogo do volume (por grupo muscular) e os
 // exercícios que o professor criou. O que está nas fichas e ainda não conta no volume aparece em
@@ -13,9 +14,9 @@ import { haptic } from "../../utils/misc";
 
 const norm = (s) => String(s || "").trim().toLowerCase();
 const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
-const divider = { background: `linear-gradient(to right,${C.line},${C.line} calc(100% - 48px),transparent) no-repeat bottom/100% 1px` };
-const ghost = { border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text2, fontFamily: F.body, fontSize: 13, cursor: "pointer" };
-const chip = (on) => ({ flex: "none", minHeight: 40, padding: "0 14px", borderRadius: 999, border: "none", cursor: "pointer", fontFamily: F.body, fontSize: 13, ...(on ? { background: C.text, color: C.bg, fontWeight: 700 } : { background: "transparent", color: C.text2, boxShadow: `inset 0 0 0 1px ${C.outline}` }) });
+const divider = { borderBottom: `1px solid ${C.line}` };
+const ghost = { border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text2, cursor: "pointer", ...ACT, fontSize: 14 };
+const chip = chipA2;
 const MUSCLE = (k) => String(k).replace(/_/g, " ");
 const SEM = "Sem vínculo";
 
@@ -26,7 +27,7 @@ function Row({ row, uses, unlinked, onLink, onUpdateLib, onAddLib, onRemoveLib }
     const entry = row.catalogId ? exerciseCatalog[row.catalogId] : null;
     const top = entry ? Object.entries(entry.ativacao || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => MUSCLE(k)) : [];
     const warn = !entry || unlinked > 0;
-    const sub = [entry ? entry.grupo : "não conta no volume", unlinked > 0 && entry ? plural(unlinked, "ficha", "fichas") + " sem contar no volume" : uses ? "em " + plural(uses, "ficha", "fichas") : "sem uso", row.lib && row.lib.url ? "vídeo" : null].filter(Boolean).join(" · ");
+    const sub = [entry ? entry.grupo : "não conta no volume", unlinked > 0 && entry ? plural(unlinked, "ficha", "fichas") + " sem contar no volume" : uses ? "em " + plural(uses, "ficha", "fichas") : "sem uso", row.lib && row.lib.url ? "vídeo" : null].filter(Boolean).join(", ");
     const saveVideo = () => {
         const v = video.trim();
         if (row.lib) { if (v !== (row.lib.url || "")) onUpdateLib(row.lib.id, { url: v }); }
@@ -35,10 +36,10 @@ function Row({ row, uses, unlinked, onLink, onUpdateLib, onAddLib, onRemoveLib }
     return (
         <div style={divider}>
             <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
-                style={{ width: "100%", minHeight: 56, display: "flex", alignItems: "center", gap: 10, padding: "12px 0", border: "none", background: "none", textAlign: "left", cursor: "pointer" }}>
+                style={{ width: "100%", minHeight: 60, display: "flex", alignItems: "center", gap: 10, padding: "12px 0", border: "none", background: "none", textAlign: "left", cursor: "pointer", ...BODY }}>
                 <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                    <span style={{ fontFamily: F.body, fontSize: 16, fontWeight: 700, color: uses ? C.text : C.text3 }}>{row.name}</span>
-                    <span style={{ fontFamily: F.body, fontSize: 13, color: warn ? C.accent : C.text3 }}>{sub}</span>
+                    <span style={{ fontSize: 17, fontWeight: 700, color: uses ? C.text : C.text3 }}>{row.name}</span>
+                    <span style={{ fontSize: 14, fontWeight: 500, color: warn ? C.accent : C.text3 }}>{sub.charAt(0).toUpperCase() + sub.slice(1)}</span>
                 </span>
                 <Icon name="caretRight" size={16} color={C.text4} style={{ transform: open ? "rotate(90deg)" : "none", transition: "transform .15s ease" }} />
             </button>
@@ -46,7 +47,7 @@ function Row({ row, uses, unlinked, onLink, onUpdateLib, onAddLib, onRemoveLib }
                 <div style={{ padding: "0 0 16px", display: "flex", flexDirection: "column", gap: 12 }}>
                     {entry && top.length > 0 && <span style={{ fontSize: 13, color: C.text3 }}>Trabalha mais: {top.join(", ")}</span>}
                     {entry && unlinked > 0 && (
-                        <button type="button" onClick={() => { haptic("confirm"); onLink(row.name, row.catalogId, row.lib); }} style={{ minHeight: 48, borderRadius: 12, border: "none", background: C.text, color: C.bg, fontFamily: F.body, fontSize: 15, fontWeight: 800, cursor: "pointer" }}>
+                        <button type="button" onClick={() => { haptic("confirm"); onLink(row.name, row.catalogId, row.lib); }} style={{ ...btnPrimary, height: 48, borderRadius: 10 }}>
                             Contar no volume {unlinked === 1 ? "na ficha" : "nas " + unlinked + " fichas"}
                         </button>
                     )}
@@ -56,9 +57,9 @@ function Row({ row, uses, unlinked, onLink, onUpdateLib, onAddLib, onRemoveLib }
                             onChange={(v) => { haptic("confirm"); onLink(row.name, v || undefined, row.lib); }} />
                     )}
                     <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                        <span style={KICKER}>Vídeo</span>
+                        <span style={LAB}>Vídeo</span>
                         <input value={video} onChange={(e) => setVideo(e.target.value)} onBlur={saveVideo} placeholder="Cole o link do vídeo"
-                            style={{ width: "100%", boxSizing: "border-box", minHeight: 48, padding: "0 12px", borderRadius: 12, border: "none", outline: "none", background: C.bg, boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.body, fontSize: 16 }} />
+                            style={{ ...field, width: "100%", background: C.bg }} />
                     </label>
                     {row.lib && row.lib.url && showVideo && <MediaEmbed url={row.lib.url} />}
                     <div style={{ display: "flex", gap: 8 }}>
@@ -133,27 +134,27 @@ function LibraryExercises({ library, students, workouts, onAddLib, onUpdateLib, 
     return (
         <>
             <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && create()} placeholder="Buscar ou criar exercício" aria-label="Buscar ou criar exercício"
-                style={{ marginTop: 16, width: "100%", boxSizing: "border-box", height: 48, padding: "0 14px", borderRadius: 12, border: "none", outline: "none", background: C.panel, boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.body, fontSize: 16 }} />
+                type="search" style={{ ...field, marginTop: 16, width: "100%" }} />
             {!qq && (
-                <div style={{ margin: "12px -20px 0", padding: "0 20px", display: "flex", gap: 6, overflowX: "auto", scrollbarWidth: "none" }}>
+                <div style={{ margin: "12px -20px 0", padding: "0 20px", display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none" }}>
                     <button type="button" onClick={() => setGroup(null)} style={chip(!group)}>Todos</button>
-                    {groups.map((g) => <button key={g} type="button" onClick={() => setGroup(g)} style={{ ...chip(group === g), ...(g === SEM && group !== g ? { color: C.accent, boxShadow: `inset 0 0 0 1px ${C.accentLine}` } : null) }}>{g === SEM ? SEM + " · " + semCount : g}</button>)}
+                    {groups.map((g) => <button key={g} type="button" onClick={() => setGroup(g)} style={{ ...chip(group === g), ...(g === SEM && group !== g ? { color: C.accent, boxShadow: `inset 0 0 0 1px ${C.accentLine}` } : null) }}>{g === SEM ? SEM + " (" + semCount + ")" : g}</button>)}
                 </div>
             )}
             {semCount > 0 && !qq && !group && (
-                <button type="button" onClick={() => setGroup(SEM)} style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", borderRadius: 14, border: "none", background: C.panel, boxShadow: `inset 0 0 0 1px ${C.accentLine}`, color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
+                <button type="button" onClick={() => setGroup(SEM)} style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", borderRadius: 14, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.accentLine}`, color: C.text, textAlign: "left", cursor: "pointer", ...BODY }}>
                     <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
-                        <span style={{ fontSize: 15, fontWeight: 700 }}>{plural(semCount, "exercício não conta", "exercícios não contam")} no volume</span>
-                        <span style={{ fontSize: 13, color: C.text3 }}>Ligue cada um ao catálogo uma vez: vale pra todas as fichas.</span>
+                        <span style={{ fontSize: 16, fontWeight: 700 }}>{plural(semCount, "exercício não conta", "exercícios não contam")} no volume</span>
+                        <span style={{ fontSize: 14, color: C.text3 }}>Ligue cada um ao catálogo uma vez: vale pra todas as fichas.</span>
                     </span>
                     <Icon name="caretRight" size={16} color={C.text3} />
                 </button>
             )}
-            <span style={{ ...KICKER, marginTop: 16 }}>{qq ? plural(visible.length, "resultado", "resultados") : (group || "Todos") + " · " + visible.length}</span>
-            <div style={{ marginTop: 2, display: "flex", flexDirection: "column" }}>
+            <span style={{ ...LAB, marginTop: 18, paddingBottom: 6, borderBottom: `1px solid ${C.line}` }}>{qq ? plural(visible.length, "resultado", "resultados") : group ? group + " (" + visible.length + ")" : plural(visible.length, "exercício", "exercícios")}</span>
+            <div style={{ display: "flex", flexDirection: "column" }}>
                 {visible.map((r) => <Row key={r.key + (r.catalogId || "")} row={r} uses={usesOf(r)} unlinked={unlinkedOf(r)} onLink={onLinkCatalog} onUpdateLib={onUpdateLib} onAddLib={onAddLib} onRemoveLib={onRemoveLib} />)}
             </div>
-            {canCreate && <button type="button" onClick={create} style={{ ...ghost, marginTop: 12, minHeight: 48, borderRadius: 10 }}>{"+ Criar “" + q.trim() + "” na biblioteca"}</button>}
+            {canCreate && <button type="button" onClick={create} style={{ ...ghost, marginTop: 12, minHeight: 52, borderRadius: 14, color: C.text }}>{"Criar “" + q.trim() + "”"}</button>}
         </>
     );
 }

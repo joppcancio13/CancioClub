@@ -16,7 +16,8 @@ const C = {
 };
 // gradientes v3: prata da conquista (série válida feita, código digitado) e barra de progresso
 const SILVER = "linear-gradient(135deg,#FFFFFF,#AEB9CB 55%,#6E7889)";
-const PROGRESS = "linear-gradient(90deg,#6E7889,#AEB9CB 55%,#FFFFFF)";
+// A2 (dez/2026): barra de progresso chapada, sem degradê
+const PROGRESS = "linear-gradient(#F2F5FA,#F2F5FA)";
 // pastilha por série: o tom sobe com o esforço (aquecimento < reconhecimento < válida); não feita = vazia com fio
 const PILL_V3 = {
     warmup: { background: "#3A404C", boxShadow: "none" },
@@ -182,7 +183,8 @@ const ASSESSMENT_CSS = `
 const ASSESSMENT_TEMPO_SESSAO_LABELS = { "45min": "45 min", "60min": "60 min", "90min": "+1 hora" };
 // design v4 (55a): rótulos legíveis — 11 px / 800 / #AEB7C6 (contraste 10:1 sobre o preto). #7D8698 (text4)
 // fica só para estado inativo/feito; nunca em texto que precisa ser lido.
-const KICKER = { fontFamily: F.display, fontSize: 11, fontWeight: 800, fontStretch: "125%", letterSpacing: "0.14em", textTransform: "uppercase", color: C.text3 };
+// A2 (dez/2026): rótulo condensado, 13 px, caixa alta
+const KICKER = { fontFamily: F.display, fontSize: 13, fontWeight: 800, fontStretch: "75%", letterSpacing: "0.06em", textTransform: "uppercase", color: C.text3 };
 // rótulo de coluna em grade de 3 (ALVO / ÚLTIMA / DESCANSO): 110% e 0.06em pra "EXERCÍCIOS" não encostar em "SÉRIES"
 const COL_LABEL = { fontFamily: F.display, fontSize: 11, fontWeight: 800, fontStretch: "110%", letterSpacing: "0.06em", textTransform: "uppercase", whiteSpace: "nowrap", color: C.text3 };
 export { KICKER, COL_LABEL, SILVER, PROGRESS, PILL_V3, SIL_URL, SIL_SMALL_URL, C, R, cardShadow, glassPanel, flatPanel, PILL_ON, PILL_OFF_SHADOW, F, EASE, DAYS, JS2KEY, MILESTONES, KIND_CYCLE, KIND_LABELS, NON_COUNTING_KINDS, TRAIN_PHRASES, REST_PHRASES, SHARE_PHRASES, GREET_MANHA, GREET_TARDE, GREET_NOITE, SESS_KEY, FEEDBACK_QUESTIONS, BALL_URL, SPARKLE_SPOTS, MIRROR_GRID, SELO_URL, SELO_FALLBACK_URL, SEAL_MARK_URL, DIARY_EFFORT_LABELS, CALENDAR_WEEKDAY_SHORT, EMPTY_ICON_PATHS, ASSESSMENT_TEMPO_TREINO_OPTIONS, ASSESSMENT_OBJETIVO_OPTIONS, ASSESSMENT_DIAS_OPTIONS, ASSESSMENT_TEMPO_SESSAO_OPTIONS, ASSESSMENT_ESTRESSE_OPTIONS, assessmentLabelStyle, ASSESSMENT_CSS, ASSESSMENT_TEMPO_SESSAO_LABELS };
