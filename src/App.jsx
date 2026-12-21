@@ -1941,7 +1941,7 @@ function CancioClub() {
                             body = React.createElement(FichaV3, {
                                 student: ps, week: wkP, dayNames: (data.dayNames && data.dayNames[profId]) || {}, sessions: profSessions, todayKey, cardio: (data.cardio && data.cardio[profId]) || {},
                                 rend: rendSummary({ exercises: allEx, checkins: (data.checkins && data.checkins[profId]) || [], startDate: ps.startDate, week: wkP, cardio: data.cardio && data.cardio[profId] }),
-                                onAula: () => { setDay(todayKey); setExpanded(null); setProfViewMode("aula"); setFichaTab("treino"); window.scrollTo(0, 0); },
+                                onAula: (k) => { setDay(typeof k === "string" && k ? k : todayKey); setExpanded(null); setProfViewMode("aula"); setFichaTab("treino"); window.scrollTo(0, 0); },
                                 onEdit: (k) => { setDay(k); setExpanded(null); setProfViewMode("edit"); setFichaTab("treino"); window.scrollTo(0, 0); },
                                 onOpenRend: () => { setRendEx(null); setFichaTab("rend"); window.scrollTo(0, 0); },
                                 onOpenVol: () => { setFichaTab("volume"); window.scrollTo(0, 0); },

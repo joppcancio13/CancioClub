@@ -108,9 +108,13 @@ function FichaV3({ student, week, dayNames, sessions, todayKey, cardio, rend, on
                             <span style={{ ...kicker, color: C.text2 }}>Treinando agora</span>
                             <span style={{ fontSize: 16, fontWeight: 700 }}>{nameOf(live.dayKey)}, {live.done} de {live.total} séries</span>
                         </span>
-                        {onLive && <button type="button" onClick={onLive} style={{ flex: "none", minHeight: 48, padding: "0 16px", borderRadius: 12, border: "none", background: C.text, color: C.bg, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer" }}>Ver ao vivo</button>}
+                        
                     </div>
                     <div style={{ height: 4, borderRadius: 2, background: C.line, overflow: "hidden" }}><div style={{ width: Math.round((live.done / Math.max(1, live.total)) * 100) + "%", height: "100%", background: C.text }} /></div>
+                    <div style={{ display: "flex", gap: 8 }}>
+                        <button type="button" onClick={() => onAula(live.dayKey)} style={{ flex: 1, minHeight: 48, borderRadius: 12, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer" }}>Modo aula</button>
+                        {onLive && <button type="button" onClick={onLive} style={{ flex: 1, minHeight: 48, borderRadius: 12, border: "none", background: C.text, color: C.bg, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer" }}>Ver ao vivo</button>}
+                    </div>
                 </div>
             )}
             {days.length > 0 && !live && (
@@ -119,7 +123,7 @@ function FichaV3({ student, week, dayNames, sessions, todayKey, cardio, rend, on
                         <span style={kicker}>Aula hoje?</span>
                         <span style={{ fontSize: 15 }}>{todayList.length ? nameOf(todayKey) : cardio && cardio[todayKey] ? "Cardio" : "Descanso, recuperação"}</span>
                     </span>
-                    <button type="button" onClick={onAula} style={{ flex: "none", minHeight: 48, padding: "0 16px", borderRadius: 12, border: "none", background: C.text, color: C.bg, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer" }}>Modo aula</button>
+                    <button type="button" onClick={() => onAula(todayKey)} style={{ flex: "none", minHeight: 48, padding: "0 16px", borderRadius: 12, border: "none", background: C.text, color: C.bg, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer" }}>Modo aula</button>
                 </div>
             )}
             <div style={{ ...kicker, paddingTop: 18 }}>{"Essa semana, " + weekDone + " de " + days.length}</div>
