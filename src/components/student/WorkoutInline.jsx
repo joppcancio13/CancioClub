@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { C, F, PILL_V3 } from "../../styles/tokens";
 import { haptic } from "../../utils/misc";
+import { beep } from "../../utils/audio";
+import { FocusMode } from "./FocusMode";
 import { parseReps } from "../../utils/workout";
 import { describe, VideoPreview, lastTech, SaveMark, IconCheck, IconPin, IconChat, IconCloudOff, QUICK_REPLIES, REST_KEY, NON_WORKING_REST } from "./WorkoutV3";
 
@@ -47,7 +49,7 @@ function NumBox({ value, onCommit, decimal, label, active, done, onEnter, inputR
     );
 }
 
-function WorkoutInline({ list, dayDate, title, workoutStart, save, dayDone, canFinalize, onFinalize, onAddLoad, onSkipSet, onMessage, restrictionOf, bottomOffset = 0, onPickDay }) {
+function WorkoutInline({ list, dayDate, title, workoutStart, save, dayDone, canFinalize, onFinalize, onAddLoad, onSkipSet, onMessage, restrictionOf, bottomOffset = 0, onPickDay, sound = true }) {
     const rows = useMemo(() => list.map((ex) => describe(ex, dayDate)), [list, dayDate]);
     const [openId, setOpenId] = useState(() => { const r = rows.find((x) => !x.allDone); return r ? r.ex.id : null; });
     const [skipped, setSkipped] = useState(() => new Set());
@@ -58,6 +60,9 @@ function WorkoutInline({ list, dayDate, title, workoutStart, save, dayDone, canF
     const [rest, setRest] = useState(() => { try { const r = JSON.parse(sessionStorage.getItem(REST_KEY) || "null"); return r && r.end > Date.now() ? r : null; } catch (e) { return null; } });
     const [now, setNow] = useState(Date.now());
     const [collapsed, setCollapsed] = useState(false);
+    // modo tela cheia (21/dez): continua aberto se o app recarregar no meio do treino
+    const [focus, setFocusRaw] = useState(() => { try { return sessionStorage.getItem("cc:focus") === "1"; } catch (e) { return false; } });
+    const setFocus = (v) => { setFocusRaw(v); try { if (v) sessionStorage.setItem("cc:focus", "1"); else sessionStorage.removeItem("cc:focus"); } catch (e) { } };
     const topRef = useRef(null);
     const repsRefs = useRef({});
 
@@ -74,7 +79,7 @@ function WorkoutInline({ list, dayDate, title, workoutStart, save, dayDone, canF
         const id = setInterval(() => setNow(Date.now()), 250);
         return () => clearInterval(id);
     }, [rest, workoutStart, dayDate]);
-    useEffect(() => { if (rest && now >= rest.end) { setRest(null); haptic("confirm"); } }, [now, rest]);
+    useEffect(() => { if (rest && now >= rest.end) { setRest(null); if (focus) { haptic([220, 90, 220]); if (sound) beep(); } else haptic("confirm"); } }, [now, rest, focus, sound]);
     useEffect(() => { try { if (rest) sessionStorage.setItem(REST_KEY, JSON.stringify(rest)); else sessionStorage.removeItem(REST_KEY); } catch (e) { } }, [rest]);
     useEffect(() => {
         const onScroll = () => { const el = topRef.current; if (!el) return; const v = el.getBoundingClientRect().bottom < 0; setCollapsed((c) => (c === v ? c : v)); };
@@ -140,6 +145,12 @@ function WorkoutInline({ list, dayDate, title, workoutStart, save, dayDone, canF
                 {onPickDay && <button type="button" onClick={onPickDay} style={{ ...btnText, flex: "none", color: C.text2 }}>Trocar</button>}
             </div>
             <div style={{ marginTop: 14, height: 4, borderRadius: 2, background: C.line, overflow: "hidden" }}><div style={{ width: pct + "%", height: "100%", background: C.text, transition: "width .3s" }} /></div>
+            {anyLeft && (
+                <button type="button" onClick={() => { setFocus(true); haptic("tick"); }} style={{ marginTop: 14, height: 56, borderRadius: 14, border: "none", background: C.text, color: C.bg, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10, ...ACT, fontSize: 18 }}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+                    {doneSets ? "Continuar em tela cheia" : "Treinar em tela cheia"}
+                </button>
+            )}
 
             <div style={{ marginTop: 8, display: "flex", flexDirection: "column" }}>
                 {rows.map((r, ei) => {
@@ -281,6 +292,12 @@ function WorkoutInline({ list, dayDate, title, workoutStart, save, dayDone, canF
                 </div>
             )}
 
+            {focus && (
+                <FocusMode rows={rows} openId={openId} setOpenId={setOpenId} skipped={skipped} pendingOf={pendingOf} valueOf={valueOf} setDraft={setDraft}
+                    check={check} skipSet={onSkipSet ? skipSet : null} rest={rest} setRest={setRest} now={now} clock={clock} doneSets={doneSets} allSets={allSets} pct={pct}
+                    anyLeft={anyLeft} canFinalize={canFinalize} dayDone={dayDone} onFinalize={onFinalize} restrictionOf={restrictionOf} title={title} onClose={() => setFocus(false)}
+                    onRecado={(r, cur) => { const s = cur || [...r.sets].reverse().find((y) => y.done) || r.sets[0]; const v = valueOf(r, s); setSheet({ context: r.ex.name + " · " + s.label.charAt(0) + s.label.slice(1).toLowerCase() + " · " + br(v.load) + " kg × " + v.reps }); }} />
+            )}
             {sheet && (
                 <div onClick={() => setSheet(null)} style={{ position: "fixed", inset: 0, zIndex: 120, background: "rgba(5,6,10,.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
                     <div onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Recado sobre a série"

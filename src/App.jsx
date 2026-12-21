@@ -2208,7 +2208,7 @@ function CancioClub() {
                             key: day + "|" + dayDate, list, dayDate, title: String(dayName || dayFull || "Treino").split("·")[0].trim().toUpperCase(),
                             workoutStart, save: { syncedAt, syncing, online }, dayDone, canFinalize: hasLoggedSomething || dayDone,
                             bottomOffset: tabsHidden ? 0 : 84,
-                            onPickDay: () => setDayEntryOpen(true),
+                            onPickDay: () => setDayEntryOpen(true), sound: soundOn,
                             onAddLoad: addLoad, onSkipSet: skipSetFor, onMessage: (t) => { markProfRead(alunoId); sendMessage(t); },
                             restrictionOf: (name) => restrictionFor(name, alunoStudent, "aluno"),
                             onFinalize: () => {
