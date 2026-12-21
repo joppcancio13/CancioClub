@@ -1878,9 +1878,17 @@ function CancioClub() {
                                     s.deletionRequestedAt && { k: "LGPD", t: "Pediu exclus\u00E3o dos dados" },
                                     unreadN > 0 && { k: "RECADO", t: unreadN + (unreadN > 1 ? " recados sem resposta" : " recado sem resposta") },
                                     lastEffortFor(s.id) === "destruidor" && { k: "FADIGA", t: "\u00DAltimo treino veio como Destruidor" },
-                                    st.week === 0 && planned > 0 && { k: "SUMIDO", t: "Nenhum treino nos \u00FAltimos 7 dias" },
+                                    planned > 0 && (() => {
+                                        // sumido de verdade: 7 dias ou mais sem treinar (antes contava "nada nesta semana", e na segunda de manhã todo mundo virava sumido)
+                                        const ch = (data.checkins && data.checkins[s.id]) || [];
+                                        const last = ch.reduce((a, b) => (b > a ? b : a), "");
+                                        const daysSince = (iso) => Math.floor((new Date(todayISO() + "T12:00:00") - new Date(String(iso).slice(0, 10) + "T12:00:00")) / 864e5);
+                                        if (last) { const n = daysSince(last); return n >= 7 && { k: "SUMIDO", t: "Sem treinar há " + n + " dias", days: n }; }
+                                        if (s.startDate && daysSince(s.startDate) < 7) return false;
+                                        return { k: "SUMIDO", t: "Ainda não registrou treino", days: 999 };
+                                    })(),
                                     reassessDue(s) && { k: "REAV", t: "Reavaliação vencida há " + Math.max(1, Math.floor((Date.now() - nextReassess(s)) / 864e5)) + (Math.floor((Date.now() - nextReassess(s)) / 864e5) > 1 ? " dias" : " dia") },
-                                    newAnam && { k: "ANAMNESE", t: "Respondeu a anamnese \u2014 vale revisar" },
+                                    newAnam && { k: "ANAMNESE", t: "Respondeu a anamnese, vale revisar" },
                                     (() => { const rl = s.reassessments || []; const lr = rl[rl.length - 1]; return lr && Date.now() - new Date(lr.date).getTime() < 7 * 864e5 && { k: "REAVALIA\u00C7\u00C3O", t: "Mandou peso e medidas novas" }; })(),
                                 ].filter(Boolean);
                                 const alert = reasons[0] ? { ...reasons[0], more: reasons.length - 1 } : null;
