@@ -49,6 +49,7 @@ function AlunosV3({ rows, data, now, search, onSearch, onAdd, onOpen, onAttn, on
     const [batch, setBatch] = useState(null); // gaveta do lote: { kind: "model" | "copy", pick, mode, dayKey }
     const [filter, setFilter] = useState("todos"); // lista única: todos, hoje, atenção
     const [attnAll, setAttnAll] = useState(false);
+    const [goneOpen, setGoneOpen] = useState(false);
     const today = (() => { const d = new Date(now); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
     const enriched = rows.map((r) => {
         const sid = r.s.id;
@@ -110,7 +111,8 @@ function AlunosV3({ rows, data, now, search, onSearch, onAdd, onOpen, onAttn, on
     // "Ignorar" (18/nov): some da lista de atenção até o motivo mudar ou passar 7 dias — vale em todos os aparelhos
     const ignored = (data && data.attnIgnored) || {};
     const isIgnored = (r) => { const ig = ignored[r.s.id]; return !!(ig && r.alert && ig.k === r.alert.k && ig.until > now); };
-    const attn = enriched.filter((r) => r.alert && !isIgnored(r));
+    // quem está treinando agora não é sumido, mesmo sem treino finalizado nos últimos dias
+    const attn = enriched.filter((r) => r.alert && !isIgnored(r) && !(r.alert.k === "SUMIDO" && r.live));
     const ACTION = { RECADO: "Responder", SUMIDO: "Chamar", LGPD: "Ver", FADIGA: "Ver", ANAMNESE: "Revisar", "REAVALIAÇÃO": "Ver", REAV: "Ver" };
     const WARN = new Set(["SUMIDO", "LGPD", "FADIGA", "REAV"]);
     const trainsToday = (r) => !!(r.done || r.wait || r.live);
@@ -128,7 +130,7 @@ function AlunosV3({ rows, data, now, search, onSearch, onAdd, onOpen, onAttn, on
         if (r.onPista) return { t: "Treinando agora", strong: true };
         if (r.done || (r.live && r.live.finished)) return { t: "Feito hoje" + (r.sessToday && r.sessToday.durationSec ? ", " + Math.round(r.sessToday.durationSec / 60) + " min" : "") + (ct ? " + " + ct : ""), done: true };
         if (ct) return { t: ct.charAt(0).toUpperCase() + ct.slice(1) + " hoje", done: true };
-        if (r.alert) return { t: r.alert.t, warn: WARN.has(r.alert.k) };
+        if (r.alert && !(r.alert.k === "SUMIDO" && r.live)) return { t: r.alert.t, warn: WARN.has(r.alert.k) && r.alert.k !== "SUMIDO" };
         return { t: r.sub || "" };
     };
     const chip = chipA2;
@@ -164,36 +166,57 @@ function AlunosV3({ rows, data, now, search, onSearch, onAdd, onOpen, onAttn, on
                 </>
             )}
 
-            {attn.length > 0 && !q && (
-                <>
-                    <div style={{ ...LAB, marginTop: 26, paddingBottom: 6, color: C.accent, borderBottom: `1px solid ${C.line}` }}>Precisa de atenção ({attn.length})</div>
-                    <div style={{ display: "flex", flexDirection: "column" }}>
-                        {(attnAll ? attn : attn.slice(0, 3)).map((r) => (
-                            <div key={r.s.id} style={{ display: "flex", flexDirection: "column", borderBottom: `1px solid ${C.line}` }}>
-                            <button type="button" onClick={() => onAttn(r)} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 0 12px", background: "none", border: "none", color: C.text, textAlign: "left", cursor: "pointer", ...BODY }}>
-                                {avatar(r.s.name)}
-                                <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                                    <span style={{ fontSize: 17, fontWeight: 700 }}>{r.s.name}</span>
-                                    <span style={{ fontSize: 14, fontWeight: 500, color: WARN.has(r.alert.k) ? C.accent : C.text3 }}>{r.alert.t}{r.alert.more ? ", e mais " + r.alert.more + (r.alert.more === 1 ? " aviso" : " avisos") : ""}</span>
-                                </span>
-                                <span style={{ flex: "none", ...ACT, color: C.text }}>{ACTION[r.alert.k] || "Ver"}</span>
-                            </button>
-                            {onIgnore && (
-                                <button type="button" onClick={() => onIgnore(r.s.id, r.alert.k)} style={{ ...btnText, alignSelf: "flex-start", minHeight: 36, margin: "-8px 0 6px 54px", fontSize: 13, color: C.text4 }}>Ignorar 7 dias</button>
-                            )}
-                            {/* reavaliação vencida (53a): duas ações na própria linha */}
-                            {r.alert.k === "REAV" && onReav && (
-                                <div style={{ display: "flex", gap: 8, padding: "0 0 14px 54px" }}>
-                                    <button type="button" onClick={() => onReav(r.s.id, "done")} style={{ ...btnPrimary, height: 44, borderRadius: 10, padding: "0 14px", fontSize: 14 }}>Feita hoje</button>
-                                    <button type="button" onClick={() => onReav(r.s.id, "snooze")} style={{ ...btnOutline, height: 44, borderRadius: 10, padding: "0 14px", fontSize: 14 }}>Adiar 1 semana</button>
-                                </div>
-                            )}
+            {attn.length > 0 && !q && (() => {
+                // arrumação (21/dez): o que pede ação agora aparece um por um; os sumidos viram uma linha só que abre a lista
+                const urgent = attn.filter((r) => r.alert.k !== "SUMIDO");
+                const gone = attn.filter((r) => r.alert.k === "SUMIDO").sort((a, b) => (b.alert.days || 0) - (a.alert.days || 0));
+                const row = (r, quiet) => (
+                    <div key={r.s.id} style={{ display: "flex", flexDirection: "column", borderBottom: `1px solid ${C.line}` }}>
+                        <button type="button" onClick={() => onAttn(r)} style={{ display: "flex", alignItems: "center", gap: 14, padding: quiet ? "12px 0" : "14px 0", background: "none", border: "none", color: C.text, textAlign: "left", cursor: "pointer", ...BODY }}>
+                            {avatar(r.s.name)}
+                            <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                                <span style={{ fontSize: 17, fontWeight: 700 }}>{r.s.name}</span>
+                                <span style={{ fontSize: 14, fontWeight: 500, color: !quiet && WARN.has(r.alert.k) ? C.accent : C.text3 }}>{r.alert.t}{r.alert.more ? ", e mais " + r.alert.more + (r.alert.more === 1 ? " aviso" : " avisos") : ""}</span>
+                            </span>
+                            <span style={{ flex: "none", ...ACT, color: C.text }}>{ACTION[r.alert.k] || "Ver"}</span>
+                        </button>
+                        {quiet && onIgnore && (
+                            <button type="button" onClick={() => onIgnore(r.s.id, r.alert.k)} style={{ ...btnText, alignSelf: "flex-start", minHeight: 36, margin: "-10px 0 4px 54px", fontSize: 13, color: C.text4 }}>Ignorar 7 dias</button>
+                        )}
+                        {/* reavaliação vencida (53a): duas ações na própria linha */}
+                        {r.alert.k === "REAV" && onReav && (
+                            <div style={{ display: "flex", gap: 8, padding: "0 0 14px 54px" }}>
+                                <button type="button" onClick={() => onReav(r.s.id, "done")} style={{ ...btnPrimary, height: 44, borderRadius: 10, padding: "0 14px", fontSize: 14 }}>Feita hoje</button>
+                                <button type="button" onClick={() => onReav(r.s.id, "snooze")} style={{ ...btnOutline, height: 44, borderRadius: 10, padding: "0 14px", fontSize: 14 }}>Adiar 1 semana</button>
                             </div>
-                        ))}
+                        )}
                     </div>
-                    {attn.length > 3 && <button type="button" onClick={() => setAttnAll(!attnAll)} style={{ ...btnText, marginTop: 4, padding: 0, textAlign: "left" }}>{attnAll ? "Mostrar menos" : "Ver os " + attn.length}</button>}
-                </>
-            )}
+                );
+                const first = (r) => String(r.s.name).split(" ")[0];
+                const goneNames = gone.slice(0, 3).map(first).join(", ") + (gone.length > 3 ? " e mais " + (gone.length - 3) : "");
+                return (
+                    <>
+                        <div style={{ ...LAB, marginTop: 26, paddingBottom: 6, color: urgent.length ? C.accent : C.text3, borderBottom: `1px solid ${C.line}` }}>{urgent.length ? "Precisa de atenção (" + urgent.length + ")" : "Acompanhar"}</div>
+                        <div style={{ display: "flex", flexDirection: "column" }}>
+                            {(attnAll ? urgent : urgent.slice(0, 3)).map((r) => row(r, false))}
+                        </div>
+                        {urgent.length > 3 && <button type="button" onClick={() => setAttnAll(!attnAll)} style={{ ...btnText, marginTop: 4, padding: 0, textAlign: "left" }}>{attnAll ? "Mostrar menos" : "Ver os " + urgent.length}</button>}
+                        {gone.length > 0 && (
+                            <>
+                                <button type="button" aria-expanded={goneOpen} onClick={() => setGoneOpen(!goneOpen)} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 0", background: "none", border: "none", borderBottom: `1px solid ${C.line}`, color: C.text, textAlign: "left", cursor: "pointer", ...BODY }}>
+                                    <span style={{ width: 40, flex: "none", textAlign: "center", ...NUMF, fontSize: 28, lineHeight: 1 }}>{gone.length}</span>
+                                    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                                        <span style={{ fontSize: 17, fontWeight: 700 }}>Sem treinar há 7 dias ou mais</span>
+                                        <span style={{ fontSize: 14, fontWeight: 500, color: C.text3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{goneNames}</span>
+                                    </span>
+                                    <span style={{ flex: "none", ...ACT, color: C.text }}>{goneOpen ? "Fechar" : "Ver"}</span>
+                                </button>
+                                {goneOpen && <div style={{ display: "flex", flexDirection: "column", paddingLeft: 8, boxShadow: `inset 2px 0 0 ${C.line}` }}>{gone.map((r) => row(r, true))}</div>}
+                            </>
+                        )}
+                    </>
+                );
+            })()}
 
             {/* filtros numa linha só; Lista/Semana na linha de baixo (antes os dois disputavam o mesmo espaço) */}
             <div style={{ margin: "26px -20px 0", padding: "0 20px", display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none" }}>
