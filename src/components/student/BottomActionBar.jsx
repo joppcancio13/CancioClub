@@ -55,7 +55,7 @@ function BottomActionBar({ progress, label, onFinalize, canFinalize, promote, hi
         const setLoad = (v) => setDraft((d) => ({ ...d, load: Math.max(0, Math.round(v * 10) / 10) }));
         const target = repsCeiling(a.targetReps);
         const repOpts = target ? [target - 2, target - 1, target, target + 1, target + 2].filter((n) => n > 0) : [6, 8, 10, 12, 15];
-        const barLabel = (a.exName + " · " + a.setLabel).toUpperCase();
+        const barLabel = (a.exName + ", " + a.setLabel).toUpperCase();
         const val = fmtK(draft.load) + " kg × " + draft.reps;
         const done = () => { flushAllPendingSaves(); haptic("record"); if (a.saveBoth) a.saveBoth(draft.load, draft.reps); else { a.saveReps(draft.reps); a.saveLoad(draft.load); } setMode(null); };
         const sq = (txt, onClick, big) => React.createElement("button", { className: "cc-tap", onClick, style: { width: big ? 64 : 46, height: big ? 64 : 46, flexShrink: 0, borderRadius: big ? 18 : 12, border: "none", background: "#DCE3EE", color: C.ink, fontFamily: F.display, fontSize: big ? 30 : 22, fontWeight: 400, cursor: "pointer" } }, txt);
@@ -63,12 +63,12 @@ function BottomActionBar({ progress, label, onFinalize, canFinalize, promote, hi
         const panelWrap = (children) => React.createElement("div", { style: { position: "fixed", inset: 0, zIndex: 120, background: "rgba(5,6,10,.72)" }, onClick: () => setMode(null), className: "cc-fade-in" },
             React.createElement("div", { onClick: (e) => e.stopPropagation(), className: "cc-sheet-in", style: { position: "absolute", left: 10, right: 10, bottom: "calc(16px + env(safe-area-inset-bottom))", maxWidth: 640, margin: "0 auto", borderRadius: 24, background: C.text, color: C.ink, padding: "16px 16px 14px" } }, children));
         const kicker = (t) => React.createElement("div", { style: { fontFamily: F.display, fontWeight: 700, fontSize: 11, letterSpacing: "0.16em", color: "#7D8698" } }, t);
-        const feito = React.createElement("button", { className: "cc-tap", onClick: done, style: { width: "100%", marginTop: 14, padding: 19, borderRadius: 16, border: "none", background: C.ink, color: C.text, fontFamily: F.display, fontWeight: 800, fontSize: 18, cursor: "pointer" } }, "Feito · " + val);
+        const feito = React.createElement("button", { className: "cc-tap", onClick: done, style: { width: "100%", marginTop: 14, padding: 19, borderRadius: 16, border: "none", background: C.ink, color: C.text, fontFamily: F.display, fontWeight: 800, fontSize: 18, cursor: "pointer" } }, "Feito, " + val);
         if (mode === "keypad") {
             const shown = typed === "" ? "0" : typed;
             const key = (k) => React.createElement("button", { key: k, className: "cc-tap", onClick: () => { haptic("tick"); if (k === "⌫") setTyped((t) => t.slice(0, -1)); else if (k === "," && typed.includes(",")) return; else if (typed.length < 5) setTyped((t) => t + k); }, style: { padding: "15px 0", borderRadius: 16, border: "none", background: "#DCE3EE", color: C.ink, fontFamily: F.display, fontWeight: 700, fontStretch: "75%", fontVariantNumeric: "tabular-nums", fontSize: 24, cursor: "pointer" } }, k);
             return panelWrap([
-                React.createElement("div", { key: "h", style: { display: "flex", justifyContent: "space-between", alignItems: "baseline" } }, kicker("CARGA · " + a.exName.toUpperCase()), React.createElement("button", { onClick: () => setMode("panel"), style: { background: "none", border: "none", fontFamily: F.body, fontSize: 13, fontWeight: 600, color: "#7D8698", cursor: "pointer" } }, "Cancelar")),
+                React.createElement("div", { key: "h", style: { display: "flex", justifyContent: "space-between", alignItems: "baseline" } }, kicker("CARGA, " + a.exName.toUpperCase()), React.createElement("button", { onClick: () => setMode("panel"), style: { background: "none", border: "none", fontFamily: F.body, fontSize: 13, fontWeight: 600, color: "#7D8698", cursor: "pointer" } }, "Cancelar")),
                 React.createElement("div", { key: "v", style: { textAlign: "center", marginTop: 16 } }, React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontVariantNumeric: "tabular-nums", fontSize: 60, lineHeight: 1 } }, shown), React.createElement("span", { style: { fontFamily: F.body, fontWeight: 600, fontSize: 18, color: "#7D8698" } }, " kg")),
                 React.createElement("div", { key: "hint", style: { textAlign: "center", fontFamily: F.body, fontSize: 13, color: "#7D8698", marginTop: 6 } }, a.lastLoad ? "última vez " + fmtK(a.lastLoad) + " kg" : ""),
                 React.createElement("div", { key: "g", style: { display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6, marginTop: 16 } }, ["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "⌫"].map(key)),
@@ -89,7 +89,7 @@ function BottomActionBar({ progress, label, onFinalize, canFinalize, promote, hi
                     a.lastLoad ? chip("última: " + fmtK(a.lastLoad), () => setLoad(a.lastLoad)) : null,
                     chip("+2,5", () => setLoad((a.lastLoad || draft.load) + 2.5)),
                     chip("+5", () => setLoad((a.lastLoad || draft.load) + 5))),
-                React.createElement("div", { key: "r", style: { marginTop: 18 } }, kicker("REPETIÇÕES" + (target ? " · ALVO " + target : ""))),
+                React.createElement("div", { key: "r", style: { marginTop: 18 } }, kicker("REPETIÇÕES" + (target ? ", ALVO " + target : ""))),
                 React.createElement("div", { key: "rc", style: { display: "flex", gap: 6, marginTop: 8 } }, repOpts.map((n) => React.createElement("button", { key: n, className: "cc-tap", onClick: () => { haptic("tick"); setDraft((d) => ({ ...d, reps: n })); }, style: { flex: 1, padding: "14px 0", borderRadius: 10, border: "none", cursor: "pointer", fontFamily: F.display, fontWeight: 800, fontStretch: "75%", fontVariantNumeric: "tabular-nums", fontSize: 18, background: draft.reps === n ? C.ink : "#DCE3EE", color: draft.reps === n ? C.text : C.ink } }, n))),
                 React.cloneElement(feito, { key: "f" }),
             ]);

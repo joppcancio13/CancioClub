@@ -39,11 +39,11 @@ function EditExerciseList({ list, restrictionOf, onOpen, onSwap, onReorder }) {
                         <button type="button" onClick={() => onOpen(ex)} style={{ flex: 1, minWidth: 0, minHeight: ROW - 8, display: "flex", alignItems: "center", gap: 10, padding: 0, border: "none", background: "none", color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
                             <span style={{ width: 22, flex: "none", fontSize: 13, color: C.text3, fontVariantNumeric: "tabular-nums" }}>{String(i + 1).padStart(2, "0")}</span>
                             <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                                <span style={{ fontFamily: F.display, fontSize: 16, fontWeight: 700, fontStretch: "110%", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{ex.name}</span>
-                                <span style={{ fontSize: 13, color: restr ? C.accent : C.text3 }}>{restr ? "● " + restr.text : planSummary(ex) + (ex.rest ? " · " + Math.floor(ex.rest / 60) + ":" + String(ex.rest % 60).padStart(2, "0") : "") + (ex.catalogId ? "" : " · fora do volume")}</span>
+                                <span style={{ fontFamily: F.display, fontSize: 16, fontWeight: 700, fontStretch: "75%", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{ex.name}</span>
+                                <span style={{ fontSize: 13, color: restr ? C.accent : C.text3 }}>{restr ? "● " + restr.text : planSummary(ex) + (ex.rest ? ", " + Math.floor(ex.rest / 60) + ":" + String(ex.rest % 60).padStart(2, "0") : "") + (ex.catalogId ? "" : ", fora do volume")}</span>
                             </span>
                         </button>
-                        <button type="button" onClick={() => onSwap(ex)} style={{ flex: "none", minHeight: 44, padding: "0 12px", borderRadius: 999, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.body, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Trocar</button>
+                        <button type="button" onClick={() => onSwap(ex)} style={{ flex: "none", minHeight: 44, padding: "0 12px", borderRadius: 10, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer" }}>Trocar</button>
                     </div>
                 );
             })}

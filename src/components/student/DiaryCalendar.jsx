@@ -36,13 +36,13 @@ function DiaryCalendar({ diary, records, month, onMonthChange, onShare }) {
         React.createElement("div", { style: { padding: "4px 0 6px", marginBottom: 14 } },
             React.createElement("div", { style: { display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginBottom: 16 } },
                 React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 6 } },
-                    React.createElement("div", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 24, lineHeight: 1, color: C.text } }, monthName),
+                    React.createElement("div", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 24, lineHeight: 1, color: C.text } }, monthName),
                     React.createElement("div", { style: { display: "flex", gap: 4, marginLeft: -10 } },
                         React.createElement("button", { className: "cc-tap", onClick: () => onMonthChange(-1), style: { minHeight: 44, fontFamily: F.body, fontSize: 13, color: C.muted, background: "transparent", border: "none", cursor: "pointer", padding: "0 10px" } }, React.createElement(Caret, { dir: "left" }), navName(-1)),
                         React.createElement("button", { className: "cc-tap", onClick: () => onMonthChange(1), style: { minHeight: 44, fontFamily: F.body, fontSize: 13, color: C.muted, background: "transparent", border: "none", cursor: "pointer", padding: "0 10px" } }, navName(1), React.createElement(Caret, null)))),
                 React.createElement("div", { style: { display: "flex", flexDirection: "column", alignItems: "flex-end", paddingBottom: 10 } },
                     React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontVariantNumeric: "tabular-nums", fontSize: 40, lineHeight: 0.9, color: C.text } }, monthEntries.length),
-                    React.createElement("span", { style: { fontFamily: F.body, fontSize: 11, color: C.muted, marginTop: 4 } }, (monthEntries.length === 1 ? "treino" : "treinos") + (monthRecords ? ` · ${monthRecords} \u2605` : "")))),
+                    React.createElement("span", { style: { fontFamily: F.body, fontSize: 11, color: C.muted, marginTop: 4 } }, (monthEntries.length === 1 ? "treino" : "treinos") + (monthRecords ? `, ${monthRecords} \u2605` : "")))),
             React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 5, marginBottom: 6, maxWidth: 420, marginLeft: "auto", marginRight: "auto" } }, CALENDAR_WEEKDAY_SHORT.map((w, i) => React.createElement("div", { key: i, style: { textAlign: "center", fontFamily: F.body, fontSize: 11, color: "#7D8698" } }, w))),
             React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 5, maxWidth: 420, margin: "0 auto 18px" } }, cells.map((d, i) => {
                 if (d == null)

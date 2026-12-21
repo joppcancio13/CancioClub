@@ -83,10 +83,10 @@ function readPhoto(file) {
 
 const T = {
     label: { fontFamily: F.body, fontWeight: 700, fontSize: 11, letterSpacing: "0.16em", color: C.muted },
-    q: { fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 28, lineHeight: 1.05, color: C.text, textTransform: "uppercase", margin: 0, textWrap: "balance" },
+    q: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 28, lineHeight: 1.05, color: C.text, textTransform: "uppercase", margin: 0, textWrap: "balance" },
     input: (focus) => ({ width: "100%", boxSizing: "border-box", padding: "14px", borderRadius: 10, border: "none", outline: "none", background: C.panel, boxShadow: `inset 0 0 0 ${focus ? "1.5px " + C.silver : "1px #2A2E37"}`, color: C.text, fontFamily: F.body, fontSize: 15 }),
     primary: (dis) => ({ height: 54, width: "100%", borderRadius: 16, border: "none", background: dis ? "#2A2E37" : C.text, color: dis ? C.muted : C.ink, fontFamily: F.body, fontWeight: 800, fontSize: 15, cursor: dis ? "default" : "pointer" }),
-    ghost: { minHeight: 44, padding: "0 16px", borderRadius: 999, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.line2}`, color: C.silver, fontFamily: F.body, fontWeight: 600, fontSize: 15, cursor: "pointer" },
+    ghost: { minHeight: 44, padding: "0 16px", borderRadius: 10, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.line2}`, color: C.silver, fontFamily: F.body, fontWeight: 600, fontSize: 15, cursor: "pointer" },
 };
 
 function Photo({ src, size }) {
@@ -96,15 +96,15 @@ function Photo({ src, size }) {
 
 function MemberCard({ f, mini }) {
     const age = ageFrom(f.nascimento);
-    const line1 = [age && `${age} anos`, f.peso && `${f.peso} kg`, f.altura && `${(Number(f.altura) / 100).toFixed(2).replace(".", ",")} m`].filter(Boolean).join(" · ");
+    const line1 = [age && `${age} anos`, f.peso && `${f.peso} kg`, f.altura && `${(Number(f.altura) / 100).toFixed(2).replace(".", ",")} m`].filter(Boolean).join(", ");
     return React.createElement("div", { style: { position: "relative", overflow: "hidden", borderRadius: 16, background: C.panel, boxShadow: `inset 0 0 0 1px ${C.line2}`, padding: mini ? 12 : 16, display: "flex", gap: 14, alignItems: "center" } },
         React.createElement("img", { src: BALL_URL, alt: "", "aria-hidden": "true", style: { position: "absolute", right: -30, top: -30, width: 130, height: 130, opacity: 0.35, pointerEvents: "none" } }),
         React.createElement(Photo, { src: f.foto, size: mini ? 56 : 72 }),
         React.createElement("div", { style: { position: "relative", display: "flex", flexDirection: "column", gap: 4, minWidth: 0 } },
             React.createElement("span", { style: { ...T.label, color: C.silver } }, "MEMBRO CANCIO CLUB"),
             React.createElement("span", { style: { fontFamily: F.body, fontWeight: 800, fontSize: mini ? 16 : 18, color: f.nome ? C.text : "#3A404C", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, f.nome || "Seu nome"),
-            React.createElement("span", { style: { fontFamily: F.body, fontSize: 13, color: line1 ? C.muted : "#3A404C" } }, line1 || "Idade · peso · altura"),
-            React.createElement("span", { style: { fontFamily: F.body, fontSize: 13, color: f.objetivo ? C.muted : "#3A404C" } }, f.objetivo || "Objetivo · a preencher")));
+            React.createElement("span", { style: { fontFamily: F.body, fontSize: 13, color: line1 ? C.muted : "#3A404C" } }, line1 || "Idade, peso, altura"),
+            React.createElement("span", { style: { fontFamily: F.body, fontSize: 13, color: f.objetivo ? C.muted : "#3A404C" } }, f.objetivo || "Objetivo, a preencher")));
 }
 
 async function downloadCardPNG(f) {
@@ -117,8 +117,8 @@ async function downloadCardPNG(f) {
     x.fillStyle = C.silver; x.font = "700 28px Archivo, sans-serif"; x.letterSpacing = "5px"; x.fillText("MEMBRO CANCIO CLUB", 380, 250); x.letterSpacing = "0px";
     x.fillStyle = C.text; x.font = "800 60px Archivo, sans-serif"; x.fillText(f.nome || "", 380, 330);
     x.fillStyle = C.muted; x.font = "400 34px Archivo, sans-serif";
-    const age = ageFrom(f.nascimento); x.fillText([age && `${age} anos`, f.peso && `${f.peso} kg`, f.altura && `${(Number(f.altura) / 100).toFixed(2).replace(".", ",")} m`].filter(Boolean).join(" · "), 380, 390);
-    x.fillText([f.objetivo, "desde " + new Date().toLocaleDateString("pt-BR", { month: "short", year: "numeric" }).replace(".", "")].filter(Boolean).join(" · "), 380, 440);
+    const age = ageFrom(f.nascimento); x.fillText([age && `${age} anos`, f.peso && `${f.peso} kg`, f.altura && `${(Number(f.altura) / 100).toFixed(2).replace(".", ",")} m`].filter(Boolean).join(", "), 380, 390);
+    x.fillText([f.objetivo, "desde " + new Date().toLocaleDateString("pt-BR", { month: "short", year: "numeric" }).replace(".", "")].filter(Boolean).join(", "), 380, 440);
     x.restore(); x.strokeStyle = C.line2; x.lineWidth = 3; x.beginPath(); x.roundRect(1.5, 1.5, W - 3, H - 3, 55); x.stroke();
     const blob = await new Promise((r) => c.toBlob(r, "image/png"));
     const file = new File([blob], "carteirinha-cancio-club.png", { type: "image/png" });
@@ -182,7 +182,7 @@ function AssessmentInicial({ onSubmit, onEnter, defaultName }) {
     if (!section) {
         return shell([
             React.createElement("div", { key: "h", style: { display: "flex", justifyContent: "space-between", alignItems: "baseline" } },
-                React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 24, color: C.text } }, "ANAMNESE"),
+                React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 24, color: C.text } }, "ANAMNESE"),
                 React.createElement("span", { style: { fontFamily: F.body, fontSize: 13, color: C.muted } }, `${completed} de ${SECTIONS.length}`)),
             React.createElement(MemberCard, { key: "c", f }),
             React.createElement("div", { key: "l", style: { display: "flex", flexDirection: "column" } }, SECTIONS.map((s, i) => {
@@ -192,7 +192,7 @@ function AssessmentInicial({ onSubmit, onEnter, defaultName }) {
                     React.createElement("span", { style: { display: "flex", flexDirection: "column", gap: 2 } },
                         React.createElement("span", { style: { fontFamily: F.body, fontWeight: 600, fontSize: 15, color: C.text } }, s.title),
                         React.createElement("span", { style: { fontFamily: F.body, fontSize: 13, color: C.muted } }, s.sub)),
-                    React.createElement("span", { style: { fontFamily: F.body, fontSize: 13, ...(now ? { color: C.ink, background: C.text, padding: "6px 10px", borderRadius: 999, fontWeight: 700 } : { color: ok ? C.silver : "#3A404C" }) } }, now ? (completed ? "Continuar" : "Começar") : ok ? "\u2713 editar" : "\u203A"));
+                    React.createElement("span", { style: { fontFamily: F.body, fontSize: 13, ...(now ? { color: C.ink, background: C.text, padding: "6px 10px", borderRadius: 10, fontWeight: 700 } : { color: ok ? C.silver : "#3A404C" }) } }, now ? (completed ? "Continuar" : "Começar") : ok ? "\u2713 editar" : "\u203A"));
             })),
             React.createElement("span", { key: "s", style: { fontFamily: F.body, fontSize: 13, color: "#7D8698" } }, "Pode sair e voltar depois: fica tudo salvo."),
         ]);
@@ -238,11 +238,11 @@ function AssessmentInicial({ onSubmit, onEnter, defaultName }) {
                 React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontVariantNumeric: "tabular-nums", color: C.muted } }, String(i + 1).padStart(2, "0")), it)))];
         footer = [React.createElement("button", { key: "n", className: "cc-tap", onClick: next, style: T.primary(false) }, step.cta || "Continuar")];
     } else if (step.type === "review") {
-        const rows = [["Nome", f.nome], ["Idade", ageFrom(f.nascimento) && `${ageFrom(f.nascimento)} anos`], ["Peso · altura", f.peso && `${f.peso} kg · ${f.altura} cm`], ["Treina há", f.tempoTreino], ["Dias · tempo", f.diasSemana && `${f.diasSemana}× · ${(ASSESSMENT_TEMPO_SESSAO_OPTIONS.find((o) => o.value === f.tempoSessao) || {}).label || ""}`], ["Objetivo", f.objetivo]];
+        const rows = [["Nome", f.nome], ["Idade", ageFrom(f.nascimento) && `${ageFrom(f.nascimento)} anos`], ["Peso, altura", f.peso && `${f.peso} kg, ${f.altura} cm`], ["Treina há", f.tempoTreino], ["Dias, tempo", f.diasSemana && `${f.diasSemana}×, ${(ASSESSMENT_TEMPO_SESSAO_OPTIONS.find((o) => o.value === f.tempoSessao) || {}).label || ""}`], ["Objetivo", f.objetivo]];
         const alerts = SECTIONS[1].steps.filter((st) => st.type === "yn" && f[st.key] === "sim").map((st) => st.alert);
         body = [React.createElement("h2", { key: "q", style: T.q }, "Confere e envia"), React.createElement(MemberCard, { key: "c", f, mini: true }),
             React.createElement("div", { key: "r", style: { display: "flex", flexDirection: "column" } }, rows.map(([k, v]) => React.createElement("div", { key: k, style: { display: "flex", justifyContent: "space-between", gap: 12, padding: "10px 0", borderBottom: "1px solid #171B22", fontFamily: F.body, fontSize: 15 } }, React.createElement("span", { style: { color: C.muted } }, k), React.createElement("span", { style: { color: v ? C.text : C.warn, textAlign: "right" } }, v || "faltando")))),
-            alerts.length > 0 && React.createElement("div", { key: "a", style: { padding: "10px 12px", borderRadius: 10, boxShadow: "inset 0 0 0 1px rgba(232,121,75,.4)", fontFamily: F.body, fontSize: 13, color: "#C9D0DC", lineHeight: 1.45 } }, React.createElement("span", { style: { ...T.label, color: C.warn, marginRight: 8 } }, "SAÚDE"), alerts.join(" · ")),
+            alerts.length > 0 && React.createElement("div", { key: "a", style: { padding: "10px 12px", borderRadius: 10, boxShadow: "inset 0 0 0 1px rgba(232,121,75,.4)", fontFamily: F.body, fontSize: 13, color: "#C9D0DC", lineHeight: 1.45 } }, React.createElement("span", { style: { ...T.label, color: C.warn, marginRight: 8 } }, "SAÚDE"), alerts.join(", ")),
             React.createElement("label", { key: "t", className: "cc-tap", style: { display: "flex", gap: 12, alignItems: "flex-start", cursor: "pointer", padding: "6px 0" } },
                 React.createElement("span", { style: { width: 24, height: 24, borderRadius: 6, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", ...(f.termo ? { background: C.text, color: C.ink } : { boxShadow: "inset 0 0 0 1.5px #2E333D" }) } }, f.termo ? "\u2713" : ""),
                 React.createElement("input", { type: "checkbox", checked: !!f.termo, onChange: (e) => set("termo", e.target.checked), style: { display: "none" } }),

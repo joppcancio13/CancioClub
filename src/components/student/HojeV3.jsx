@@ -7,7 +7,7 @@ import { ProfileGlyph } from "./ProfileGlyph";
 import { describe } from "./WorkoutV3";
 import { CheckinCard } from "./WeeklyV3";
 
-// Tela "Hoje" do aluno — design v3 (design/v3/README.md · "Hoje"; decisões em design/v3/DECISOES.md).
+// Tela "Hoje" do aluno — design v3 (design/v3/README.md, "Hoje"; decisões em design/v3/DECISOES.md).
 // Saudação + nome, semana e sequência, card do dia em 4 estados (treino do dia, já feito, descanso,
 // sem ficha), lista curta dos exercícios (DECISOES: preenche o espaço vazio do protótipo), último
 // recado do professor e o botão principal fixo acima das abas.
@@ -57,7 +57,7 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
 
     const cta = state === "train" ? { label: inProgress ? "Continuar treino" : list.length ? "Começar treino" : "Começar cardio", onClick: onStart }
         : state === "done" ? { label: "Ver e compartilhar", onClick: onShare }
-        : state === "rest" && onCloseRest ? { label: "Fechar o dia · " + recN + " de " + REC.length, onClick: () => { haptic("confirm"); onCloseRest(); } } : null;
+        : state === "rest" && onCloseRest ? { label: "Fechar o dia, " + recN + " de " + REC.length, onClick: () => { haptic("confirm"); onCloseRest(); } } : null;
     const canSwap = state === "train" && !inProgress && (fichaDays.length > 1 || own.length) && onSwapDay;
 
     // A2 (21/dez): tudo na Archivo estreita, sem brilhos de fundo, sem card dentro de card,
@@ -201,7 +201,7 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
                     <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxWidth: 620, margin: "0 auto", boxSizing: "border-box", borderRadius: "24px 24px 0 0", background: C.bg, boxShadow: "0 -1px 0 " + C.line, padding: "10px 20px calc(24px + env(safe-area-inset-bottom, 0px))", display: "flex", flexDirection: "column", maxHeight: "86vh", overflowY: "auto" }}>
                         <span aria-hidden="true" style={{ alignSelf: "center", width: 40, height: 4, borderRadius: 2, background: C.raised }} />
                         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, marginTop: 14 }}>
-                            <span style={{ fontFamily: F.display, fontSize: 24, fontWeight: 900, fontStretch: "125%", lineHeight: 1 }}>TROCAR TREINO</span>
+                            <span style={{ fontFamily: F.display, fontSize: 24, fontWeight: 900, fontStretch: "75%", lineHeight: 1 }}>TROCAR TREINO</span>
                             <button type="button" onClick={() => setSwapOpen(false)} style={{ minHeight: 44, padding: 0, border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 15, cursor: "pointer" }}>Fechar</button>
                         </div>
                         <span style={{ fontSize: 14, color: C.text3, marginBottom: 8 }}>{"Hoje é dia de " + nameOf(todayKey) + ". Escolha outro da sua ficha:"}</span>
@@ -213,7 +213,7 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
                                     style={{ display: "flex", alignItems: "center", gap: 14, minHeight: 68, padding: "8px 0", border: "none", borderBottom: "1px solid " + C.line, background: "none", color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body, opacity: done && !cur ? 0.55 : 1 }}>
                                     <span style={{ width: 44, height: 44, flex: "none", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800, letterSpacing: "0.06em", ...(cur ? { background: C.text, color: C.bg } : { boxShadow: "inset 0 0 0 1px " + C.outline, color: C.text2 }) }}>{dd.short.toUpperCase()}</span>
                                     <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
-                                        <span style={{ fontFamily: F.display, fontSize: 17, fontWeight: 900, fontStretch: "110%", textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nameOf(dd.key)}</span>
+                                        <span style={{ fontFamily: F.display, fontSize: 17, fontWeight: 900, fontStretch: "75%", textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nameOf(dd.key)}</span>
                                         <span style={{ fontSize: 13, color: pending ? C.text2 : C.text3, display: "flex", alignItems: "center", gap: 6 }}>{pending && <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: "50%", background: "#C6D2E4" }} />}{st}</span>
                                     </span>
                                     {cur ? <Icon name="check" size={18} color={C.text} /> : <Caret />}
@@ -225,12 +225,12 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
                                 style={{ display: "flex", alignItems: "center", gap: 14, minHeight: 68, padding: "8px 0", border: "none", borderBottom: "1px solid " + C.line, background: "none", color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
                                 <ProfileGlyph name={o.tmp ? "together" : "build"} />
                                 <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
-                                    <span style={{ fontFamily: F.display, fontSize: 17, fontWeight: 900, fontStretch: "110%", textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{o.name}</span>
+                                    <span style={{ fontFamily: F.display, fontSize: 17, fontWeight: 900, fontStretch: "75%", textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{o.name}</span>
                                     <span style={{ fontSize: 13, color: C.text3 }}>{cur ? "escolhido pra hoje" : o.tmp ? "treino junto" : "montado por você"}</span>
                                 </span>
                                 {cur ? <Icon name="check" size={18} color={C.text} /> : <Caret />}
                             </button>); })}
-                        {onBuild && <button type="button" onClick={() => { setSwapOpen(false); onBuild(); }} style={{ alignSelf: "flex-start", marginTop: 14, minHeight: 40, padding: "0 16px", borderRadius: 999, border: "none", background: "rgba(255,255,255,.06)", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.body, fontSize: 14, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8 }}><Icon name="plus" size={14} stroke={26} />{(myItems || []).length ? "Meus treinos" : "Montar meu treino"}</button>}
+                        {onBuild && <button type="button" onClick={() => { setSwapOpen(false); onBuild(); }} style={{ alignSelf: "flex-start", marginTop: 14, minHeight: 40, padding: "0 16px", borderRadius: 10, border: "none", background: "rgba(255,255,255,.06)", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.body, fontSize: 14, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8 }}><Icon name="plus" size={14} stroke={26} />{(myItems || []).length ? "Meus treinos" : "Montar meu treino"}</button>}
                         <span style={{ marginTop: 12, fontSize: 13, color: C.text3 }}>O professor fica sabendo da troca.</span>
                     </div>
                 </div>,

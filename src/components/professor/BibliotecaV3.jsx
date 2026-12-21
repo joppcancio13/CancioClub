@@ -7,12 +7,12 @@ import { PremiumEmptyState } from "../shared/PremiumEmptyState";
 import { LibraryExercises } from "./LibraryExercises";
 import { LAB, ACT, H1, H2, NUMF, BODY, chipA2, btnPrimary } from "../../styles/a2";
 
-// Biblioteca — design v3 (README · Professor 8, protótipo 25b): abas Modelos (primeiro) e Exercícios.
+// Biblioteca — design v3 (README, Professor 8, protótipo 25b): abas Modelos (primeiro) e Exercícios.
 // Modelos: cartões que abrem a lista, "Aplicar em um aluno" (escolhe aluno e dia ali mesmo) e "Editar".
 // Exercícios: busca que também cria, com quantas fichas usam cada exercício.
 
 const kicker = LAB;
-const divider = { background: `linear-gradient(to right,${C.line},${C.line} calc(100% - 48px),transparent) no-repeat bottom/100% 1px` };
+const divider = { borderBottom: `1px solid ${C.line}` };
 const ghost = { border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text2, cursor: "pointer", ...ACT, fontSize: 14 };
 const norm = (s) => String(s || "").trim().toLowerCase();
 const chip = chipA2;
@@ -88,7 +88,7 @@ function TplCard({ tpl, open, onToggle, inUse, students, defaultStudent, onApply
 function BibliotecaV3({ templates, library, students, workouts, dayNames, defaultStudent, onApplyTemplate, onAddTemplate, onUpdateTemplate, onRemoveTemplate, onAddLib, onUpdateLib, onRemoveLib, onLinkCatalog, suggestions = [], onSeeSuggestion }) {
     const [tab, setTab] = useState("modelos");
     const [openTpl, setOpenTpl] = useState(null);
-    const [editing, setEditing] = useState(null); // null · { id } (editar) · { draft } (novo, já com a origem escolhida)
+    const [editing, setEditing] = useState(null); // null, { id } (editar), { draft } (novo, já com a origem escolhida)
     const [newOpen, setNewOpen] = useState(false); // "+ Novo modelo": de onde começar (41d)
 
     // uso: modelo = alunos com algum dia batizado com o nome do modelo; exercício = fichas (alunos) que o têm

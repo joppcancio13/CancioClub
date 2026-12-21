@@ -29,7 +29,7 @@ function AssessmentSummary({ assessment: a, assessmentAt, onRequestNew }) {
         React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "10px 16px", marginTop: 12 } }, quick.map(([l, v]) => React.createElement("div", { key: l, style: { flex: "1 1 80px" } },
             React.createElement("div", { style: { fontFamily: F.body, fontSize: 11, color: C.muted } }, l),
             React.createElement("div", { style: { fontFamily: F.body, fontSize: 15, color: C.text, marginTop: 2 } }, v)))),
-        flags > 0 && React.createElement("div", { style: { marginTop: 12, fontFamily: F.body, fontSize: 13, lineHeight: 1.45, color: C.warn } }, (a.saudeAlertas || []).join(" \u00B7 ")),
+        flags > 0 && React.createElement("div", { style: { marginTop: 12, fontFamily: F.body, fontSize: 13, lineHeight: 1.45, color: C.warn } }, (a.saudeAlertas || []).join(", ")),
         React.createElement("button", { onClick: () => setOpen((v) => !v), style: { ...btn, color: C.silver, marginTop: 6 } }, open ? "Recolher respostas" : "Ver todas as respostas \u203A"),
         open && React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 18, marginTop: 6 } }, groups.map((g) => React.createElement("div", { key: g.title },
             React.createElement("div", { style: { fontFamily: F.body, fontWeight: 700, fontSize: 13, color: C.muted, marginBottom: 8 } }, g.title),

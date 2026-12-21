@@ -52,10 +52,10 @@ function drawCard(canvas, s, name) {
     });
     y += cw + 110;
     const line = (k, v) => { ctx.fillStyle = "#AEB7C6"; ctx.font = font(800, 34); ctx.fillText(k.toUpperCase(), 96, y); ctx.fillStyle = "#F2F5FA"; ctx.font = font(700, 52); ctx.fillText(v, 96, y + 66); y += 150; };
-    s.records.slice(0, 2).forEach((r) => line("Recorde", r.name + " · " + fmtKg(r.load) + " × " + r.reps));
-    line("Séries", s.sets + (s.prevSets ? " · " + (s.sets - s.prevSets >= 0 ? "+" : "−") + Math.abs(s.sets - s.prevSets) + " vs. semana anterior" : ""));
-    if (s.top) line("Mais treinado", s.top[0] + " · " + fmtVol(s.top[1]) + " séries");
-    ctx.fillStyle = "#7D8698"; ctx.font = font(800, 34); ctx.fillText("CANCIO CLUB" + (name ? " · " + name.toUpperCase() : ""), 96, H - 300);
+    s.records.slice(0, 2).forEach((r) => line("Recorde", r.name + ", " + fmtKg(r.load) + " × " + r.reps));
+    line("Séries", s.sets + (s.prevSets ? ", " + (s.sets - s.prevSets >= 0 ? "+" : "−") + Math.abs(s.sets - s.prevSets) + " vs. semana anterior" : ""));
+    if (s.top) line("Mais treinado", s.top[0] + ", " + fmtVol(s.top[1]) + " séries");
+    ctx.fillStyle = "#7D8698"; ctx.font = font(800, 34); ctx.fillText("CANCIO CLUB" + (name ? ", " + name.toUpperCase() : ""), 96, H - 300);
 }
 
 function WeekSummary({ studentName, week, sessions, weeklyTarget, onClose }) {
@@ -75,12 +75,12 @@ function WeekSummary({ studentName, week, sessions, weeklyTarget, onClose }) {
         setBusy(false);
     };
     const silverBox = { backgroundImage: "linear-gradient(135deg,#FFFFFF,#AEB9CB 55%,#6E7889)" };
-    const rows = [...s.records.slice(0, 3).map((r) => ["Recorde", r.name + " · " + fmtKg(r.load) + " × " + r.reps]), ["Séries", s.sets + (s.prevSets ? " · " + (s.sets - s.prevSets >= 0 ? "+" : "−") + Math.abs(s.sets - s.prevSets) + " vs. semana anterior" : "")], ...(s.top ? [["Mais treinado", s.top[0] + " · " + fmtVol(s.top[1]) + " séries"]] : [])];
+    const rows = [...s.records.slice(0, 3).map((r) => ["Recorde", r.name + ", " + fmtKg(r.load) + " × " + r.reps]), ["Séries", s.sets + (s.prevSets ? ", " + (s.sets - s.prevSets >= 0 ? "+" : "−") + Math.abs(s.sets - s.prevSets) + " vs. semana anterior" : "")], ...(s.top ? [["Mais treinado", s.top[0] + ", " + fmtVol(s.top[1]) + " séries"]] : [])];
     return (
         <div role="dialog" aria-modal="true" aria-label="Resumo da semana" style={{ position: "fixed", inset: 0, zIndex: 130, background: C.bg, color: C.text, fontFamily: F.body, overflowY: "auto" }}>
             <div style={{ maxWidth: 620, margin: "0 auto", boxSizing: "border-box", minHeight: "100%", padding: "calc(28px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px))", display: "flex", flexDirection: "column", gap: 18 }}>
                 <span style={KICKER}>{"Semana " + s.range}</span>
-                <span style={{ fontFamily: F.display, fontSize: 64, fontWeight: 900, fontStretch: "125%", lineHeight: 0.95 }}>{s.done + " DE " + (s.planned || s.done)}<br /><span style={{ fontSize: 26 }}>TREINOS</span></span>
+                <span style={{ fontFamily: F.display, fontSize: 64, fontWeight: 900, fontStretch: "75%", lineHeight: 0.95 }}>{s.done + " DE " + (s.planned || s.done)}<br /><span style={{ fontSize: 26 }}>TREINOS</span></span>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(7,minmax(0,1fr))", gap: 6 }}>
                     {["S", "T", "Q", "Q", "S", "S", "D"].map((l, i) => { const on = s.doneDates.has(s.dates[i]); return <span key={i} aria-label={DAYS[i].full + (on ? ", treinou" : "")} style={{ aspectRatio: "1", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 800, color: on ? C.bg : C.text4, ...(on ? silverBox : { background: "#11141A" }) }}>{l}</span>; })}
                 </div>
