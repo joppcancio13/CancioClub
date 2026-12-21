@@ -2158,7 +2158,8 @@ function CancioClub() {
                     React.createElement(BackButton, { onClick: () => setAlunoTab("hoje"), label: "Hoje", style: { marginBottom: 8 } }),
                     React.createElement(DiaryCalendar, { diary: diary, records: records, month: diaryMonth, onMonthChange: changeDiaryMonth, onShare: role === "aluno" ? shareSession : null })),
                 alunoTab === "recados" && React.createElement("div", { id: "cc-chat" },
-                    React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 18 } },
+                    // cabeçalho preso no topo enquanto a conversa rola (21/dez)
+                    React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 60, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, margin: "0 -20px 18px", padding: "calc(env(safe-area-inset-top, 0px) + 12px) 20px 12px", background: C.bg, boxShadow: "inset 0 -1px 0 " + C.line } },
                         React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 6 } },
                             React.createElement("div", { style: { fontFamily: F.display, fontSize: 13, fontWeight: 800, fontStretch: "75%", letterSpacing: "0.06em", textTransform: "uppercase", color: C.text3 } }, "Conversa com o Prof. Cancio"),
                             React.createElement("h1", { style: { margin: 0, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 40, lineHeight: 1 } }, "RECADOS")),
