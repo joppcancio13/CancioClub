@@ -3,6 +3,7 @@ import { C, DAYS, F, NON_COUNTING_KINDS, KICKER, PROGRESS } from "../../styles/t
 import { GROUP_ORDER, fmtVol, plannedGroupVolume, calculateWeeklyVolume } from "../../utils/volumeCalculator";
 import { repsCeiling, parseReps } from "../../utils/workout";
 import { describe } from "../student/WorkoutV3";
+import { liveOf } from "./AlunosV3";
 
 // Ficha do aluno no professor — design v3 (README, Professor 3 "Ficha", 17b página única + 27b
 // prescrito × feito). Semana (cada dia abre o prescrito × feito), Rendimento e Volume; "Abrir ›",
@@ -30,17 +31,20 @@ function statusOf(r) {
     return low ? { t: "abaixo", c: C.accent } : high ? { t: "no teto", c: C.text } : { t: "no alvo", c: C.text2 };
 }
 
-function FichaV3({ student, week, dayNames, sessions, todayKey, cardio, rend, onAula, onEdit, onOpenRend, onOpenVol, cardioBlock, kcalLine, blocks }) {
+function FichaV3({ student, week, dayNames, sessions, todayKey, cardio, rend, onAula, onEdit, onOpenRend, onOpenVol, onLive, cardioBlock, kcalLine, blocks }) {
     const [openEx, setOpenEx] = useState(null);
     const days = DAYS.filter((d) => (week[d.key] || []).length);
     const nameOf = (k) => String((dayNames && dayNames[k]) || (DAYS.find((d) => d.key === k) || {}).full || "").split("·")[0].trim();
     const mon = mondayISO();
     const weekSess = (sessions || []).filter((s) => s.date >= mon);
     const todayList = week[todayKey] || [];
+    // treino acontecendo agora (pode ser outro dia da ficha que não o da semana): a ficha mostra isso no topo
+    const todayISO = (() => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
+    const live = useMemo(() => { const l = liveOf(week, (sessions || []).filter((s) => s.date === todayISO), todayISO); return l && !l.finished ? l : null; }, [week, sessions, todayISO]);
 
     // última sessão de cada dia da ficha: o dia aberto mostra prescrito × feito ali mesmo
     const lastOf = (k) => [...(sessions || [])].filter((s) => s.day === k).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
-    const [openDay, setOpenDay] = useState(() => (todayList.length ? todayKey : null));
+    const [openDay, setOpenDay] = useState(() => (live ? live.dayKey : todayList.length ? todayKey : null));
 
     // volume (design v4, 37a): o FEITO na semana (barra prata) sobre o PRESCRITO (contorno), nos 11 grupos
     const vol = useMemo(() => plannedGroupVolume(week), [week]);
@@ -97,13 +101,29 @@ function FichaV3({ student, week, dayNames, sessions, todayKey, cardio, rend, on
     // mesmo; depois Rendimento e Volume. Sai a fileira de atalhos e a seção "Ficha de …" separada.
     return (
         <div style={{ display: "flex", flexDirection: "column" }}>
-            {days.length > 0 && (
+            {live && (
+                <div style={{ marginTop: 14, padding: "12px 0", borderTop: `1px solid ${C.line}`, borderBottom: `1px solid ${C.line}`, display: "flex", flexDirection: "column", gap: 10 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                        <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                            <span style={{ ...kicker, color: C.text2 }}>Treinando agora</span>
+                            <span style={{ fontSize: 16, fontWeight: 700 }}>{nameOf(live.dayKey)}, {live.done} de {live.total} séries</span>
+                        </span>
+                        
+                    </div>
+                    <div style={{ height: 4, borderRadius: 2, background: C.line, overflow: "hidden" }}><div style={{ width: Math.round((live.done / Math.max(1, live.total)) * 100) + "%", height: "100%", background: C.text }} /></div>
+                    <div style={{ display: "flex", gap: 8 }}>
+                        <button type="button" onClick={() => onAula(live.dayKey)} style={{ flex: 1, minHeight: 48, borderRadius: 12, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer" }}>Modo aula</button>
+                        {onLive && <button type="button" onClick={onLive} style={{ flex: 1, minHeight: 48, borderRadius: 12, border: "none", background: C.text, color: C.bg, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer" }}>Ver ao vivo</button>}
+                    </div>
+                </div>
+            )}
+            {days.length > 0 && !live && (
                 <div style={{ marginTop: 14, padding: "12px 0", borderTop: `1px solid ${C.line}`, borderBottom: `1px solid ${C.line}`, display: "flex", alignItems: "center", gap: 12 }}>
                     <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                         <span style={kicker}>Aula hoje?</span>
                         <span style={{ fontSize: 15 }}>{todayList.length ? nameOf(todayKey) : cardio && cardio[todayKey] ? "Cardio" : "Descanso, recuperação"}</span>
                     </span>
-                    <button type="button" onClick={onAula} style={{ flex: "none", minHeight: 48, padding: "0 16px", borderRadius: 12, border: "none", background: C.text, color: C.bg, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer" }}>Modo aula</button>
+                    <button type="button" onClick={() => onAula(todayKey)} style={{ flex: "none", minHeight: 48, padding: "0 16px", borderRadius: 12, border: "none", background: C.text, color: C.bg, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer" }}>Modo aula</button>
                 </div>
             )}
             <div style={{ ...kicker, paddingTop: 18 }}>{"Essa semana, " + weekDone + " de " + days.length}</div>
@@ -120,12 +140,12 @@ function FichaV3({ student, week, dayNames, sessions, todayKey, cardio, rend, on
                         <div key={d.key} style={isOpen ? null : divider}>
                             <button type="button" onClick={() => { setOpenDay(isOpen ? null : d.key); setOpenEx(null); }} aria-expanded={isOpen}
                                 style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "12px 0", border: "none", background: "none", color: C.text, textAlign: "left", cursor: "pointer" }}>
-                                <span style={{ width: 36, fontSize: 13, fontWeight: isToday ? 800 : 400, color: isToday ? C.text : C.text4 }}>{WD_SHORT[d.key]}</span>
+                                <span style={{ ...kicker, width: 36, color: isToday ? C.text : C.text4 }}>{WD_SHORT[d.key]}</span>
                                 <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 1 }}>
                                     <span style={{ fontSize: 15, fontWeight: isOpen ? 700 : 400 }}>{nameOf(d.key)}</span>
                                     <span style={{ fontSize: 13, color: C.text3 }}>{n} {n === 1 ? "exercício" : "exercícios"}</span>
                                 </span>
-                                {done ? <span style={{ fontSize: 13, color: C.text2 }}>✓ feito</span> : isToday ? <span style={{ ...kicker, fontSize: 10, color: C.text2 }}>Hoje</span> : null}
+                                {live && live.dayKey === d.key ? <span style={{ ...kicker, color: C.text }}>Agora</span> : done ? <span style={{ fontSize: 13, color: C.text2 }}>✓ feito</span> : isToday ? <span style={{ ...kicker, fontSize: 11, color: C.text2 }}>Hoje</span> : null}
                                 <span aria-hidden="true" style={{ color: C.text4, transform: isOpen ? "rotate(90deg)" : "none" }}>›</span>
                             </button>
                             {isOpen && dayDetail(d.key)}

@@ -22,7 +22,7 @@ const PROGRESS = "linear-gradient(#F2F5FA,#F2F5FA)";
 const PILL_V3 = {
     warmup: { background: "#3A404C", boxShadow: "none" },
     recon: { background: "#7D8698", boxShadow: "none" },
-    working: { backgroundImage: SILVER, boxShadow: "none" },
+    working: { background: "#F2F5FA", boxShadow: "none" }, // A2: sem degradê
     off: { background: "#1A1D24", boxShadow: "inset 0 0 0 1px #2A2E37" },
 };
 // 12a · chapado prata: sem sombra nem vidro. Raios: 10 botão/campo/chip · 16 card · 24 sheet. Texto: 11 · 13 · 15 · 18 · 24.

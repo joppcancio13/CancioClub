@@ -1837,9 +1837,7 @@ function CancioClub() {
                 [["Som das comemora\u00E7\u00F5es: " + (soundOn ? "ligado" : "desligado"), toggleSound], ["Ver como aluno", () => { setProfMenuOpen(false); switchRole("aluno"); }], profUnlocked && ["Bloquear \u00E1rea do professor", () => { setProfMenuOpen(false); lockProf(); }]].filter(Boolean).map(([l, fn]) => React.createElement("button", { key: l, role: "menuitem", className: "cc-tap", onClick: fn, style: { minHeight: 44, padding: "0 12px", border: "none", background: "none", borderRadius: 10, textAlign: "left", color: C.text, fontFamily: F.body, fontStretch: "87.5%", fontSize: 16, fontWeight: 600, cursor: "pointer" } }, l)))),
             null,
             role === "prof" && !profUnlocked && (React.createElement("div", { style: lockCard },
-                React.createElement("div", { style: { display: "inline-block", marginBottom: 20 } },
-                    React.createElement("img", { src: BALL_URL, alt: "", width: 64, height: 64, style: { display: "block" } })),
-                React.createElement("div", { style: { fontFamily: F.display, fontWeight: 800, fontStretch: "75%", fontSize: 13, letterSpacing: "0.06em", color: C.muted } }, "\u00C1REA DO PROFESSOR"),
+                                React.createElement("div", { style: { fontFamily: F.display, fontWeight: 800, fontStretch: "75%", fontSize: 13, letterSpacing: "0.06em", color: C.muted } }, "\u00C1REA DO PROFESSOR"),
                 React.createElement("div", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 44, lineHeight: 1, marginTop: 6 } }, "ENTRAR"),
                 React.createElement("div", { style: { fontFamily: F.body, fontStretch: "87.5%", fontSize: 16, color: C.muted, marginTop: 10, lineHeight: 1.45 } }, "Digite sua senha de acesso."),
                 React.createElement("input", { type: "password", value: profKeyInput, onChange: (e) => { setProfKeyInput(e.target.value); setProfKeyErr(""); }, onKeyDown: (e) => e.key === "Enter" && !loginBusy && unlockProf(), placeholder: "senha", style: keyInput }),
@@ -1943,10 +1941,11 @@ function CancioClub() {
                             body = React.createElement(FichaV3, {
                                 student: ps, week: wkP, dayNames: (data.dayNames && data.dayNames[profId]) || {}, sessions: profSessions, todayKey, cardio: (data.cardio && data.cardio[profId]) || {},
                                 rend: rendSummary({ exercises: allEx, checkins: (data.checkins && data.checkins[profId]) || [], startDate: ps.startDate, week: wkP, cardio: data.cardio && data.cardio[profId] }),
-                                onAula: () => { setDay(todayKey); setExpanded(null); setProfViewMode("aula"); setFichaTab("treino"); window.scrollTo(0, 0); },
+                                onAula: (k) => { setDay(typeof k === "string" && k ? k : todayKey); setExpanded(null); setProfViewMode("aula"); setFichaTab("treino"); window.scrollTo(0, 0); },
                                 onEdit: (k) => { setDay(k); setExpanded(null); setProfViewMode("edit"); setFichaTab("treino"); window.scrollTo(0, 0); },
                                 onOpenRend: () => { setRendEx(null); setFichaTab("rend"); window.scrollTo(0, 0); },
                                 onOpenVol: () => { setFichaTab("volume"); window.scrollTo(0, 0); },
+                                onLive: () => { setLiveStudentId(ps.id); setProfView("home"); setRendEx(null); setExpanded(null); window.scrollTo(0, 0); },
                                 blocks: [(() => {
                                     const ctx = buildGoalCtx(data, profId, todayISO()), evs = (ps.goals || []).map((g) => evalGoal(g, ctx));
                                     const open = evs.filter((e) => !e.done || e.monthly).sort((a, b) => b.pct - a.pct)[0], doneN = evs.filter((e) => e.done && !e.monthly).length;

@@ -16,7 +16,7 @@ const pillOf = (kind, done) => (done ? (kind === "warmup" ? PILL_V3.warmup : kin
 const agoMin = (t, now) => Math.max(0, Math.round((now - t) / 60000));
 
 // o treino de HOJE de um aluno: o dia da ficha que tem série registrada hoje (pode não ser o dia da semana)
-function liveOf(week, sessionsToday, today) {
+export function liveOf(week, sessionsToday, today) {
     for (const d of DAYS) {
         const list = (week && week[d.key]) || [];
         const rows = list.map((ex) => describe(ex, today));
@@ -61,7 +61,7 @@ function AlunosV3({ rows, data, now, search, onSearch, onAdd, onOpen, onAttn, on
     const liveRow = liveId && enriched.find((r) => r.s.id === liveId && r.live);
     if (liveRow) {
         const { s, live } = liveRow;
-        const dn = ((data.dayNames && data.dayNames[s.id]) || {})[live.dayKey] || (DAYS.find((d) => d.key === live.dayKey) || {}).full || "Treino";
+        const dn = String(((data.dayNames && data.dayNames[s.id]) || {})[live.dayKey] || (DAYS.find((d) => d.key === live.dayKey) || {}).full || "Treino").split("·")[0].trim();
         const pct = live.total ? Math.round((live.done / live.total) * 100) : 0;
         return (
             <section style={{ paddingBottom: 40, ...BODY }}>
