@@ -1,8 +1,7 @@
 import React from "react";
 import { C, F } from "../../styles/tokens";
 
-// Barra de abas do aluno. A2 (21/dez): barra reta colada embaixo, como nos apps do celular,
-// rótulos em maiúsculas na Archivo estreita. Antes era uma pílula flutuante (14c).
+// Barra de abas do aluno — design v3 (decisão 14c: pílula flutuante) com Hoje / Treino / Recados / Perfil.
 // Ícones desenhados aqui (traço do Phosphor) pra irem dentro do build: o app precisa funcionar offline.
 const ICONS = {
     hoje: "M208 32h-24v-8a8 8 0 0 0-16 0v8H88v-8a8 8 0 0 0-16 0v8H48a16 16 0 0 0-16 16v160a16 16 0 0 0 16 16h160a16 16 0 0 0 16-16V48a16 16 0 0 0-16-16Zm0 176H48V88h160Zm0-136H48V48h24v8a8 8 0 0 0 16 0v-8h80v8a8 8 0 0 0 16 0v-8h24Z",
@@ -14,16 +13,16 @@ const TABS = [["hoje", "Hoje"], ["treino", "Treino"], ["recados", "Recados"], ["
 
 function TabBarV3({ active, onChange, badge, hidden }) {
     return (
-        <nav aria-label="Seções" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 98, background: C.bg, borderTop: "1px solid " + C.line, paddingBottom: "env(safe-area-inset-bottom, 0px)", transform: hidden ? "translateY(110%)" : "none", opacity: hidden ? 0 : 1, transition: "transform .25s ease, opacity .2s ease", pointerEvents: hidden ? "none" : "auto" }}>
-            <div style={{ maxWidth: 636, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", padding: "6px 8px" }}>
+        <nav aria-label="Seções" style={{ position: "fixed", left: 0, right: 0, bottom: "calc(16px + env(safe-area-inset-bottom, 0px))", zIndex: 98, display: "flex", justifyContent: "center", pointerEvents: "none", transform: hidden ? "translateY(140%)" : "none", opacity: hidden ? 0 : 1, transition: "transform .25s ease, opacity .2s ease" }}>
+            <div style={{ pointerEvents: hidden ? "none" : "auto", display: "flex", gap: 4, padding: 5, borderRadius: 999, background: C.panel, boxShadow: `inset 0 0 0 1px ${C.line}` }}>
                 {TABS.map(([k, label]) => {
                     const on = k === active;
                     return (
-                        <button key={k} type="button" onClick={() => onChange(k)} aria-label={label + (k === "recados" && badge > 0 ? ", recado novo" : "")} aria-current={on ? "page" : undefined}
-                            style={{ position: "relative", height: 56, padding: 0, border: "none", background: "none", color: on ? C.text : C.text4, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, fontFamily: F.display, fontWeight: on ? 900 : 800, fontStretch: "75%", fontSize: 12, letterSpacing: "0.05em", textTransform: "uppercase", cursor: "pointer" }}>
-                            <svg width="22" height="22" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d={ICONS[k]} /></svg>
+                        <button key={k} type="button" onClick={() => onChange(k)} aria-label={label} aria-current={on ? "page" : undefined}
+                            style={{ position: "relative", height: 54, width: 72, padding: 0, borderRadius: 999, border: "none", background: on ? C.text : "transparent", color: on ? C.bg : C.text2, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, fontFamily: F.body, fontWeight: on ? 800 : 600, fontSize: 11, letterSpacing: ".01em", cursor: "pointer", transition: "background .15s ease, padding .15s ease" }}>
+                            <svg width="21" height="21" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d={ICONS[k]} /></svg>
                             <span aria-hidden="true">{label}</span>
-                            {k === "recados" && badge > 0 && <span aria-hidden="true" style={{ position: "absolute", top: 8, left: "calc(50% + 6px)", width: 9, height: 9, borderRadius: "50%", background: C.warn, boxShadow: "0 0 0 2px " + C.bg }} />}
+                            {k === "recados" && badge > 0 && !on && <span aria-hidden="true" style={{ position: "absolute", top: 7, right: 20, width: 8, height: 8, borderRadius: "50%", background: C.text }} />}
                         </button>
                     );
                 })}
