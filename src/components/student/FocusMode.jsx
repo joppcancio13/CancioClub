@@ -42,7 +42,7 @@ function Stepper({ label, value, decimal, step, onChange }) {
     );
 }
 
-function FocusMode({ rows, openId, setOpenId, skipped, pendingOf, valueOf, setDraft, check, skipSet, rest, setRest, now, clock, doneSets, allSets, pct, anyLeft, canFinalize, dayDone, onFinalize, onRecado, restrictionOf, title, onClose }) {
+function FocusMode({ rows, openId, setOpenId, skipped, pendingOf, valueOf, setDraft, check, skipSet, rest, setRest, now, clock, doneSets, allSets, pct, anyLeft, canFinalize, dayDone, onFinalize, onRecado, restrictionOf, title, onClose, offlineNote }) {
     const [vid, setVid] = useState(null);
     // exercício na tela: o aberto, ou o primeiro com série por fazer
     const idx = Math.max(0, rows.findIndex((r) => r.ex.id === openId));
@@ -83,6 +83,7 @@ function FocusMode({ rows, openId, setOpenId, skipped, pendingOf, valueOf, setDr
                 <span style={{ ...NUMF, fontSize: 22, color: C.text3, minWidth: 56, textAlign: "right" }}>{clock}</span>
             </div>
             <div style={{ marginTop: 8, height: 4, borderRadius: 2, background: C.line, overflow: "hidden" }}><div style={{ width: pct + "%", height: "100%", background: C.text, transition: "width .3s" }} /></div>
+            {offlineNote && <div role="status" style={{ marginTop: 8, fontSize: 13, color: C.text3, textAlign: "center" }}>{offlineNote}</div>}
         </>
     );
 
