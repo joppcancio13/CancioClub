@@ -1880,8 +1880,9 @@ function CancioClub() {
                                     lastEffortFor(s.id) === "destruidor" && { k: "FADIGA", t: "\u00DAltimo treino veio como Destruidor" },
                                     planned > 0 && (() => {
                                         // sumido de verdade: 7 dias ou mais sem treinar (antes contava "nada nesta semana", e na segunda de manhã todo mundo virava sumido)
-                                        const ch = (data.checkins && data.checkins[s.id]) || [];
-                                        const last = ch.reduce((a, b) => (b > a ? b : a), "");
+                                        // último registro de qualquer tipo: treino finalizado, sessão ou cardio
+                                        const ch = [...((data.checkins && data.checkins[s.id]) || []), ...((data.sessions && data.sessions[s.id]) || []).map((x) => x && x.date), ...((data.cardioLog && data.cardioLog[s.id]) || []).map((x) => x && x.date)].filter((d) => typeof d === "string" && d);
+                                        const last = ch.reduce((a, b) => (b.slice(0, 10) > a ? b.slice(0, 10) : a), "");
                                         const daysSince = (iso) => Math.floor((new Date(todayISO() + "T12:00:00") - new Date(String(iso).slice(0, 10) + "T12:00:00")) / 864e5);
                                         if (last) { const n = daysSince(last); return n >= 7 && { k: "SUMIDO", t: "Sem treinar há " + n + " dias", days: n }; }
                                         if (s.startDate && daysSince(s.startDate) < 7) return false;

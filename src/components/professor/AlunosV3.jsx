@@ -111,7 +111,8 @@ function AlunosV3({ rows, data, now, search, onSearch, onAdd, onOpen, onAttn, on
     // "Ignorar" (18/nov): some da lista de atenção até o motivo mudar ou passar 7 dias — vale em todos os aparelhos
     const ignored = (data && data.attnIgnored) || {};
     const isIgnored = (r) => { const ig = ignored[r.s.id]; return !!(ig && r.alert && ig.k === r.alert.k && ig.until > now); };
-    const attn = enriched.filter((r) => r.alert && !isIgnored(r));
+    // quem está treinando agora não é sumido, mesmo sem treino finalizado nos últimos dias
+    const attn = enriched.filter((r) => r.alert && !isIgnored(r) && !(r.alert.k === "SUMIDO" && r.live));
     const ACTION = { RECADO: "Responder", SUMIDO: "Chamar", LGPD: "Ver", FADIGA: "Ver", ANAMNESE: "Revisar", "REAVALIAÇÃO": "Ver", REAV: "Ver" };
     const WARN = new Set(["SUMIDO", "LGPD", "FADIGA", "REAV"]);
     const trainsToday = (r) => !!(r.done || r.wait || r.live);
@@ -129,7 +130,7 @@ function AlunosV3({ rows, data, now, search, onSearch, onAdd, onOpen, onAttn, on
         if (r.onPista) return { t: "Treinando agora", strong: true };
         if (r.done || (r.live && r.live.finished)) return { t: "Feito hoje" + (r.sessToday && r.sessToday.durationSec ? ", " + Math.round(r.sessToday.durationSec / 60) + " min" : "") + (ct ? " + " + ct : ""), done: true };
         if (ct) return { t: ct.charAt(0).toUpperCase() + ct.slice(1) + " hoje", done: true };
-        if (r.alert) return { t: r.alert.t, warn: WARN.has(r.alert.k) && r.alert.k !== "SUMIDO" };
+        if (r.alert && !(r.alert.k === "SUMIDO" && r.live)) return { t: r.alert.t, warn: WARN.has(r.alert.k) && r.alert.k !== "SUMIDO" };
         return { t: r.sub || "" };
     };
     const chip = chipA2;
