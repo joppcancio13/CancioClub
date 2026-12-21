@@ -196,8 +196,10 @@ function StudentProfile({ onOpenTogether, student, week, checkins, freqTotal, fr
     const sec = (t) => React.createElement("span", { key: "s-" + t, style: { ...label, marginTop: 10, marginBottom: -20, paddingBottom: 6, borderBottom: "1px solid " + C.line } }, t.charAt(0) + t.slice(1).toLowerCase());
     const val = (v, u) => React.createElement(React.Fragment, null, v, u && React.createElement("span", { style: { fontSize: 14, color: C.text3, fontWeight: 800, marginLeft: 2 } }, u));
     // linha com número: título + linha curta à esquerda, número (e mini gráfico) à direita
-        // A2: sem os quadradinhos de ícone e sem o mini gráfico; título, linha curta e o número grande
+        // A2: ícone de traço num quadrado liso (ProfileGlyph), título, linha curta e o número grande; sem o mini gráfico
+    const ROW_ICON = { evo: "chart", rec: "trophy", metas: "target", corpo: "camera", selos: "medal", conq: "star", diario: "book", semana: "calendar", cardio: "route", kcal: "flame", cart: "card", selo: "seal", convite: "userPlus", ajustes: "gear", junto: "together" };
     const stat = (key, title, sub, value, onClick) => React.createElement("button", { key, className: "cc-tap", onClick, style: { minHeight: 68, display: "flex", alignItems: "center", gap: 14, padding: "12px 0", border: "none", borderBottom: `1px solid ${C.line}`, background: "none", cursor: "pointer", textAlign: "left", fontFamily: F.body, fontStretch: "87.5%", color: C.text } },
+        ROW_ICON[key] && React.createElement(ProfileGlyph, { name: ROW_ICON[key] }),
         React.createElement("span", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 } },
             React.createElement("span", { style: { fontSize: 18, fontWeight: 700 } }, title),
             sub && React.createElement("span", { style: { fontSize: 14, color: C.text3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, sub)),
