@@ -72,7 +72,7 @@ function StudentMessages({ messages, onSend, side = "aluno", placeholder, emptyT
                 );
             })}
             {docked && <div aria-hidden="true" style={{ height: dockH + 92 }} />}
-            <div ref={dockRef} style={docked ? { position: "fixed", left: 0, right: 0, bottom: "calc(env(safe-area-inset-bottom, 0px) + 86px)", zIndex: 90, padding: "12px 20px 10px", background: C.bg, boxShadow: "inset 0 1px 0 " + C.line } : undefined}>
+            <div ref={dockRef} style={docked ? { position: "fixed", left: 0, right: 0, bottom: "calc(env(safe-area-inset-bottom, 0px) + 80px)", zIndex: 90, padding: "12px 20px 8px", background: C.bg, boxShadow: "inset 0 1px 0 " + C.line } : undefined}>
             <div style={{ maxWidth: 620, margin: "0 auto", display: "flex", flexDirection: "column", gap: 8 }}>
             <div style={{ display: "flex", gap: 6, overflowX: "auto", scrollbarWidth: "none", paddingTop: docked ? 0 : 6 }}>
                 {(quick || QUICK[side]).map((q) => (
