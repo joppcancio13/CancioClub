@@ -27,7 +27,11 @@ const btnSecondary = { height: 52, borderRadius: 14, border: "none", background:
 const btnText = { background: "none", border: "none", padding: 0, minHeight: 44, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6, ...ACT, fontSize: 15 };
 const chipBtn = { minHeight: 44, padding: "0 14px", borderRadius: 10, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text3, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6, ...ACT, fontWeight: 800, fontSize: 15 };
 const restTxt = (sec) => { const m = Math.floor(sec / 60), r = Math.round(sec % 60); return m ? m + " min" + (r ? " e " + r + " s" : "") : r + " s"; };
-const setsTxt = (r) => r.workCount + (r.workCount === 1 ? " série" : " séries") + (r.planReps ? " de " + String(r.planReps).replace(/[-–]/, " a ") + " reps" : "") + ". Descanso de " + restTxt(r.rest) + ".";
+// alvo de repetições (21/dez, feedback): quando as séries têm alvos diferentes, mostra todos ("12, 10 e 8 reps")
+const tgt = (t) => String(t || "").trim().replace(/\s*[-–]\s*/, "–");
+const targetsOf = (r) => { const t = r.sets.filter((s) => s.working).map((s) => tgt(s.target)).filter(Boolean); return t.length && t.every((x) => x === t[0]) ? [t[0]] : t; };
+const joinE = (a) => (a.length > 1 ? a.slice(0, -1).join(", ") + " e " + a[a.length - 1] : a[0] || "");
+const setsTxt = (r) => { const t = targetsOf(r).map((x) => x.replace("–", " a ")); return r.workCount + (r.workCount === 1 ? " série" : " séries") + (t.length ? (t.length > 1 ? ": " : " de ") + joinE(t) + " reps" : "") + ". Descanso de " + restTxt(r.rest) + "."; };
 const toNum = (t) => { const v = parseFloat(String(t).replace(",", ".")); return isNaN(v) ? null : v; };
 const GRID = "36px minmax(0,1fr) minmax(0,1fr) 56px";
 
@@ -205,16 +209,19 @@ function WorkoutInline({ list, dayDate, title, workoutStart, save, dayDone, canF
                                             const v = valueOf(r, s);
                                             const key = r.ex.id + "|" + s.id;
                                             return (
-                                                <div key={s.id} style={{ display: "grid", gridTemplateColumns: GRID, gap: 8, alignItems: "center", padding: "4px", borderRadius: 12, background: isCur ? C.panel : "transparent", opacity: s.skip ? 0.55 : 1 }}>
-                                                    <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1 }}>
+                                                <div key={s.id} style={{ display: "grid", gridTemplateColumns: GRID, gap: 8, alignItems: "start", padding: "4px", borderRadius: 12, background: isCur ? C.panel : "transparent", opacity: s.skip ? 0.55 : 1 }}>
+                                                    <span style={{ height: 52, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1 }}>
                                                         <span style={{ ...NUMF, fontSize: 16, color: isCur || s.done ? C.text : C.text4 }}>{s.n}</span>
                                                         {s.skip && <span style={{ fontSize: 10, color: C.text3 }}>pulada</span>}
                                                     </span>
                                                     <NumBox label={s.label.toLowerCase() + " · carga em kg"} value={v.load} decimal active={isCur} done={s.done}
                                                         onCommit={(x) => (s.done ? fix(r, s, { load: x }) : setDraft(r, s, { load: x }))}
                                                         onEnter={() => { const el = repsRefs.current[key]; if (el) el.focus(); }} />
-                                                    <NumBox label={s.label.toLowerCase() + " · repetições"} value={v.reps} active={isCur} done={s.done} inputRef={(el) => { repsRefs.current[key] = el; }}
-                                                        onCommit={(x) => (s.done ? fix(r, s, { reps: x }) : setDraft(r, s, { reps: x }))} />
+                                                    <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                                                        <NumBox label={s.label.toLowerCase() + " · repetições" + (s.target ? ", alvo " + tgt(s.target) : "")} value={v.reps} active={isCur} done={s.done} inputRef={(el) => { repsRefs.current[key] = el; }}
+                                                            onCommit={(x) => (s.done ? fix(r, s, { reps: x }) : setDraft(r, s, { reps: x }))} />
+                                                        {s.target && <span style={{ ...LAB, fontSize: 12, textAlign: "center", marginTop: 1, color: isCur ? C.text2 : C.text4 }}>alvo {tgt(s.target)}</span>}
+                                                    </span>
                                                     {s.done ? (
                                                         <span style={{ height: 52, display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
                                                             <span aria-label={s.label + " feita"} style={{ width: 52, height: 48, borderRadius: 10, background: C.text2, color: C.bg, display: "flex", alignItems: "center", justifyContent: "center" }}><IconCheck size={18} /></span>

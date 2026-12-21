@@ -152,8 +152,8 @@ function FocusMode({ rows, openId, setOpenId, skipped, pendingOf, valueOf, setDr
                     {cur ? (
                         <>
                             <div style={{ marginTop: "auto", paddingTop: 22, display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-                                <span style={{ ...LAB, fontSize: 15, color: C.text }}>Série {cur.n} de {r.sets.length}</span>
-                                <span style={{ fontSize: 15, color: C.text3 }}>{KIND[cur.kind] || "Válida"}{cur.target ? ", alvo " + cur.target + " reps" : ""}</span>
+                                <span style={{ ...LAB, fontSize: 15, color: C.text }}>{KIND[cur.kind] || "Série " + cur.n + " de " + r.sets.filter((x) => x.working).length}</span>
+                                <span style={{ fontSize: 15, color: C.text3 }}>{KIND[cur.kind] ? "Não conta no volume" : "Válida"}</span>
                             </div>
                             <div style={{ marginTop: 18, display: "flex", gap: 10 }}>
                                 <Stepper label="kg" value={v.load} decimal step={1} onChange={(x) => setDraft(r, cur, { load: x })} />
@@ -161,6 +161,7 @@ function FocusMode({ rows, openId, setOpenId, skipped, pendingOf, valueOf, setDr
                             <div style={{ marginTop: 14, display: "flex", gap: 10 }}>
                                 <Stepper label="Reps" value={v.reps} step={1} onChange={(x) => setDraft(r, cur, { reps: x })} />
                             </div>
+                            {cur.target && <span style={{ marginTop: 6, textAlign: "center", ...LAB, fontSize: 16, color: C.text }}>Alvo {String(cur.target).trim().replace(/\s*[-–]\s*/, " a ")} reps</span>}
                             <span style={{ marginTop: 10, textAlign: "center", fontSize: 14, color: C.text4 }}>{r.ultima !== "—" ? "Já vem do seu último treino." : "Primeira vez aqui. Ajuste a carga."}</span>
                         </>
                     ) : (
