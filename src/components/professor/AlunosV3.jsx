@@ -3,8 +3,8 @@ import { C, DAYS, F, JS2KEY, PILL_V3, KICKER } from "../../styles/tokens";
 import { LAB, ACT, H1, H2, NUMF, BODY, chipA2, btnPrimary, btnOutline, btnText, field } from "../../styles/a2";
 import { describe } from "../student/WorkoutV3";
 
-// Início do professor — design v3 (design/v3/README.md · Professor 1 "Alunos" 16b e 2 "Ao vivo";
-// decisões em design/v3/DECISOES.md · 2: "na pista" atualiza a cada 30 s com a tela aberta).
+// Início do professor — design v3 (design/v3/README.md, Professor 1 "Alunos" 16b e 2 "Ao vivo";
+// decisões em design/v3/DECISOES.md, 2: "na pista" atualiza a cada 30 s com a tela aberta).
 
 const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 const kicker = KICKER;
@@ -47,7 +47,7 @@ function AlunosV3({ rows, data, now, search, onSearch, onAdd, onOpen, onAttn, on
     const [view, setView] = useState("lista"); // Lista | Semana (51a)
     const [sel, setSel] = useState(null); // seleção em lote (49a): null = desligada; senão os ids marcados
     const [batch, setBatch] = useState(null); // gaveta do lote: { kind: "model" | "copy", pick, mode, dayKey }
-    const [filter, setFilter] = useState("todos"); // lista única: todos · hoje · atenção
+    const [filter, setFilter] = useState("todos"); // lista única: todos, hoje, atenção
     const [attnAll, setAttnAll] = useState(false);
     const today = (() => { const d = new Date(now); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
     const enriched = rows.map((r) => {

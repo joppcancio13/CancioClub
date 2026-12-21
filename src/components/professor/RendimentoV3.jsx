@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { C, DAYS, F, JS2KEY, NON_COUNTING_KINDS, KICKER, COL_LABEL } from "../../styles/tokens";
 import { daySummary, sortedHistory } from "../../utils/workout";
 
-// Rendimento do aluno no professor — design v3 (README · Professor 5, 18a → 18b): números do topo,
+// Rendimento do aluno no professor — design v3 (README, Professor 5, 18a → 18b): números do topo,
 // volume das 8 semanas, exercícios agrupados por dia de treino; tocar abre o gráfico com escala,
 // carga inicial no 1º ponto e a melhor série no último, e o aviso de carga parada. Mantém o que já
 // existia: últimas sessões série a série, nota do professor, esforço relatado e lista de sessões.
@@ -10,7 +10,7 @@ import { daySummary, sortedHistory } from "../../utils/workout";
 const kicker = KICKER;
 const colLabel = COL_LABEL;
 const num = { fontVariantNumeric: "tabular-nums" };
-const divider = { background: `linear-gradient(to right,${C.line},${C.line} calc(100% - 48px),transparent) no-repeat bottom/100% 1px` };
+const divider = { borderBottom: `1px solid ${C.line}` };
 const br = (v) => String(Math.round(v * 10) / 10).replace(".", ",");
 const fmtDate = (iso) => { const [, m, d] = iso.split("-"); return d + "/" + m; };
 const EFF = { facil: "fácil", medida: "na medida", destruidor: "destruidor", descanso: "descanso" };
@@ -72,11 +72,11 @@ function RendimentoV3({ allEx, week, dayNames, sessions, rend, exId, onOpenEx, o
             <div style={{ display: "flex", flexDirection: "column", marginTop: 12 }}>
                 <button type="button" onClick={() => onOpenEx(null)} style={{ alignSelf: "flex-start", minHeight: 44, padding: 0, border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 15, cursor: "pointer" }}>‹ Todos os exercícios</button>
                 <div style={{ margin: "4px -20px 0", padding: "0 20px", display: "flex", gap: 6, overflowX: "auto", scrollbarWidth: "none" }}>
-                    {chips.map((e) => { const on = e.id === ex.id; return <button key={e.id} type="button" onClick={() => onOpenEx(e.id)} style={{ flex: "none", minHeight: 44, padding: "0 12px", borderRadius: 999, border: "none", background: on ? C.text : "transparent", color: on ? C.bg : C.text, boxShadow: on ? "none" : `inset 0 0 0 1px ${C.outline}`, fontFamily: F.body, fontSize: 13, fontWeight: on ? 700 : 400, cursor: "pointer" }}>{e.name}</button>; })}
+                    {chips.map((e) => { const on = e.id === ex.id; return <button key={e.id} type="button" onClick={() => onOpenEx(e.id)} style={{ flex: "none", minHeight: 44, padding: "0 12px", borderRadius: 10, border: "none", background: on ? C.text : "transparent", color: on ? C.bg : C.text, boxShadow: on ? "none" : `inset 0 0 0 1px ${C.outline}`, fontFamily: F.body, fontSize: 13, fontWeight: on ? 700 : 400, cursor: "pointer" }}>{e.name}</button>; })}
                 </div>
                 <span style={{ marginTop: 20, fontSize: 15, color: C.text3 }}>{ex.name}</span>
                 <div style={{ marginTop: 4, display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-                    <span style={{ fontFamily: F.display, fontSize: 40, fontWeight: 900, fontStretch: "125%", lineHeight: 1, ...num }}>{last ? br(last.load) + " kg" : "—"}</span>
+                    <span style={{ fontFamily: F.display, fontSize: 40, fontWeight: 900, fontStretch: "75%", lineHeight: 1, ...num }}>{last ? br(last.load) + " kg" : "—"}</span>
                     {d !== 0 && <span style={{ fontSize: 15, fontWeight: 700, color: d > 0 ? C.text : C.accent, ...num }}>{(d > 0 ? "+" : "") + d + "%"}</span>}
                 </div>
                 <Chart points={weeks} />
@@ -88,10 +88,10 @@ function RendimentoV3({ allEx, week, dayNames, sessions, rend, exId, onOpenEx, o
                 {stalled >= 3 && (
                     <div style={{ marginTop: 18, padding: "12px 0", borderTop: `1px solid ${C.line}`, borderBottom: `1px solid ${C.line}`, display: "flex", alignItems: "center", gap: 12 }}>
                         <span style={{ flex: 1, fontSize: 15, lineHeight: 1.35 }}>Carga parada há {stalled} semanas.</span>
-                        <button type="button" onClick={() => onEditDay(ex._day)} style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.body, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>Editar ficha</button>
+                        <button type="button" onClick={() => onEditDay(ex._day)} style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer" }}>Editar ficha</button>
                     </div>
                 )}
-                <div style={{ ...kicker, marginTop: 24 }}>Últimas sessões · séries válidas</div>
+                <div style={{ ...kicker, marginTop: 24 }}>Últimas sessões, séries válidas</div>
                 {[...ss].reverse().slice(0, 5).map((x) => (
                     <div key={x.date} style={{ display: "flex", gap: 10, alignItems: "baseline", padding: "11px 0", ...divider }}>
                         <span style={{ width: 52, fontSize: 13, color: C.text3, ...num }}>{fmtDate(x.date)}</span>
@@ -116,8 +116,8 @@ function RendimentoV3({ allEx, week, dayNames, sessions, rend, exId, onOpenEx, o
     return (
         <div style={{ display: "flex", flexDirection: "column", marginTop: 12 }}>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8 }}>
-                {[[rend.volDelta != null ? (rend.volDelta > 0 ? "+" : "") + rend.volDelta + "%" : "–", "volume semanal"], [rend.freqPct != null ? rend.freqPct + "%" : "–", "frequência · " + rend.freqWeeks + " sem"], [rend.prTotal + " ★", "recordes"]].map(([v, l]) => (
-                    <div key={l} style={{ display: "flex", flexDirection: "column", gap: 2 }}><span style={{ fontFamily: F.display, fontSize: 24, fontWeight: 900, fontStretch: "110%", ...num }}>{v}</span><span style={{ fontSize: 11, color: C.text3 }}>{l}</span></div>
+                {[[rend.volDelta != null ? (rend.volDelta > 0 ? "+" : "") + rend.volDelta + "%" : "–", "volume semanal"], [rend.freqPct != null ? rend.freqPct + "%" : "–", "frequência, " + rend.freqWeeks + " sem"], [rend.prTotal + " ★", "recordes"]].map(([v, l]) => (
+                    <div key={l} style={{ display: "flex", flexDirection: "column", gap: 2 }}><span style={{ fontFamily: F.display, fontSize: 24, fontWeight: 900, fontStretch: "75%", ...num }}>{v}</span><span style={{ fontSize: 11, color: C.text3 }}>{l}</span></div>
                 ))}
             </div>
             <div style={{ marginTop: 14, display: "grid", gridTemplateColumns: "repeat(8,minmax(0,1fr))", gap: 6, alignItems: "end", height: 80 }}>
@@ -127,7 +127,7 @@ function RendimentoV3({ allEx, week, dayNames, sessions, rend, exId, onOpenEx, o
 
             {days.map((d) => (
                 <div key={d.key}>
-                    <div style={{ ...kicker, marginTop: 24 }}>{d.full} · {nameOf(d.key)}</div>
+                    <div style={{ ...kicker, marginTop: 24 }}>{d.full}, {nameOf(d.key)}</div>
                     <div style={{ marginTop: 4, display: "flex", flexDirection: "column" }}>
                         {(week[d.key] || []).map((e) => {
                             const ss = seriesOf(e).slice(-8); const a = ss[0], b = ss[ss.length - 1]; const p = a && b ? pct(a.load, b.load) : 0;
@@ -149,7 +149,7 @@ function RendimentoV3({ allEx, week, dayNames, sessions, rend, exId, onOpenEx, o
 
             {effN > 0 && (
                 <>
-                    <div style={{ ...kicker, marginTop: 24 }}>Esforço relatado · {effN} {effN === 1 ? "treino" : "treinos"}</div>
+                    <div style={{ ...kicker, marginTop: 24 }}>Esforço relatado, {effN} {effN === 1 ? "treino" : "treinos"}</div>
                     <div style={{ display: "flex", height: 8, borderRadius: 4, overflow: "hidden", gap: 2, marginTop: 10 }}>
                         {eff.facil > 0 && <span style={{ flex: eff.facil, background: C.dim }} />}
                         {eff.medida > 0 && <span style={{ flex: eff.medida, background: C.text2 }} />}
@@ -167,9 +167,9 @@ function RendimentoV3({ allEx, week, dayNames, sessions, rend, exId, onOpenEx, o
                 return (
                     <div key={x.id} style={{ padding: "11px 0", ...divider }}>
                         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 13 }}>
-                            <span>{fmtDate(x.date) + " · " + (real.short || "") + (ficha && x.day !== realKey ? " · ficha de " + ficha.full : "")}</span>
+                            <span>{fmtDate(x.date) + ", " + (real.short || "") + (ficha && x.day !== realKey ? ", ficha de " + ficha.full : "")}</span>
                             <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                                <span style={{ color: C.text4 }}>{[x.durationSec ? (x.durationSec < 60 ? x.durationSec + " s" : Math.round(x.durationSec / 60) + " min") : "", EFF[x.effort] || ""].filter(Boolean).join(" · ")}</span>
+                                <span style={{ color: C.text4 }}>{[x.durationSec ? (x.durationSec < 60 ? x.durationSec + " s" : Math.round(x.durationSec / 60) + " min") : "", EFF[x.effort] || ""].filter(Boolean).join(", ")}</span>
                                 {onRemoveSession && <button type="button" onClick={() => onRemoveSession(x)} aria-label={"Apagar sessão de " + fmtDate(x.date)} style={{ minWidth: 44, minHeight: 44, margin: "-12px -10px -12px 0", border: "none", background: "transparent", color: C.text4, fontSize: 18, lineHeight: 1, cursor: "pointer" }}>×</button>}
                             </span>
                         </div>

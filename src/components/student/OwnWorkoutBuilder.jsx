@@ -18,7 +18,7 @@ const newId = () => "own" + Date.now().toString(36) + Math.random().toString(36)
 const REPS = ["6", "8", "10", "12", "15", "20"];
 
 function Stepper({ value, onChange, min = 1, max = 8, label }) {
-    const b = { width: 36, height: 36, borderRadius: 999, border: "none", background: "rgba(255,255,255,.06)", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontSize: 18, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" };
+    const b = { width: 36, height: 36, borderRadius: 10, border: "none", background: "rgba(255,255,255,.06)", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontSize: 18, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" };
     return (
         <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
             <button type="button" aria-label={"Menos " + label} onClick={() => onChange(Math.max(min, value - 1))} style={b}>−</button>
@@ -48,7 +48,7 @@ function Picker({ fichaNames, chosen, onPick, onClose }) {
     return createPortal(
         <div role="dialog" aria-modal="true" aria-label="Escolher exercício" style={{ position: "fixed", inset: 0, zIndex: 260, background: C.bg, color: C.text, fontFamily: F.body, display: "flex", flexDirection: "column" }}>
             <div style={{ padding: "calc(env(safe-area-inset-top) + 14px) 20px 10px", display: "flex", alignItems: "center", gap: 10 }}>
-                <span style={{ flex: 1, fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 22 }}>EXERCÍCIO</span>
+                <span style={{ flex: 1, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 22 }}>EXERCÍCIO</span>
                 <button type="button" onClick={onClose} style={{ minHeight: 44, border: "none", background: "none", color: C.text3, fontSize: 15, cursor: "pointer" }}>Fechar</button>
             </div>
             <div style={{ padding: "0 20px" }}>
@@ -57,14 +57,14 @@ function Picker({ fichaNames, chosen, onPick, onClose }) {
             </div>
             <div style={{ overflowX: "auto", scrollbarWidth: "none", padding: "12px 20px 6px", display: "flex", gap: 6, flex: "none" }}>
                 {groups.map((g) => (
-                    <button key={g} type="button" onClick={() => setGroup(g)} style={{ flex: "none", minHeight: 36, padding: "0 14px", borderRadius: 999, border: "none", whiteSpace: "nowrap", cursor: "pointer", fontFamily: F.body, fontSize: 13, fontWeight: 600, background: group === g ? C.text : "rgba(255,255,255,.06)", color: group === g ? C.bg : C.text2 }}>{g}</button>
+                    <button key={g} type="button" onClick={() => setGroup(g)} style={{ flex: "none", minHeight: 36, padding: "0 14px", borderRadius: 10, border: "none", whiteSpace: "nowrap", cursor: "pointer", fontFamily: F.body, fontSize: 13, fontWeight: 600, background: group === g ? C.text : "rgba(255,255,255,.06)", color: group === g ? C.bg : C.text2 }}>{g}</button>
                 ))}
             </div>
             <div style={{ flex: 1, overflowY: "auto", padding: "4px 20px calc(env(safe-area-inset-bottom) + 20px)" }}>
                 {typed && !exact && (
                     <button type="button" onClick={() => onPick({ name: typed.charAt(0).toUpperCase() + typed.slice(1) })}
                         style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, minHeight: 60, padding: "8px 0", border: "none", borderBottom: `1px solid ${C.line}`, background: "none", color: C.text, cursor: "pointer", textAlign: "left", fontFamily: F.body }}>
-                        <span style={{ width: 36, height: 36, flex: "none", borderRadius: 999, background: C.text, color: C.bg, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={16} stroke={26} /></span>
+                        <span style={{ width: 36, height: 36, flex: "none", borderRadius: 10, background: C.text, color: C.bg, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={16} stroke={26} /></span>
                         <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}><span style={{ fontSize: 16, fontWeight: 700 }}>{"Adicionar “" + typed + "”"}</span><span style={{ fontSize: 13, color: C.text3 }}>Exercício escrito por você</span></span>
                     </button>
                 )}
@@ -96,7 +96,7 @@ function Toggle({ on, onChange, title, sub }) {
                 <span style={{ fontSize: 15, fontWeight: 600 }}>{title}</span>
                 {sub && <span style={{ fontSize: 13, color: C.text3 }}>{sub}</span>}
             </span>
-            <span aria-hidden="true" style={{ width: 44, height: 26, flex: "none", borderRadius: 999, background: on ? C.text : C.raised, position: "relative", transition: "background .15s" }}>
+            <span aria-hidden="true" style={{ width: 44, height: 26, flex: "none", borderRadius: 10, background: on ? C.text : C.raised, position: "relative", transition: "background .15s" }}>
                 <span style={{ position: "absolute", top: 3, left: on ? 21 : 3, width: 20, height: 20, borderRadius: "50%", background: on ? C.bg : C.text3, transition: "left .15s" }} />
             </span>
         </button>
@@ -121,20 +121,20 @@ function OwnWorkoutBuilder({ initialName, initialList, week, onSave, onDelete, o
     const totalSets = list.reduce((n, e) => n + e.sets, 0);
     const finalName = name.trim() || "Meu treino";
     const save = (start) => { if (!list.length) return; haptic("confirm"); onSave(finalName, list, { start, suggest: !junto && suggest, keep: junto && keep }); };
-    const chip = (on) => ({ minHeight: 32, padding: "0 11px", borderRadius: 999, border: "none", cursor: "pointer", fontFamily: F.body, fontSize: 13, fontWeight: 700, background: on ? C.text : "rgba(255,255,255,.06)", color: on ? C.bg : C.text2, fontVariantNumeric: "tabular-nums" });
-    const iconBtn = { width: 36, height: 36, flex: "none", borderRadius: 999, border: "none", background: "none", color: C.text3, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" };
+    const chip = (on) => ({ minHeight: 32, padding: "0 11px", borderRadius: 10, border: "none", cursor: "pointer", fontFamily: F.body, fontSize: 13, fontWeight: 700, background: on ? C.text : "rgba(255,255,255,.06)", color: on ? C.bg : C.text2, fontVariantNumeric: "tabular-nums" });
+    const iconBtn = { width: 36, height: 36, flex: "none", borderRadius: 10, border: "none", background: "none", color: C.text3, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" };
 
     return createPortal(
         <div role="dialog" aria-modal="true" aria-label="Montar meu treino" style={{ position: "fixed", inset: 0, zIndex: junto ? 250 : 240, background: C.bg, color: C.text, fontFamily: F.body, display: "flex", flexDirection: "column", animation: "cc-fade .2s ease" }}>
             <div style={{ padding: "calc(env(safe-area-inset-top) + 14px) 20px 0", display: "flex", alignItems: "center", gap: 10 }}>
-                <span style={{ flex: 1, fontSize: 12, fontWeight: 800, letterSpacing: ".14em", color: C.text3 }}>{junto ? "TREINO JUNTO · MONTAR" : editing ? "EDITAR MEU TREINO" : "MONTAR MEU TREINO"}</span>
+                <span style={{ flex: 1, fontSize: 12, fontWeight: 800, letterSpacing: ".14em", color: C.text3 }}>{junto ? "TREINO JUNTO, MONTAR" : editing ? "EDITAR MEU TREINO" : "MONTAR MEU TREINO"}</span>
                 <button type="button" onClick={onClose} style={{ minHeight: 44, border: "none", background: "none", color: C.text3, fontSize: 15, cursor: "pointer" }}>Fechar</button>
             </div>
             <div style={{ flex: 1, overflowY: "auto", padding: "6px 20px 24px" }}>
                 <input value={name} onChange={(e) => setName(e.target.value.slice(0, 32))} placeholder="Meu treino" aria-label="Nome do treino"
-                    style={{ width: "100%", boxSizing: "border-box", padding: "6px 0 10px", border: "none", borderBottom: `1px solid ${C.line}`, background: "none", color: C.text, outline: "none", fontFamily: F.display, fontWeight: 900, fontStretch: "110%", fontSize: name.length > 14 ? 22 : 28, textTransform: "uppercase" }} />
+                    style={{ width: "100%", boxSizing: "border-box", padding: "6px 0 10px", border: "none", borderBottom: `1px solid ${C.line}`, background: "none", color: C.text, outline: "none", fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: name.length > 14 ? 22 : 28, textTransform: "uppercase" }} />
                 <p style={{ margin: "10px 0 4px", fontSize: 14, color: C.text3, lineHeight: 1.4 }}>{junto ? "O treino que vocês dois vão fazer. Seu parceiro recebe uma cópia." : "Um treino seu, fora da ficha. Fica em Meus treinos pra repetir quando quiser, e o professor recebe um recado com ele."}</p>
-                {list.length > 0 && <p style={{ margin: "14px 0 0", fontSize: 13, color: C.text2, fontVariantNumeric: "tabular-nums" }}>{list.length + (list.length === 1 ? " exercício · " : " exercícios · ") + totalSets + " séries"}</p>}
+                {list.length > 0 && <p style={{ margin: "14px 0 0", fontSize: 13, color: C.text2, fontVariantNumeric: "tabular-nums" }}>{list.length + (list.length === 1 ? " exercício, " : " exercícios, ") + totalSets + " séries"}</p>}
                 <div style={{ display: "flex", flexDirection: "column", marginTop: 6 }}>
                     {list.map((e, i) => (
                         <div key={e.id || e.name} style={{ padding: "14px 0", borderBottom: `1px solid ${C.line}`, display: "flex", flexDirection: "column", gap: 10 }}>
@@ -184,7 +184,7 @@ function MyWorkouts({ items, todayKey, onTrain, onEdit, onNew, onClose }) {
                 <button type="button" onClick={onClose} style={{ minHeight: 44, border: "none", background: "none", color: C.text3, fontSize: 15, cursor: "pointer" }}>Fechar</button>
             </div>
             <div style={{ flex: 1, overflowY: "auto", padding: "6px 20px 24px" }}>
-                <h1 style={{ margin: "6px 0 0", fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 32, lineHeight: 1, textTransform: "uppercase" }}>Treinos montados por você</h1>
+                <h1 style={{ margin: "6px 0 0", fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 32, lineHeight: 1, textTransform: "uppercase" }}>Treinos montados por você</h1>
                 <p style={{ margin: "10px 0 0", fontSize: 14, color: C.text3, lineHeight: 1.4 }}>Pra viagem, outra academia ou um dia a mais. A ficha do professor continua igual.</p>
                 <div style={{ marginTop: 14 }}>
                     {!items.length && <p style={{ fontSize: 15, color: C.text2 }}>Nenhum treino ainda. Monte o primeiro.</p>}
@@ -193,10 +193,10 @@ function MyWorkouts({ items, todayKey, onTrain, onEdit, onNew, onClose }) {
                         return (
                             <div key={it.key} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 72, padding: "8px 0", borderBottom: `1px solid ${C.line}` }}>
                                 <button type="button" onClick={() => onEdit(it.key)} aria-label={"Editar " + it.name} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3, padding: 0, border: "none", background: "none", color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
-                                    <span style={{ fontFamily: F.display, fontWeight: 900, fontStretch: "110%", fontSize: 18, textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.name}</span>
-                                    <span style={{ fontSize: 13, color: C.text3 }}>{[it.n + (it.n === 1 ? " exercício" : " exercícios"), it.last ? "último: " + dShort(it.last) : "ainda não feito", it.tag].filter(Boolean).join(" · ")}</span>
+                                    <span style={{ fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 18, textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.name}</span>
+                                    <span style={{ fontSize: 13, color: C.text3 }}>{[it.n + (it.n === 1 ? " exercício" : " exercícios"), it.last ? "último: " + dShort(it.last) : "ainda não feito", it.tag].filter(Boolean).join(", ")}</span>
                                 </button>
-                                <button type="button" onClick={() => onTrain(it.key)} disabled={cur} style={{ flex: "none", minHeight: 40, padding: "0 14px", borderRadius: 999, border: "none", background: cur ? "rgba(255,255,255,.06)" : C.text, color: cur ? C.text3 : C.bg, fontFamily: F.body, fontWeight: 700, fontSize: 13, cursor: cur ? "default" : "pointer" }}>{cur ? "É o de hoje" : "Treinar hoje"}</button>
+                                <button type="button" onClick={() => onTrain(it.key)} disabled={cur} style={{ flex: "none", minHeight: 40, padding: "0 14px", borderRadius: 10, border: "none", background: cur ? "rgba(255,255,255,.06)" : C.text, color: cur ? C.text3 : C.bg, fontFamily: F.body, fontWeight: 700, fontSize: 13, cursor: cur ? "default" : "pointer" }}>{cur ? "É o de hoje" : "Treinar hoje"}</button>
                             </div>
                         );
                     })}

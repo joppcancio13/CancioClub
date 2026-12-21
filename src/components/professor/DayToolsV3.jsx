@@ -45,7 +45,7 @@ function Sheet({ title, onClose, children }) {
 }
 
 function TrocarSheet({ week, day, dayNames, cardio, templates, onClose, onApplyTemplate, onCopyFrom, onSwapWith, onToggleCardio, onSaveTemplate, onClear, onSerie, onPrint, onArchive, startStep, menu }) {
-    const [step, setStep] = useState(startStep || null); // null · "modelo" · "copiar" · "trocar" · "salvar"
+    const [step, setStep] = useState(startStep || null); // null, "modelo", "copiar", "trocar", "salvar"
     const [tplName, setTplName] = useState(nameOf(dayNames, day));
     const [tplLevel, setTplLevel] = useState("Intermediário");
     const dayFull = (DAYS.find((d) => d.key === day) || {}).full;
@@ -63,7 +63,7 @@ function TrocarSheet({ week, day, dayNames, cardio, templates, onClose, onApplyT
             <span aria-hidden="true" style={{ color: C.text4 }}>›</span>
         </button>
     );
-    const title = menu ? "FICHA" : "TROCAR TREINO · " + String(dayFull || "").toUpperCase();
+    const title = menu ? "FICHA" : "TROCAR TREINO, " + String(dayFull || "").toUpperCase();
 
     return (
         <Sheet title={title} onClose={onClose}>
@@ -98,7 +98,7 @@ function TrocarSheet({ week, day, dayNames, cardio, templates, onClose, onApplyT
                     {others.map((d) => {
                         const n = (week[d.key] || []).length;
                         const off = step === "copiar" && !n;
-                        return option(d.full + " · " + label(d.key), n ? n + (n === 1 ? " exercício" : " exercícios") : "vazio", off ? undefined : () => done(() => (step === "copiar" ? onCopyFrom(d.key) : onSwapWith(d.key))), off ? C.text4 : undefined);
+                        return option(d.full + ", " + label(d.key), n ? n + (n === 1 ? " exercício" : " exercícios") : "vazio", off ? undefined : () => done(() => (step === "copiar" ? onCopyFrom(d.key) : onSwapWith(d.key))), off ? C.text4 : undefined);
                     })}
                 </>
             )}
@@ -111,14 +111,14 @@ function TrocarSheet({ week, day, dayNames, cardio, templates, onClose, onApplyT
                     <input autoFocus value={tplName} onChange={(e) => setTplName(e.target.value)} placeholder="Nome do modelo" aria-label="Nome do modelo"
                         style={{ boxSizing: "border-box", width: "100%", minHeight: 48, padding: "0 14px", borderRadius: 10, border: "none", outline: "none", background: C.bg, boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.body, fontSize: 15 }} />
                     <button type="button" disabled={!tplName.trim()} onClick={() => done(() => onSaveTemplate(tplName.trim(), tplLevel))}
-                        style={{ marginTop: 6, height: 52, borderRadius: 16, border: "none", background: tplName.trim() ? C.text : C.raised, color: tplName.trim() ? C.bg : C.text4, fontFamily: F.body, fontWeight: 800, fontSize: 15, cursor: "pointer" }}>Salvar modelo</button>
+                        style={{ marginTop: 6, height: 52, borderRadius: 16, border: "none", background: tplName.trim() ? C.text : C.raised, color: tplName.trim() ? C.bg : C.text4, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 15, cursor: "pointer" }}>Salvar modelo</button>
                 </>
             )}
         </Sheet>
     );
 }
 
-// dia de cardio (v4 · 39b): o que o aluno vê na tela de cardio — atividade, alvo, esforço e a nota
+// dia de cardio (v4, 39b): o que o aluno vê na tela de cardio — atividade, alvo, esforço e a nota
 const EFF = [["leve", "Leve"], ["moderado", "Moderado"], ["forte", "Forte"]];
 function CardioPlan({ plan, onChange }) {
     const [f, setF] = useState({ activity: plan.activity || "", target: plan.target ? String(plan.target) : "", note: plan.note || "" });
@@ -126,7 +126,7 @@ function CardioPlan({ plan, onChange }) {
     const save = (k, v) => onChange({ [k]: k === "target" ? (parseInt(v) || undefined) : (String(v).trim() || undefined) });
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: 14, borderRadius: 16, boxShadow: `inset 0 0 0 1px ${C.line}` }}>
-            <span style={kicker}>DIA DE CARDIO · O QUE O ALUNO VÊ</span>
+            <span style={kicker}>DIA DE CARDIO, O QUE O ALUNO VÊ</span>
             <div style={{ display: "flex", gap: 8 }}>
                 <input value={f.activity} onChange={(e) => setF({ ...f, activity: e.target.value })} onBlur={() => save("activity", f.activity)} placeholder="Atividade (ex.: esteira inclinada)" aria-label="Atividade" style={{ ...inp, flex: 2, minWidth: 0 }} />
                 <input value={f.target} onChange={(e) => setF({ ...f, target: e.target.value.replace(/[^0-9]/g, "") })} onBlur={() => save("target", f.target)} inputMode="numeric" placeholder="Alvo (min)" aria-label="Alvo em minutos" style={{ ...inp, flex: 1, minWidth: 0 }} />
@@ -150,9 +150,9 @@ function DayToolsV3(props) {
             <DayTabs week={week} day={day} dayNames={dayNames} cardio={cardio} doneDays={doneDays} onPick={onPick} />
             <div style={{ display: "flex", gap: 8, alignItems: "stretch" }}>
                 <input value={(dayNames && dayNames[day]) || ""} onChange={(e) => onRename(e.target.value)} placeholder={"Nome do treino de " + dayFull} aria-label={"Nome do treino de " + dayFull}
-                    style={{ flex: 1, minWidth: 0, boxSizing: "border-box", minHeight: 48, padding: "0 14px", borderRadius: 10, border: "none", outline: "none", background: C.panel, color: C.text, fontFamily: F.display, fontSize: 22, fontWeight: 900, fontStretch: "110%" }} />
-                <button type="button" onClick={() => { haptic("tick"); setOpen(true); }} style={{ flex: "none", minHeight: 48, padding: "0 14px", borderRadius: 10, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.body, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>Trocar treino</button>
-                <button type="button" onClick={() => { haptic("tick"); setMenu(true); }} aria-label="Mais ações da ficha" style={{ flex: "none", width: 48, minHeight: 48, borderRadius: 10, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.body, fontSize: 20, fontWeight: 800, cursor: "pointer" }}>⋯</button>
+                    style={{ flex: 1, minWidth: 0, boxSizing: "border-box", minHeight: 48, padding: "0 14px", borderRadius: 10, border: "none", outline: "none", background: C.panel, color: C.text, fontFamily: F.display, fontSize: 22, fontWeight: 900, fontStretch: "75%" }} />
+                <button type="button" onClick={() => { haptic("tick"); setOpen(true); }} style={{ flex: "none", minHeight: 48, padding: "0 14px", borderRadius: 10, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer" }}>Trocar treino</button>
+                <button type="button" onClick={() => { haptic("tick"); setMenu(true); }} aria-label="Mais ações da ficha" style={{ flex: "none", width: 48, minHeight: 48, borderRadius: 10, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 20, cursor: "pointer" }}>⋯</button>
             </div>
             {cardio && cardio[day] && onCardioPlan && <CardioPlan key={day} plan={typeof cardio[day] === "object" ? cardio[day] : {}} onChange={onCardioPlan} />}
             {open && <TrocarSheet {...props} onClose={() => setOpen(false)} />}
@@ -166,7 +166,7 @@ function VolumeFold({ week, baseline }) {
     const [open, setOpen] = useState(false);
     return (
         <div style={{ marginTop: 18 }}>
-            <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} style={{ width: "100%", minHeight: 44, display: "flex", justifyContent: "space-between", alignItems: "center", padding: 0, border: "none", background: "none", color: C.text, fontFamily: F.body, fontSize: 15, fontWeight: 700, cursor: "pointer" }}>
+            <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} style={{ width: "100%", minHeight: 44, display: "flex", justifyContent: "space-between", alignItems: "center", padding: 0, border: "none", background: "none", color: C.text, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 15, cursor: "pointer" }}>
                 Séries na semana por músculo<span aria-hidden="true" style={{ color: C.text4, transform: open ? "rotate(90deg)" : "none" }}>›</span>
             </button>
             {open && <EditVolumeBlock week={week} baseline={baseline} />}

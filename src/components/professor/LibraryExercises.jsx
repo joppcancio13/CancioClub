@@ -8,7 +8,7 @@ import { Icon } from "../shared/Icon";
 import { haptic } from "../../utils/misc";
 import { LAB, ACT, BODY, chipA2, btnPrimary, field } from "../../styles/a2";
 
-// Biblioteca · Exercícios (18/nov): uma lista só com o catálogo do volume (por grupo muscular) e os
+// Biblioteca, Exercícios (18/nov): uma lista só com o catálogo do volume (por grupo muscular) e os
 // exercícios que o professor criou. O que está nas fichas e ainda não conta no volume aparece em
 // "Sem vínculo" — ligar ao catálogo vale pra todas as fichas que usam aquele nome.
 

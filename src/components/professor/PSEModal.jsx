@@ -16,7 +16,7 @@ function PSEModal({ onSelect, onCancel, summary }) {
             React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 } },
                 React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 6 } },
                     summary && React.createElement("span", { style: { fontFamily: F.body, fontWeight: 700, fontSize: 11, letterSpacing: "0.16em", color: C.muted } }, summary.toUpperCase()),
-                    React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 24, lineHeight: 1.05, color: C.text } }, "COMO FOI O", React.createElement("br"), "TREINO?")),
+                    React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 24, lineHeight: 1.05, color: C.text } }, "COMO FOI O", React.createElement("br"), "TREINO?")),
                 onCancel && React.createElement("button", { className: "cc-tap", onClick: onCancel, style: { minHeight: 44, padding: "0 4px 0 12px", border: "none", background: "transparent", color: C.muted, fontFamily: F.body, fontSize: 15, cursor: "pointer" } }, "Voltar")),
             opts.map((o) => { const on = sel === o.key;
                 return React.createElement("button", { key: o.key, className: "cc-tap", onClick: () => { haptic("tick"); setSel(o.key); }, style: { minHeight: 44, display: "grid", gridTemplateColumns: "1fr auto", gap: "4px 12px", alignItems: "center", padding: 16, borderRadius: 16, border: "none", textAlign: "left", cursor: "pointer", ...(on ? { background: C.text, color: C.ink } : { background: "transparent", color: C.text, boxShadow: "inset 0 0 0 1px #2A2E37" }) } },

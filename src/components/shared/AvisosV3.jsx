@@ -8,8 +8,8 @@ import { pushSupported, isIOS, isStandalone, currentSubscription, subscribePush,
 // Professor: Mais › Avisos. Aluno: Perfil › Avisos. "Sentiu dor" toca mesmo no silêncio.
 
 const TYPES = {
-    prof: [["dor", "Sentiu dor", "Na hora, mesmo no silêncio · abre o recado"], ["recado", "Recado novo", "Na hora · abre a conversa"], ["fim", "Terminou o treino", "Na hora · abre a ficha do aluno"], ["reav", "Reavaliação vencida", "Às 08:00 · abre a lista de alunos"]],
-    student: [["resposta", "O professor respondeu", "Na hora · abre os recados"], ["ficha", "Sua ficha mudou", "Na hora · abre o treino"], ["lembrete", "Lembrete do treino", "Nos dias com treino, no horário abaixo"], ["semana", "Resumo da semana", "Domingo às 18:00"]],
+    prof: [["dor", "Sentiu dor", "Na hora, mesmo no silêncio, abre o recado"], ["recado", "Recado novo", "Na hora, abre a conversa"], ["fim", "Terminou o treino", "Na hora, abre a ficha do aluno"], ["reav", "Reavaliação vencida", "Às 08:00, abre a lista de alunos"]],
+    student: [["resposta", "O professor respondeu", "Na hora, abre os recados"], ["ficha", "Sua ficha mudou", "Na hora, abre o treino"], ["lembrete", "Lembrete do treino", "Nos dias com treino, no horário abaixo"], ["semana", "Resumo da semana", "Domingo às 18:00"]],
 };
 const defaults = (kind) => ({ ...Object.fromEntries(TYPES[kind].map(([k]) => [k, true])), silencioDe: "22:00", silencioAte: "07:00", lembreteHora: "07:30" });
 
@@ -18,7 +18,7 @@ function Toggle({ on }) {
 }
 
 function AvisosV3({ kind, auth, onBack, backLabel }) {
-    const [state, setState] = useState("loading"); // loading · off · on · unsupported · ios
+    const [state, setState] = useState("loading"); // loading, off, on, unsupported, ios
     const [prefs, setPrefs] = useState(() => ({ ...defaults(kind), ...(loadPrefs(kind) || {}) }));
     const [busy, setBusy] = useState(false);
     const [msg, setMsg] = useState("");
@@ -40,7 +40,7 @@ function AvisosV3({ kind, auth, onBack, backLabel }) {
     return (
         <div style={{ display: "flex", flexDirection: "column", color: C.text, fontFamily: F.body }}>
             <BackButton onClick={onBack} label={backLabel || "Voltar"} />
-            <span style={{ fontFamily: F.display, fontSize: 30, fontWeight: 900, fontStretch: "125%", lineHeight: 1 }}>AVISOS</span>
+            <span style={{ fontFamily: F.display, fontSize: 30, fontWeight: 900, fontStretch: "75%", lineHeight: 1 }}>AVISOS</span>
             {state === "ios" && <span style={{ marginTop: 12, fontSize: 15, lineHeight: 1.45, color: C.text2 }}>No iPhone, os avisos só funcionam com o app na tela inicial: toque em Compartilhar › "Adicionar à Tela de Início", abra o Cancio Club por lá e volte aqui.</span>}
             {state === "unsupported" && <span style={{ marginTop: 12, fontSize: 15, lineHeight: 1.45, color: C.text2 }}>Este navegador não recebe avisos. Abra o app pelo Chrome (Android) ou instale na tela inicial (iPhone).</span>}
             {state === "off" && (

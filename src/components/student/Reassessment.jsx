@@ -7,7 +7,7 @@ const FIELDS = [["peso", "Peso (kg)", "decimal"], ["cintura", "Cintura (cm)", "d
 const readPhoto = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onerror = rej; r.onload = () => { const img = new Image(); img.onerror = rej; img.onload = () => { const S = 480, c = document.createElement("canvas"); const k = Math.min(1, S / Math.max(img.width, img.height)); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", 0.8)); }; img.src = r.result; }; r.readAsDataURL(file); });
 // quando vence a reavaliação: a cada N semanas (padrão 6) desde a última ou desde a anamnese
 // próxima reavaliação: N semanas depois da última (a do aluno, ou a que o professor marcou como feita —
-// design v4 · 53a "Feita hoje"); "Adiar 1 semana" empurra pelo reassessSnoozeUntil
+// design v4, 53a "Feita hoje"); "Adiar 1 semana" empurra pelo reassessSnoozeUntil
 function nextReassess(student) {
     if (!student || !student.assessmentAt) return null;
     const list = student.reassessments || [];
@@ -30,7 +30,7 @@ function Reassessment({ onSubmit, onClose }) {
         React.createElement("div", { style: { maxWidth: 540, margin: "0 auto", padding: "calc(env(safe-area-inset-top) + 28px) 22px calc(env(safe-area-inset-bottom) + 24px)", display: "flex", flexDirection: "column", gap: 18 } },
             React.createElement(BackButton, { onClick: onClose, label: "Agora n\u00E3o" }),
             React.createElement("div", null,
-                React.createElement("div", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 24, lineHeight: 1.05, color: C.text } }, "REAVALIA\u00C7\u00C3O"),
+                React.createElement("div", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 24, lineHeight: 1.05, color: C.text } }, "REAVALIA\u00C7\u00C3O"),
                 React.createElement("div", { style: { fontFamily: F.body, fontSize: 13, lineHeight: 1.5, color: C.muted, marginTop: 8 } }, "Leva 2 minutos. Seu professor compara com a anamnese e ajusta o treino. S\u00F3 o peso \u00E9 obrigat\u00F3rio.")),
             React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 } }, FIELDS.map(([k, l, m]) => React.createElement("label", { key: k, style: { display: "flex", flexDirection: "column", gap: 6, gridColumn: k === "peso" ? "1 / -1" : undefined } },
                 React.createElement("span", { style: { fontFamily: F.body, fontWeight: 600, fontSize: 13, color: C.muted } }, l),
@@ -57,7 +57,7 @@ function ReassessmentHistory({ student, onSave }) {
             : React.createElement("div", { style: { overflowX: "auto", marginTop: 10 } }, React.createElement("table", { style: { borderCollapse: "collapse", width: "100%", fontFamily: F.body, fontSize: 13, color: C.text } },
                 React.createElement("thead", null, React.createElement("tr", null, [["d", "Data"], ...cols.map(([k, l]) => [k, l.replace(/ \(.*\)/, "")])].map(([k, l]) => React.createElement("th", { key: k, style: { textAlign: "left", fontWeight: 600, fontSize: 11, color: C.muted, padding: "0 10px 6px 0", whiteSpace: "nowrap" } }, l)))),
                 React.createElement("tbody", null, all.map((r, i) => React.createElement("tr", { key: i, style: { borderTop: `1px solid ${C.line}` } },
-                    React.createElement("td", { style: { padding: "8px 10px 8px 0", whiteSpace: "nowrap", color: C.muted } }, new Date(r.date).toLocaleDateString("pt-BR") + (r.base ? " \u00B7 anamnese" : "")),
+                    React.createElement("td", { style: { padding: "8px 10px 8px 0", whiteSpace: "nowrap", color: C.muted } }, new Date(r.date).toLocaleDateString("pt-BR") + (r.base ? ", anamnese" : "")),
                     cols.map(([k]) => { const prev = all.slice(0, i).reverse().find((x) => x[k] != null); return React.createElement("td", { key: k, style: { padding: "8px 10px 8px 0", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" } }, r[k] != null ? String(r[k]).replace(".", ",") : "\u2014", r[k] != null && prev && React.createElement("span", { style: { color: C.muted, fontSize: 11 } }, d(r[k], prev[k]))); })))))),
         list.some((r) => r.foto) && React.createElement("div", { style: { display: "flex", gap: 8, overflowX: "auto", marginTop: 12 } }, list.filter((r) => r.foto).map((r, i) => React.createElement("img", { key: i, src: r.foto, alt: "Foto " + new Date(r.date).toLocaleDateString("pt-BR"), style: { height: 120, borderRadius: 10, flexShrink: 0 } }))));
 }

@@ -6,7 +6,7 @@ import { FEEL, FEEL_KEYS, feelDone, feelText, weekLabel } from "../../utils/week
 // Hoje (16/dez): check-in rápido do dia (sono, energia, dor — 3 toques) e os 3 desafios da semana.
 // Perfil: os selos das semanas completas. O cálculo mora em utils/weekly.js.
 
-const chip = (on) => ({ flex: 1, minHeight: 40, padding: "0 8px", borderRadius: 999, border: "none", cursor: "pointer", fontFamily: F.body, fontSize: 14, ...(on ? { background: C.text, color: C.bg, fontWeight: 700 } : { background: "transparent", color: C.text2, boxShadow: `inset 0 0 0 1px ${C.outline}` }) });
+const chip = (on) => ({ flex: 1, minHeight: 40, padding: "0 8px", borderRadius: 10, border: "none", cursor: "pointer", fontFamily: F.body, fontSize: 14, ...(on ? { background: C.text, color: C.bg, fontWeight: 700 } : { background: "transparent", color: C.text2, boxShadow: `inset 0 0 0 1px ${C.outline}` }) });
 
 function CheckinCard({ feel, onSave, onTellProf }) {
     const [edit, setEdit] = useState(false);
@@ -53,7 +53,7 @@ function ChallengesCard({ ch, badges, onOpenBadges }) {
         <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "16px 0 8px" }}>
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
                 <span style={KICKER}>{ch.done ? "★ SEMANA COMPLETA" : "DESAFIOS DA SEMANA"}</span>
-                <span style={{ fontSize: 13, color: C.text3 }}>{ch.count + "/3 · " + weekLabel(ch.week)}</span>
+                <span style={{ fontSize: 13, color: C.text3 }}>{ch.count + "/3, " + weekLabel(ch.week)}</span>
             </div>
             {ch.list.map((c) => (
                 <div key={c.key} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -65,7 +65,7 @@ function ChallengesCard({ ch, badges, onOpenBadges }) {
                 </div>
             ))}
             {React.createElement(onOpenBadges ? "button" : "span", { type: onOpenBadges ? "button" : undefined, onClick: onOpenBadges || undefined, style: { alignSelf: "flex-start", minHeight: onOpenBadges ? 44 : 0, display: "flex", alignItems: "center", padding: 0, border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 13, cursor: onOpenBadges ? "pointer" : "default" } },
-                ch.done ? "Selo da semana garantido" + (onOpenBadges ? " · ver seus selos ›" : "") : "Bata os 3 e ganhe o selo da semana" + (badges.length && onOpenBadges ? " · " + badges.length + (badges.length === 1 ? " selo" : " selos") + " ›" : ""))}
+                ch.done ? "Selo da semana garantido" + (onOpenBadges ? ", ver seus selos ›" : "") : "Bata os 3 e ganhe o selo da semana" + (badges.length && onOpenBadges ? ", " + badges.length + (badges.length === 1 ? " selo" : " selos") + " ›" : ""))}
         </div>
     );
 }

@@ -14,12 +14,12 @@ const TABS = [["hoje", "Hoje"], ["treino", "Treino"], ["recados", "Recados"], ["
 function TabBarV3({ active, onChange, badge, hidden }) {
     return (
         <nav aria-label="Seções" style={{ position: "fixed", left: 0, right: 0, bottom: "calc(16px + env(safe-area-inset-bottom, 0px))", zIndex: 98, display: "flex", justifyContent: "center", pointerEvents: "none", transform: hidden ? "translateY(140%)" : "none", opacity: hidden ? 0 : 1, transition: "transform .25s ease, opacity .2s ease" }}>
-            <div style={{ pointerEvents: hidden ? "none" : "auto", display: "flex", gap: 4, padding: 5, borderRadius: 999, background: C.panel, boxShadow: `inset 0 0 0 1px ${C.line}` }}>
+            <div style={{ pointerEvents: hidden ? "none" : "auto", display: "flex", gap: 4, padding: 5, borderRadius: 10, background: C.panel, boxShadow: `inset 0 0 0 1px ${C.line}` }}>
                 {TABS.map(([k, label]) => {
                     const on = k === active;
                     return (
                         <button key={k} type="button" onClick={() => onChange(k)} aria-label={label} aria-current={on ? "page" : undefined}
-                            style={{ position: "relative", height: 54, width: 72, padding: 0, borderRadius: 999, border: "none", background: on ? C.text : "transparent", color: on ? C.bg : C.text2, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, fontFamily: F.body, fontWeight: on ? 800 : 600, fontSize: 11, letterSpacing: ".01em", cursor: "pointer", transition: "background .15s ease, padding .15s ease" }}>
+                            style={{ position: "relative", height: 54, width: 72, padding: 0, borderRadius: 10, border: "none", background: on ? C.text : "transparent", color: on ? C.bg : C.text2, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, fontFamily: F.body, fontWeight: on ? 800 : 600, fontSize: 11, letterSpacing: ".01em", cursor: "pointer", transition: "background .15s ease, padding .15s ease" }}>
                             <svg width="21" height="21" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d={ICONS[k]} /></svg>
                             <span aria-hidden="true">{label}</span>
                             {k === "recados" && badge > 0 && !on && <span aria-hidden="true" style={{ position: "absolute", top: 7, right: 20, width: 8, height: 8, borderRadius: "50%", background: C.text }} />}

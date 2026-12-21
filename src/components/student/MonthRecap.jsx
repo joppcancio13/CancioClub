@@ -42,7 +42,7 @@ function drawCard(canvas, s, name) {
     const font = (w, px) => w + " " + px + "px Archivo, system-ui, sans-serif";
     const L = 96, R = W - 96;
     let y = 330;
-    ctx.fillStyle = "#AEB7C6"; ctx.font = font(800, 40); ctx.fillText(("Retrospectiva · " + s.label + " " + s.year).toUpperCase(), L, y);
+    ctx.fillStyle = "#AEB7C6"; ctx.font = font(800, 40); ctx.fillText(("Retrospectiva, " + s.label + " " + s.year).toUpperCase(), L, y);
     y += 190; ctx.fillStyle = silver; ctx.font = font(900, 210); ctx.fillText(String(s.count), L - 6, y);
     const cw0 = ctx.measureText(String(s.count)).width; ctx.fillStyle = "#F2F5FA"; ctx.font = font(800, 60); ctx.fillText(s.count === 1 ? "TREINO" : "TREINOS", L + cw0 + 24, y);
     // calendário do mês: 7 colunas, prata nos dias treinados
@@ -59,9 +59,9 @@ function drawCard(canvas, s, name) {
     cells.forEach(([v, l], i) => { const cx = L + i * cw; ctx.fillStyle = "#F2F5FA"; ctx.font = font(900, 72); ctx.fillText(v, cx, y + 20); ctx.fillStyle = "#7D8698"; ctx.font = font(500, 32); ctx.fillText(l, cx, y + 66); });
     y += 170;
     const line = (k, v) => { ctx.fillStyle = "#AEB7C6"; ctx.font = font(800, 32); ctx.fillText(k.toUpperCase(), L, y); ctx.fillStyle = "#F2F5FA"; ctx.font = font(700, 50); ctx.fillText(v, L, y + 62); y += 140; };
-    if (s.records.length) line(s.records.length === 1 ? "Recorde" : s.records.length + " recordes", s.records.slice(0, 2).map((r) => r.name).join(" · "));
+    if (s.records.length) line(s.records.length === 1 ? "Recorde" : s.records.length + " recordes", s.records.slice(0, 2).map((r) => r.name).join(", "));
     if (s.favDay && y < H - 420) line("Dia favorito", s.favDay);
-    ctx.fillStyle = "#7D8698"; ctx.font = font(800, 34); ctx.fillText("CANCIO CLUB" + (name ? " · " + name.toUpperCase() : ""), L, H - 300);
+    ctx.fillStyle = "#7D8698"; ctx.font = font(800, 34); ctx.fillText("CANCIO CLUB" + (name ? ", " + name.toUpperCase() : ""), L, H - 300);
 }
 
 function MonthRecap({ studentName, week, sessions, year, month, onClose }) {
@@ -87,8 +87,8 @@ function MonthRecap({ studentName, week, sessions, year, month, onClose }) {
     return (
         <div role="dialog" aria-modal="true" aria-label={"Retrospectiva de " + s.label} style={{ position: "fixed", inset: 0, zIndex: 130, background: C.bg, color: C.text, fontFamily: F.body, overflowY: "auto" }}>
             <div style={{ maxWidth: 620, margin: "0 auto", boxSizing: "border-box", minHeight: "100%", padding: "calc(28px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px))", display: "flex", flexDirection: "column", gap: 18 }}>
-                <span style={KICKER}>{"Retrospectiva · " + s.label + " " + year}</span>
-                <span style={{ fontFamily: F.display, fontSize: 64, fontWeight: 900, fontStretch: "125%", lineHeight: 0.95 }}>{s.count}<span style={{ fontSize: 26 }}>{s.count === 1 ? " TREINO" : " TREINOS"}</span></span>
+                <span style={KICKER}>{"Retrospectiva, " + s.label + " " + year}</span>
+                <span style={{ fontFamily: F.display, fontSize: 64, fontWeight: 900, fontStretch: "75%", lineHeight: 0.95 }}>{s.count}<span style={{ fontSize: 26 }}>{s.count === 1 ? " TREINO" : " TREINOS"}</span></span>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(7,minmax(0,1fr))", gap: 5 }} aria-label={s.count + " dias treinados em " + s.label}>
                     {Array.from({ length: firstWd }, (_, i) => <span key={"v" + i} />)}
                     {Array.from({ length: s.dim }, (_, i) => { const on = s.days.has(`${year}-${pad(month + 1)}-${pad(i + 1)}`); return <span key={i} style={{ height: 18, borderRadius: 4, ...(on ? silverBox : { background: "#11141A" }) }} />; })}

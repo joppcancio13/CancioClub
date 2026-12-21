@@ -4,7 +4,7 @@ import { LAB, ACT, H1, BODY, btnText } from "../../styles/a2";
 import { PersonAvatar, avatarFromFile } from "../shared/PersonAvatar";
 import { Icon } from "../shared/Icon";
 
-// Mais — design v4: Respostas rápidas · Ver demonstração (os Avisos entram com a fase de avisos),
+// Mais — design v4: Respostas rápidas, Ver demonstração (os Avisos entram com a fase de avisos),
 // depois Selo e Backup, e "Sair da conta" separado no fim.
 function Row({ title, sub, onClick, open }) {
     return (

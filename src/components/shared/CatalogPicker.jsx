@@ -4,7 +4,7 @@ import { C, F } from "../../styles/tokens";
 import { suggestCatalogMatch } from "../../utils/catalogMatch";
 import { haptic } from "../../utils/misc";
 
-const chip = (txt, key) => React.createElement("span", { key: key || txt, style: { fontFamily: F.mono, fontSize: 11, color: C.silver, background: "rgba(255,255,255,0.06)", borderRadius: 999, padding: "4px 9px", textTransform: "capitalize" } }, String(txt).replace(/_/g, " "));
+const chip = (txt, key) => React.createElement("span", { key: key || txt, style: { fontFamily: F.mono, fontSize: 11, color: C.silver, background: "rgba(255,255,255,0.06)", borderRadius: 10, padding: "4px 9px", textTransform: "capitalize" } }, String(txt).replace(/_/g, " "));
 
 // Vínculo de um exercício da ficha a uma entrada do catálogo biomecânico (redesign estético 4,
 // item 8: "CONTA NO VOLUME COMO"). Primeiro tenta sugerir pelo NOME do exercício — um toque em

@@ -102,7 +102,7 @@ function TogetherV3({ me, together, people, choices, builtPlan, onBuildPlan, onS
         const opt = (k, title, sub, onClick) => (
             <button key={k} type="button" className="cc-tap" onClick={onClick} style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, minHeight: 68, padding: "8px 0", border: "none", borderBottom: `1px solid ${C.line}`, background: "none", color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
                 <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
-                    <span style={{ fontFamily: F.display, fontWeight: 900, fontStretch: "110%", fontSize: 18, textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</span>
+                    <span style={{ fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 18, textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</span>
                     <span style={{ fontSize: 13, color: C.text3 }}>{sub}</span>
                 </span>
                 <span aria-hidden="true" style={{ color: C.text4, fontSize: 20 }}>›</span>
@@ -112,10 +112,10 @@ function TogetherV3({ me, together, people, choices, builtPlan, onBuildPlan, onS
         const c = choices || {}, own = c.own || [];
         return shell(
             <>
-                <h1 style={{ margin: "6px 0 0", fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 30, lineHeight: 1, textTransform: "uppercase" }}>Qual treino vocês vão fazer?</h1>
+                <h1 style={{ margin: "6px 0 0", fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 30, lineHeight: 1, textTransform: "uppercase" }}>Qual treino vocês vão fazer?</h1>
                 <p style={{ margin: "10px 0 0", fontSize: 14, color: C.text3, lineHeight: 1.45 }}>Seu parceiro recebe uma cópia dos exercícios. Cada um registra as próprias cargas.</p>
                 <div style={{ marginTop: 14 }}>
-                    {c.today && opt("hoje", c.today.name, "Seu treino de hoje · " + c.today.n + (c.today.n === 1 ? " exercício" : " exercícios"), () => pick(c.today))}
+                    {c.today && opt("hoje", c.today.name, "Seu treino de hoje, " + c.today.n + (c.today.n === 1 ? " exercício" : " exercícios"), () => pick(c.today))}
                     {own.length > 0 && <span style={{ ...kicker, display: "block", marginTop: 20 }}>MEUS TREINOS</span>}
                     {own.map((o) => opt(o.key, o.name, o.n + (o.n === 1 ? " exercício" : " exercícios"), () => pick({ key: o.key, name: o.name, n: o.n })))}
                 </div>
@@ -130,15 +130,15 @@ function TogetherV3({ me, together, people, choices, builtPlan, onBuildPlan, onS
             {plan && <p style={{ margin: "10px 0 0", fontSize: 14, color: C.text3 }}>{"Vocês vão fazer: "}<b style={{ color: C.text }}>{plan.name}</b></p>}
             <div style={{ margin: "28px 0 6px", display: "flex", justifyContent: "center", gap: 10 }} aria-label={pin ? "Código " + pin.pin.split("").join(" ") : "Gerando código"}>
                 {(pin ? pin.pin.split("") : ["·", "·", "·", "·"]).map((ch, i) => (
-                    <span key={i} style={{ width: 68, height: 88, borderRadius: 16, display: "flex", alignItems: "center", justifyContent: "center", background: C.panel, boxShadow: `inset 0 0 0 1px ${C.outline}`, fontFamily: F.display, fontWeight: 900, fontStretch: "110%", fontSize: 52, color: pin ? C.text : C.text4 }}>{ch}</span>
+                    <span key={i} style={{ width: 68, height: 88, borderRadius: 16, display: "flex", alignItems: "center", justifyContent: "center", background: C.panel, boxShadow: `inset 0 0 0 1px ${C.outline}`, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 52, color: pin ? C.text : C.text4 }}>{ch}</span>
                 ))}
             </div>
-            <p style={{ textAlign: "center", margin: "8px 0 0", fontSize: 13, color: C.text3, fontVariantNumeric: "tabular-nums" }}>{err ? "" : !pin ? "Gerando…" : left > 0 ? "Vale por " + mmss(left) + " · dá pra mais de um parceiro" : "Código vencido"}</p>
+            <p style={{ textAlign: "center", margin: "8px 0 0", fontSize: 13, color: C.text3, fontVariantNumeric: "tabular-nums" }}>{err ? "" : !pin ? "Gerando…" : left > 0 ? "Vale por " + mmss(left) + ", dá pra mais de um parceiro" : "Código vencido"}</p>
             {err && <p role="alert" style={{ textAlign: "center", color: C.text, fontSize: 14 }}>{err}</p>}
             <div style={{ marginTop: 22 }}>
                 <span style={kicker}>{joined.length ? "ENTRARAM" : "ESPERANDO O PARCEIRO"}</span>
                 {!joined.length && pin && left > 0 && <p style={{ margin: "10px 0 0", fontSize: 14, color: C.text3, display: "flex", alignItems: "center", gap: 8 }}><span style={{ width: 8, height: 8, borderRadius: 99, background: C.text2, display: "inline-block", animation: "cc-glow 1.4s ease-in-out infinite" }} />assim que ele digitar, aparece aqui</p>}
-                {joined.map((j) => <PartnerRow key={j.entry.id} person={j.person} sub={plan ? "Entrou · vai fazer " + plan.name : "Entrou"} />)}
+                {joined.map((j) => <PartnerRow key={j.entry.id} person={j.person} sub={plan ? "Entrou, vai fazer " + plan.name : "Entrou"} />)}
             </div>
         </>,
         joined.length ? <button type="button" style={btnMain} onClick={() => setView("done")}>Pronto</button> : left <= 0 && pin ? <button type="button" style={btnSec} onClick={() => { setView("home"); setTimeout(() => setView("show"), 0); }}>Gerar outro código</button> : null
@@ -150,7 +150,7 @@ function TogetherV3({ me, together, people, choices, builtPlan, onBuildPlan, onS
             <input ref={inputRef} value={typed} maxLength={4} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} aria-label="Código do parceiro"
                 onChange={(e) => { setTyped(e.target.value.toUpperCase().replace(/[^A-Za-z]/g, "").slice(0, 4)); setErr(null); }}
                 onKeyDown={(e) => { if (e.key === "Enter") submit(); }}
-                style={{ margin: "28px auto 0", width: 300, maxWidth: "100%", boxSizing: "border-box", height: 88, borderRadius: 16, border: "none", background: C.panel, boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, textAlign: "center", fontFamily: F.display, fontWeight: 900, fontStretch: "110%", fontSize: 52, letterSpacing: ".3em", paddingLeft: ".3em", outline: "none", textTransform: "uppercase" }} />
+                style={{ margin: "28px auto 0", width: 300, maxWidth: "100%", boxSizing: "border-box", height: 88, borderRadius: 16, border: "none", background: C.panel, boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, textAlign: "center", fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 52, letterSpacing: ".3em", paddingLeft: ".3em", outline: "none", textTransform: "uppercase" }} />
             {err && <p role="alert" style={{ textAlign: "center", color: C.text, fontSize: 14, marginTop: 14 }}>{err}</p>}
         </>,
         <button type="button" disabled={busy || typed.length !== 4} onClick={submit} style={{ ...btnMain, opacity: busy || typed.length !== 4 ? 0.4 : 1 }}>{busy ? "Conferindo…" : "Confirmar"}</button>
@@ -161,13 +161,13 @@ function TogetherV3({ me, together, people, choices, builtPlan, onBuildPlan, onS
         return shell(
             <>
                 <div style={{ display: "flex", justifyContent: "center", marginTop: 34 }}>
-                    {[me, ...ps].slice(0, 4).map((p, i) => <span key={i} style={{ marginLeft: i ? -18 : 0, borderRadius: 999, boxShadow: `0 0 0 4px ${C.bg}` }}><Avatar src={p && p.photo} name={p && p.name} size={88} /></span>)}
+                    {[me, ...ps].slice(0, 4).map((p, i) => <span key={i} style={{ marginLeft: i ? -18 : 0, borderRadius: 10, boxShadow: `0 0 0 4px ${C.bg}` }}><Avatar src={p && p.photo} name={p && p.name} size={88} /></span>)}
                 </div>
                 <span style={{ ...kicker, textAlign: "center", marginTop: 26 }}>TREINO JUNTO</span>
-                <span style={{ textAlign: "center", marginTop: 8, fontFamily: F.display, fontWeight: 900, fontStretch: "110%", fontSize: 30, lineHeight: 1.05, textTransform: "uppercase" }}>{"Você + " + ps.map((p) => p.name).join(" + ")}</span>
+                <span style={{ textAlign: "center", marginTop: 8, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 30, lineHeight: 1.05, textTransform: "uppercase" }}>{"Você + " + ps.map((p) => p.name).join(" + ")}</span>
                 {plan && <div style={{ marginTop: 22, padding: "14px 16px", borderRadius: 16, background: C.panel, boxShadow: `inset 0 0 0 1px ${C.outline}` }}>
                     <span style={kicker}>BORA TREINAR</span>
-                    <div style={{ marginTop: 6, fontFamily: F.display, fontWeight: 900, fontStretch: "110%", fontSize: 22, textTransform: "uppercase" }}>{plan.name}</div>
+                    <div style={{ marginTop: 6, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 22, textTransform: "uppercase" }}>{plan.name}</div>
                     {plan.n ? <div style={{ marginTop: 2, fontSize: 13, color: C.text3 }}>{plan.n + (plan.n === 1 ? " exercício" : " exercícios")}</div> : null}
                 </div>}
                 <p style={{ fontSize: 13, color: C.text3, marginTop: 14, lineHeight: 1.45 }}>Conta no perfil quando você terminar este treino, e o card do dia sai com a faixa “treino junto”. O professor fica sabendo.</p>
@@ -185,7 +185,7 @@ function TogetherV3({ me, together, people, choices, builtPlan, onBuildPlan, onS
     const partners = Object.entries(byPerson).sort((a, b) => b[1].n - a[1].n || (a[1].last < b[1].last ? 1 : -1));
     return shell(
         <>
-            <h1 style={{ margin: "6px 0 0", fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 34, lineHeight: 1, textTransform: "uppercase" }}>Vai treinar com alguém do Club?</h1>
+            <h1 style={{ margin: "6px 0 0", fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 34, lineHeight: 1, textTransform: "uppercase" }}>Vai treinar com alguém do Club?</h1>
             <p style={{ margin: "12px 0 0", fontSize: 15, color: C.text2, lineHeight: 1.45 }}>Um escolhe o treino e mostra o código, o outro digita e recebe o mesmo treino. Conta no perfil quando vocês terminarem.</p>
             <div style={{ marginTop: 22, display: "flex", flexDirection: "column", gap: 8 }}>
                 <button type="button" style={btnMain} onClick={() => { haptic("tick"); setJoined([]); setView("pick"); }}>Escolher o treino e mostrar o código</button>
@@ -208,7 +208,7 @@ function TogetherV3({ me, together, people, choices, builtPlan, onBuildPlan, onS
                         <span style={{ width: 54, flex: "none", fontSize: 13, color: C.text3 }}>{dShort(e.date)}</span>
                         <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                             <span style={{ fontSize: 15, fontWeight: 700 }}>{"com " + personOf(e).name}</span>
-                            <span style={{ fontSize: 13, color: C.text3 }}>{[e.workout && "você: " + e.workout, e.withWorkout && personOf(e).name + ": " + e.withWorkout].filter(Boolean).join(" · ") || "treino junto"}</span>
+                            <span style={{ fontSize: 13, color: C.text3 }}>{[e.workout && "você: " + e.workout, e.withWorkout && personOf(e).name + ": " + e.withWorkout].filter(Boolean).join(", ") || "treino junto"}</span>
                         </span>
                     </div>
                 ))}

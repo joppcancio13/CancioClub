@@ -11,7 +11,7 @@ const SIL = "linear-gradient(90deg,#6E7889,#F2F5FA)";
 const btnMain = { minHeight: 52, borderRadius: 16, border: "none", background: C.text, color: C.bg, fontFamily: F.body, fontWeight: 800, fontSize: 15, cursor: "pointer", width: "100%" };
 const btnGhost = { minHeight: 48, borderRadius: 16, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.line2 || C.line}`, color: C.text2, fontFamily: F.body, fontWeight: 600, fontSize: 15, cursor: "pointer" };
 const inp = { minHeight: 52, borderRadius: 12, border: "none", outline: "none", background: C.panel, color: C.text, fontFamily: F.body, fontSize: 17, padding: "0 14px", boxSizing: "border-box", width: "100%" };
-const chip = (on) => ({ flex: "none", minHeight: 44, padding: "0 14px", borderRadius: 999, border: "none", cursor: "pointer", fontFamily: F.body, fontSize: 14, ...(on ? { background: C.text, color: C.bg, fontWeight: 700 } : { background: "transparent", color: C.text2, boxShadow: `inset 0 0 0 1px ${C.line}` }) });
+const chip = (on) => ({ flex: "none", minHeight: 44, padding: "0 14px", borderRadius: 10, border: "none", cursor: "pointer", fontFamily: F.body, fontSize: 14, ...(on ? { background: C.text, color: C.bg, fontWeight: 700 } : { background: "transparent", color: C.text2, boxShadow: `inset 0 0 0 1px ${C.line}` }) });
 const dShort = (iso) => { if (!iso) return ""; const d = new Date(String(iso).slice(0, 10) + "T12:00:00"); return d.getDate() + "/" + (d.getMonth() + 1); };
 const dLong = (iso) => { const d = new Date(String(iso).slice(0, 10) + "T12:00:00"); return d.toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" }).replace(".", ""); };
 
@@ -58,18 +58,18 @@ function GoalChart({ ev }) {
 
 function GoalDetail({ ev, onBack, onShare, onDelete, prof }) {
     const g = ev.goal;
-    const deadline = g.deadline ? (ev.daysLeft > 0 ? "Prazo: " + dLong(g.deadline) + " · faltam " + ev.daysLeft + (ev.daysLeft === 1 ? " dia" : " dias") : ev.daysLeft === 0 ? "Prazo: hoje" : "Prazo passou (" + dLong(g.deadline) + ")") : null;
+    const deadline = g.deadline ? (ev.daysLeft > 0 ? "Prazo: " + dLong(g.deadline) + ", faltam " + ev.daysLeft + (ev.daysLeft === 1 ? " dia" : " dias") : ev.daysLeft === 0 ? "Prazo: hoje" : "Prazo passou (" + dLong(g.deadline) + ")") : null;
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
             <button type="button" onClick={onBack} style={{ alignSelf: "flex-start", minHeight: 44, padding: 0, border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 15, cursor: "pointer" }}>‹ Metas</button>
-            <span style={{ fontFamily: F.display, fontSize: 28, fontWeight: 900, fontStretch: "125%", lineHeight: 1.05 }}>{ev.title.toUpperCase()}</span>
+            <span style={{ fontFamily: F.display, fontSize: 28, fontWeight: 900, fontStretch: "75%", lineHeight: 1.05 }}>{ev.title.toUpperCase()}</span>
             <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
                 <Ring pct={ev.pct} size={136} stroke={12}>
-                    <span style={{ fontFamily: F.display, fontSize: 34, fontWeight: 900, fontStretch: "110%" }}>{Math.round(ev.pct * 100)}%</span>
+                    <span style={{ fontFamily: F.display, fontSize: 34, fontWeight: 900, fontStretch: "75%" }}>{Math.round(ev.pct * 100)}%</span>
                 </Ring>
                 <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-                    <span style={{ fontFamily: F.display, fontSize: 30, fontWeight: 900, fontStretch: "110%", fontVariantNumeric: "tabular-nums" }}>{ev.curTxt}</span>
-                    <span style={{ fontSize: 13, color: C.text3 }}>{(ev.monthly ? "este mês · " : "agora · ") + "meta " + ev.targetTxt}</span>
+                    <span style={{ fontFamily: F.display, fontSize: 30, fontWeight: 900, fontStretch: "75%", fontVariantNumeric: "tabular-nums" }}>{ev.curTxt}</span>
+                    <span style={{ fontSize: 13, color: C.text3 }}>{(ev.monthly ? "este mês, " : "agora, ") + "meta " + ev.targetTxt}</span>
                     <span style={{ marginTop: 6, fontSize: 17, fontWeight: 700, color: ev.done ? C.text : "#C6D2E4" }}>{ev.done ? "★ Meta batida em " + dLong(ev.doneDate) : ev.missing}</span>
                 </div>
             </div>
@@ -87,7 +87,7 @@ function GoalDetail({ ev, onBack, onShare, onDelete, prof }) {
                 ))}
             </div>
             {g.why && <div style={{ display: "flex", flexDirection: "column", gap: 4 }}><span style={COL_LABEL}>POR QUE ESSA META</span><span style={{ fontSize: 15, lineHeight: 1.45, color: C.text2 }}>{g.why}</span></div>}
-            {ev.startTxt && !ev.monthly && <span style={{ fontSize: 13, color: C.text3 }}>{"Começou em " + ev.startTxt + (g.createdAt ? " · criada em " + dLong(g.createdAt) : "")}</span>}
+            {ev.startTxt && !ev.monthly && <span style={{ fontSize: 13, color: C.text3 }}>{"Começou em " + ev.startTxt + (g.createdAt ? ", criada em " + dLong(g.createdAt) : "")}</span>}
             {prof ? <ProfCongrats ev={ev} prof={prof} /> : <>
             <button type="button" onClick={() => { haptic("tick"); onShare(ev); }} style={btnMain}>{ev.done ? "Compartilhar meta batida" : "Compartilhar progresso"}</button>
             {g.suggested && <span style={{ fontSize: 13, color: C.text3, textAlign: "center" }}>Meta sugerida pelo professor</span>}
@@ -102,7 +102,7 @@ function GoalForm({ ctx, exercises, onCancel, onSave, submitLabel }) {
     const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
     if (!type) return (
         <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
-            <span style={{ ...KICKER, marginBottom: 6 }}>NOVA META · QUAL O TIPO?</span>
+            <span style={{ ...KICKER, marginBottom: 6 }}>NOVA META, QUAL O TIPO?</span>
             {TYPES.filter((t) => (t.key !== "carga" && t.key !== "reps") || exercises.length).map((t) => (
                 <button key={t.key} type="button" onClick={() => { haptic("tick"); setType(t.key); }} style={{ minHeight: 64, display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, padding: "8px 0", border: "none", borderBottom: `1px solid ${C.line}`, background: "none", color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
                     <span style={{ fontSize: 15, fontWeight: 700 }}>{t.label}</span>
@@ -190,7 +190,7 @@ function GoalsV3({ goals, fixedRow, ctx, exercises, onSave, onShare, openId }) {
             <Ring pct={e.pct} size={58} stroke={6}><span style={{ fontSize: 13, fontWeight: 800 }}>{Math.round(e.pct * 100)}%</span></Ring>
             <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
                 <span style={{ fontSize: 15, fontWeight: 700 }}>{e.title}</span>
-                <span style={{ fontSize: 13, color: C.text3 }}>{e.done ? "★ Batida em " + dShort(e.doneDate) : e.curTxt + " · " + e.missing}</span>
+                <span style={{ fontSize: 13, color: C.text3 }}>{e.done ? "★ Batida em " + dShort(e.doneDate) : e.curTxt + ", " + e.missing}</span>
                 {e.goal.deadline && !e.done && <span style={{ fontSize: 12, color: C.text4 }}>{e.daysLeft >= 0 ? "prazo em " + e.daysLeft + (e.daysLeft === 1 ? " dia" : " dias") : "prazo passou"}</span>}
             </span>
             <span aria-hidden="true" style={{ color: C.text3 }}>›</span>
@@ -256,7 +256,7 @@ function ProfGoals({ name, goals, ctx, exercises, onClose, onSuggest, onCongrats
                         <Ring pct={e.pct} size={58} stroke={6}><span style={{ fontSize: 13, fontWeight: 800 }}>{Math.round(e.pct * 100)}%</span></Ring>
                         <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
                             <span style={{ fontSize: 15, fontWeight: 700 }}>{e.title}</span>
-                            <span style={{ fontSize: 13, color: C.text3 }}>{e.done ? "★ Batida em " + dShort(e.doneDate) : e.curTxt + " · " + e.missing}</span>
+                            <span style={{ fontSize: 13, color: C.text3 }}>{e.done ? "★ Batida em " + dShort(e.doneDate) : e.curTxt + ", " + e.missing}</span>
                             {sent(e.id).length > 0 && <span style={{ fontSize: 12, color: C.text4 }}>{"você mandou " + sent(e.id).length + (sent(e.id).length === 1 ? " recado" : " recados")}</span>}
                         </span>
                         <span aria-hidden="true" style={{ color: C.text3 }}>›</span>
@@ -272,7 +272,7 @@ function ProfGoals({ name, goals, ctx, exercises, onClose, onSuggest, onCongrats
         <div role="dialog" aria-modal="true" aria-label="Metas do aluno" style={{ position: "fixed", inset: 0, zIndex: 95, background: C.bg, color: C.text, fontFamily: F.body, overflowY: "auto" }}>
             <div style={{ maxWidth: 620, margin: "0 auto", padding: "calc(env(safe-area-inset-top, 0px) + 18px) 20px 40px", display: "flex", flexDirection: "column", gap: 16 }}>
                 <button type="button" onClick={onClose} style={{ alignSelf: "flex-start", minHeight: 44, padding: 0, border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 15, cursor: "pointer" }}>‹ Ficha</button>
-                <span style={{ fontFamily: F.display, fontSize: 28, fontWeight: 900, fontStretch: "125%" }}>{"METAS · " + String(name || "").split(" ")[0].toUpperCase()}</span>
+                <span style={{ fontFamily: F.display, fontSize: 28, fontWeight: 900, fontStretch: "75%" }}>{"METAS, " + String(name || "").split(" ")[0].toUpperCase()}</span>
                 {body}
             </div>
         </div>
@@ -289,10 +289,10 @@ function GoalCelebrate({ ev, level, onShare, onClose }) {
             <div style={{ width: "100%", maxWidth: 420, display: "flex", flexDirection: "column", alignItems: "center", gap: 18, textAlign: "center" }}>
                 <span style={{ ...KICKER, color: C.text2 }}>{CEL_TEXT[level] || "NOVO MARCO"}</span>
                 <Ring pct={shown} size={190} stroke={14}>
-                    <span style={{ fontFamily: F.display, fontSize: 48, fontWeight: 900, fontStretch: "110%" }}>{level === 100 ? "★" : Math.round(ev.pct * 100) + "%"}</span>
+                    <span style={{ fontFamily: F.display, fontSize: 48, fontWeight: 900, fontStretch: "75%" }}>{level === 100 ? "★" : Math.round(ev.pct * 100) + "%"}</span>
                 </Ring>
-                <span style={{ fontFamily: F.display, fontSize: 30, fontWeight: 900, fontStretch: "125%", lineHeight: 1.05 }}>{ev.title.toUpperCase()}</span>
-                <span style={{ fontSize: 17, color: "#C6D2E4" }}>{level === 100 ? "Você chegou lá: " + ev.curTxt + "." : ev.curTxt + " · " + ev.missing}</span>
+                <span style={{ fontFamily: F.display, fontSize: 30, fontWeight: 900, fontStretch: "75%", lineHeight: 1.05 }}>{ev.title.toUpperCase()}</span>
+                <span style={{ fontSize: 17, color: "#C6D2E4" }}>{level === 100 ? "Você chegou lá: " + ev.curTxt + "." : ev.curTxt + ", " + ev.missing}</span>
                 <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
                     <button type="button" onClick={() => onShare(ev)} style={btnMain}>Compartilhar</button>
                     <button type="button" onClick={onClose} style={{ minHeight: 44, border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 15, cursor: "pointer" }}>Fechar</button>
