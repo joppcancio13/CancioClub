@@ -243,9 +243,9 @@ function AlunosV3({ rows, data, now, search, onSearch, onAdd, onOpen, onAttn, on
                                 <span style={{ fontSize: 17, fontWeight: 700 }}>{r.s.name}</span>
                                 {st.t && <span style={{ fontSize: 14, fontWeight: 500, color: st.warn ? C.accent : st.strong ? C.text : st.done ? C.text2 : C.text3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{st.t}</span>}
                             </span>
-                            <span style={{ flex: "none", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2 }}>
-                                <span style={{ ...NUMF, fontSize: 24, lineHeight: 1 }}>{Math.min(r.st.week, 99)}<span style={{ color: C.text4 }}>/{r.planned || "–"}</span></span>
-                                <span style={{ ...LAB, fontSize: 11 }}>Semana</span>
+                            <span style={{ flex: "none", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
+                                <span style={{ ...NUMF, fontSize: 22, lineHeight: 1 }}>{Math.min(r.st.week, 99)}<span style={{ color: C.text4 }}>/{r.planned || "–"}</span></span>
+                                <WeekStrip r={r} data={data} today={today} />
                             </span>
                         </button>
                     );
@@ -266,6 +266,34 @@ function AlunosV3({ rows, data, now, search, onSearch, onAdd, onOpen, onAttn, on
 
 // grade da semana (51a): aluno × dia, com feito (prata), treinando (branco com halo), faltou (traço) e ainda vai (contorno)
 const WK = ["seg", "ter", "qua", "qui", "sex", "sab", "dom"];
+// semana de um aluno, dia a dia: feito, treinando, faltou, ainda vai ou sem treino marcado (usado na grade e na barrinha da lista)
+function weekOf(r, data, today) {
+    const t = new Date(today + "T12:00:00"); const mon = new Date(t); mon.setDate(t.getDate() - ((t.getDay() + 6) % 7));
+    const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const dates = WK.map((_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return iso(d); });
+    const sid = r.s.id; const wk = ((data.workouts || {})[sid]) || {}; const cd = ((data.cardio || {})[sid]) || {};
+    const sess = ((data.sessions || {})[sid]) || [];
+    const states = WK.map((k, i) => {
+        const date = dates[i]; const pl = (wk[k] || []).length > 0 || !!cd[k];
+        if (sess.some((x) => x.date === date)) return "feito";
+        if (date === today && r.onPista) return "treinando";
+        if (!pl) return null;
+        return date < today ? "faltou" : "vai";
+    });
+    return { dates, states };
+}
+// barrinha de 7 dias na linha do aluno (21/dez): a semana inteira num relance, no lugar do "SEMANA"
+function WeekStrip({ r, data, today }) {
+    const { dates, states } = weekOf(r, data, today);
+    // feito: barra cheia prata; treinando: branca; ainda vai: contorno (hoje mais claro); faltou: toco baixo; sem treino: pontinho
+    const look = (st, isToday) => st === "feito" ? { height: 16, background: C.text2 } : st === "treinando" ? { height: 16, background: C.text } : st === "vai" ? { height: 16, boxShadow: `inset 0 0 0 1.5px ${isToday ? C.text3 : C.dim}` } : st === "faltou" ? { height: 5, background: C.text4 } : { height: 2, background: C.line2 };
+    const label = { feito: "feito", treinando: "treinando", faltou: "faltou", vai: "ainda vai" };
+    return (
+        <span role="img" aria-label={"Semana: " + states.map((st, i) => "STQQSSD"[i] + " " + (label[st] || "sem treino")).join(", ")} style={{ display: "flex", alignItems: "flex-end", gap: 3, height: 16 }}>
+            {states.map((st, i) => <span key={i} style={{ width: 8, borderRadius: 2, ...look(st, dates[i] === today) }} />)}
+        </span>
+    );
+}
 function WeekGrid({ list, data, today }) {
     const t = new Date(today + "T12:00:00"); const mon = new Date(t); mon.setDate(t.getDate() - ((t.getDay() + 6) % 7));
     const dates = WK.map((_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return d.toISOString().slice(0, 10); });

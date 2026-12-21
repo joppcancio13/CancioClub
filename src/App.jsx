@@ -1603,6 +1603,25 @@ function CancioClub() {
     };
     const shareTodaySession = () => shareSession(todaySessionAluno);
     // abrir a aba Recados conta como ler os recados do professor
+    // transição entre abas (21/dez): o conteúdo entra deslizando do lado pra onde se foi; o que é fixo (abas, barras) não se mexe
+    const tabRef = React.useRef({});
+    useEffect(() => {
+        const ORDER = { aluno: ["hoje", "diario", "treino", "recados"], prof: ["alunos", "modelos", "biblioteca", "recados", "painel", "avisos", "respostas"] };
+        const key = role === "prof" ? profTab + (profTab === "alunos" ? ":" + profView : "") : alunoTab;
+        const prev = tabRef.current[role]; tabRef.current[role] = key;
+        if (!prev || prev === key) return;
+        try { if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch (e) { }
+        const list = ORDER[role] || [];
+        const a = list.indexOf(String(prev).split(":")[0]), b = list.indexOf(String(key).split(":")[0]);
+        const dir = a === b ? (String(key).endsWith(":home") ? -1 : 1) : b > a ? 1 : -1;
+        requestAnimationFrame(() => {
+            const v = document.querySelector(".cc-view"); if (!v || !v.animate) return;
+            Array.from(v.children).forEach((c) => {
+                if (c.tagName === "HEADER" || getComputedStyle(c).position === "fixed") return;
+                try { c.animate([{ opacity: 0, transform: "translateX(" + dir * 28 + "px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" }); } catch (e) { }
+            });
+        });
+    }, [role, profTab, profView, alunoTab]);
     useEffect(() => { if (role === "aluno" && alunoId && alunoTab === "recados") markProfRead(alunoId); }, [role, alunoId, alunoTab]);
     // metas (16/dez): contexto de cálculo + comemoração quando passa de um marco (25/50/75/100%).
     // seen[periodo] guarda o maior marco já comemorado; meta sem seen (antiga) é marcada em silêncio.
@@ -2115,7 +2134,7 @@ function CancioClub() {
             // ===== aluno, design v3 (fase 2): abas Hoje / Treino / Recados / Perfil (TabBarV3) =====
             role === "aluno" && alunoStudent && (React.createElement(React.Fragment, null,
                 // troca de aba com um esmaecer curto (só opacidade: transform quebraria as barras fixas)
-                React.createElement("div", { key: "aba-" + (alunoTab === "diario" ? "diario" : alunoTab), className: "cc-tab-in" },
+                React.createElement("div", { key: "aba-" + (alunoTab === "diario" ? "diario" : alunoTab) },
                 alunoTab === "hoje" && React.createElement(HojeV3, {
                     student: alunoStudent, greetWord, weekLine: weeklyLine, streak, todayKey, dayKey: hojeKey, dayDate: todayISO(),
                     feel: feelOf(data, alunoId, todayISO()), onFeel: setFeel, weekly: weeklyAluno,
