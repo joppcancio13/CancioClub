@@ -1,123 +1,50 @@
-import React, { useId } from "react";
+import React from "react";
 
-// v91 — ícones do Perfil: preenchidos em prata (o mesmo degradê das pastilhas e da carteirinha), dentro de
-// um quadrado escuro arredondado com um brilho sutil em cima. Substituem o traço fino num círculo, que
-// ficava simples demais. Grade 48. "D" é o tom do fundo do quadrado, usado nos recortes.
-const D = "#0D0F14";
+// Ícones do Perfil — A2 (21/dez). Traço na grade de 24, mesma espessura e uma cor só (prata), sem caixa
+// em volta: a linha já tem a divisória, o ícone solto alinha melhor com o título. Antes (v91) eram
+// preenchidos com degradê num quadrado com brilho. Desenhados aqui pra irem dentro do build (offline).
 const G = {
-    chart: (s) => <>
-        <rect x="7" y="28" width="9" height="13" rx="2.5" fill={s} opacity=".55" />
-        <rect x="19.5" y="20" width="9" height="21" rx="2.5" fill={s} opacity=".8" />
-        <rect x="32" y="9" width="9" height="32" rx="2.5" fill={s} />
-    </>,
-    trophy: (s) => <>
-        <path d="M13 11H8.5a5.5 5.5 0 0 0 5.5 9M35 11h4.5a5.5 5.5 0 0 1-5.5 9" fill="none" stroke={s} strokeWidth="3" strokeLinecap="round" />
-        <path d="M13 7h22v11a11 11 0 0 1-22 0Z" fill={s} />
-        <path d="M21 13l2 4 4 .5-3 2.8.8 4.2-3.8-2-3.8 2 .8-4.2-3-2.8 4-.5Z" transform="translate(3 -1) scale(.9)" fill={D} opacity=".55" />
-        <rect x="22" y="28" width="4" height="6" fill={s} />
-        <rect x="14" y="34" width="20" height="6" rx="2.5" fill={s} />
-    </>,
-    target: (s) => <>
-        <circle cx="22" cy="26" r="16" fill="none" stroke={s} strokeWidth="3.2" opacity=".55" />
-        <circle cx="22" cy="26" r="9.5" fill="none" stroke={s} strokeWidth="3.2" opacity=".8" />
-        <circle cx="22" cy="26" r="3.6" fill={s} />
-        <path d="M22 26L38 10" stroke={s} strokeWidth="3" strokeLinecap="round" />
-        <path d="M33 8l5 2 2 5-3.5.2L32.8 11.5Z" fill={s} />
-    </>,
-    camera: (s) => <>
-        <path d="M16.5 14l3-5h9l3 5Z" fill={s} />
-        <rect x="6" y="13.5" width="36" height="26" rx="6" fill={s} />
-        <circle cx="24" cy="26.5" r="8.5" fill={D} />
-        <circle cx="24" cy="26.5" r="5" fill={s} />
-        <circle cx="36" cy="19" r="1.8" fill={D} />
-    </>,
-    medal: (s) => <>
-        <path d="M13 5h8l6 14h-8Z" fill={s} opacity=".55" />
-        <path d="M35 5h-8l-6 14h8Z" fill={s} opacity=".8" />
-        <circle cx="24" cy="30" r="12" fill={s} />
-        <path d="M24 23.5l2 4.2 4.6.6-3.4 3.1.9 4.5-4.1-2.3-4.1 2.3.9-4.5-3.4-3.1 4.6-.6Z" fill={D} opacity=".7" />
-    </>,
-    star: (s) => <>
-        <path d="M24 4.5l5.9 12.6 13.7 1.6-10.1 9.4 2.7 13.6L24 35l-12.2 6.7 2.7-13.6L4.4 18.7l13.7-1.6Z" fill={s} />
-        <path d="M24 12l3.3 7 7.6.9-5.6 5.2 1.5 7.5L24 28.9l-6.8 3.7 1.5-7.5-5.6-5.2 7.6-.9Z" fill={D} opacity=".28" />
-    </>,
-    book: (s) => <>
-        <rect x="9" y="6" width="30" height="36" rx="4.5" fill={s} />
-        <rect x="14" y="6" width="3" height="36" fill={D} opacity=".55" />
-        <rect x="21" y="14" width="12" height="3" rx="1.5" fill={D} opacity=".6" />
-        <rect x="21" y="21" width="9" height="3" rx="1.5" fill={D} opacity=".6" />
-    </>,
-    calendar: (s) => <>
-        <rect x="6" y="10" width="36" height="31" rx="6" fill={s} />
-        <rect x="6" y="10" width="36" height="9" rx="4" fill={D} opacity=".35" />
-        <rect x="14" y="6" width="4" height="9" rx="2" fill={s} />
-        <rect x="30" y="6" width="4" height="9" rx="2" fill={s} />
-        {[[13, 24], [21.5, 24], [30, 24], [13, 31.5], [21.5, 31.5]].map(([x, y]) => <rect key={x + "-" + y} x={x} y={y} width="5" height="4.5" rx="1.4" fill={D} opacity=".6" />)}
-        <rect x="30" y="31.5" width="5" height="4.5" rx="1.4" fill={D} />
-    </>,
-    route: (s) => <>
-        <path d="M12 37c0-9 9-8 13-11s5-7 3-10-1-6 6-6" fill="none" stroke={s} strokeWidth="3.4" strokeLinecap="round" strokeDasharray="0.1 0" />
-        <circle cx="12" cy="37" r="5" fill={D} stroke={s} strokeWidth="3" />
-        <path d="M36 4a6.5 6.5 0 0 1 6.5 6.5c0 5-6.5 11-6.5 11s-6.5-6-6.5-11A6.5 6.5 0 0 1 36 4Z" fill={s} />
-        <circle cx="36" cy="10.5" r="2.4" fill={D} />
-    </>,
-    flame: (s) => <>
-        <path d="M24 4c2 7 12 11 12 23a12 12 0 0 1-24 0c0-6 3-9 5-11 0 4 2 6 4 6-1-7 1-13 3-18Z" fill={s} />
-        <path d="M24 26c1 3 5 4 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9Z" fill={D} opacity=".45" />
-    </>,
-    card: (s) => <>
-        <rect x="4" y="11" width="40" height="27" rx="5" fill={s} />
-        <rect x="9" y="17" width="9" height="7" rx="1.8" fill={D} opacity=".55" />
-        <rect x="9" y="29" width="18" height="3" rx="1.5" fill={D} opacity=".5" />
-        <circle cx="35" cy="21" r="4.5" fill="none" stroke={D} strokeWidth="2" opacity=".5" />
-    </>,
-    seal: (s) => <>
-        <circle cx="24" cy="24" r="19" fill="none" stroke={s} strokeWidth="2.6" opacity=".7" />
-        <circle cx="24" cy="24" r="12.5" fill={s} />
-        <g fill="none" stroke={D} strokeWidth="1.5" opacity=".55"><ellipse cx="24" cy="24" rx="5.5" ry="12.5" /><path d="M24 11.5v25M12.3 19.5h23.4M11.5 24h25M12.3 28.5h23.4" /></g>
-        <circle cx="5" cy="24" r="1.6" fill={s} /><circle cx="43" cy="24" r="1.6" fill={s} />
-    </>,
-    userPlus: (s) => <>
-        <circle cx="19" cy="16" r="8" fill={s} />
-        <path d="M4 40c1-8.5 7-13 15-13s14 4.5 15 13Z" fill={s} />
-        <path d="M39 18v12M33 24h12" stroke={s} strokeWidth="3.4" strokeLinecap="round" />
-    </>,
-    build: (s) => <>
-        <rect x="4" y="19" width="5" height="12" rx="2" fill={s} opacity=".7" />
-        <rect x="9" y="14" width="6" height="22" rx="2.5" fill={s} />
-        <rect x="15" y="23" width="12" height="4" rx="2" fill={s} opacity=".8" />
-        <rect x="27" y="14" width="6" height="22" rx="2.5" fill={s} />
-        <rect x="33" y="19" width="4" height="12" rx="2" fill={s} opacity=".7" />
-        <circle cx="38" cy="10" r="8" fill={D} />
-        <path d="M38 5.5v9M33.5 10h9" stroke={s} strokeWidth="3" strokeLinecap="round" />
-    </>,
-    together: (s) => <>
-        <circle cx="30" cy="16" r="5.5" fill={s} opacity=".65" />
-        <path d="M26 25.6c1.3-.4 2.6-.6 4-.6 5.8 0 10 4.6 10 11H30.5c0-4-1.6-7.7-4.5-10.4z" fill={s} opacity=".65" />
-        <circle cx="18" cy="17" r="6.5" fill={s} />
-        <path d="M6 38c0-7.2 5.4-12.5 12-12.5S30 30.8 30 38z" fill={s} />
-    </>,
-    gear: (s) => <>
-        {Array.from({ length: 8 }, (_, i) => <rect key={i} x="21" y="3.5" width="6" height="10" rx="2" fill={s} transform={`rotate(${i * 45} 24 24)`} />)}
-        <circle cx="24" cy="24" r="13.5" fill={s} />
-        <circle cx="24" cy="24" r="5.5" fill={D} />
-    </>,
+    // evolução: linha subindo com seta
+    chart: <><path d="M3.5 17.5l5.5-5.5 4 4 7.5-7.5" /><path d="M15 8.5h5.5V14" /></>,
+    // recordes: troféu
+    trophy: <><path d="M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0Z" /><path d="M7.5 6H4.5a3 3 0 0 0 3 4.5M16.5 6h3a3 3 0 0 1-3 4.5" /><path d="M12 14v3.5M8.5 20.5h7M9.5 17.5h5" /></>,
+    // metas: alvo
+    target: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="0.8" fill="currentColor" /></>,
+    // corpo: balança (peso e medidas)
+    camera: <><rect x="3.5" y="3.5" width="17" height="17" rx="4" /><path d="M6.8 12a5.2 5.2 0 0 1 10.4 0" /><path d="M12 12l2.2-3" /></>,
+    // desafios e selos: medalha com fita
+    medal: <><path d="M8 3l3 6.2M16 3l-3 6.2" /><circle cx="12" cy="15" r="5.5" /><circle cx="12" cy="15" r="2" /></>,
+    // conquistas: estrela
+    star: <path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8Z" />,
+    // diário: caderno com linhas
+    book: <><rect x="5" y="3.5" width="14" height="17" rx="2" /><path d="M9 3.5v17M12.5 8.5h3.5M12.5 12h3.5M12.5 15.5h2" /></>,
+    // resumo da semana: calendário com marca
+    calendar: <><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 9.5h17M8 3v4M16 3v4" /><path d="M9 14.5l2 2 4-4" /></>,
+    // cardio: rota com início e fim
+    route: <><circle cx="6" cy="18" r="2" /><circle cx="18" cy="6" r="2" /><path d="M7.8 17h6.7a3 3 0 0 0 0-6h-5a3 3 0 0 1 0-6h6.7" /></>,
+    // calorias: chama com a língua de dentro
+    flame: <><path d="M12 21a6.5 6.5 0 0 0 6.5-6.5c0-4.5-3.5-6.8-5-11.5-2.7 2.3-3.6 4.8-3.6 7.3-1.3-.7-2-1.9-2.2-3.3C6.5 8.4 5.5 10.8 5.5 14.5A6.5 6.5 0 0 0 12 21Z" /><path d="M12 21a2.8 2.8 0 0 1-2.8-2.8c0-1.9 1.6-3 2.8-5 1.2 2 2.8 3.1 2.8 5A2.8 2.8 0 0 1 12 21Z" /></>,
+    // carteirinha: cartão com foto e linhas
+    card: <><rect x="2.5" y="5" width="19" height="14" rx="2" /><circle cx="8" cy="11" r="2" /><path d="M5 16c.6-1.4 1.6-2 3-2s2.4.6 3 2M14 10h4.5M14 13.5h3" /></>,
+    // selo Cancio Club: o globo espelhado da marca
+    seal: <><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M5 7.5h14M5 16.5h14" /><ellipse cx="12" cy="12" rx="4" ry="8.5" /></>,
+    // indicar um amigo
+    userPlus: <><circle cx="9.5" cy="8" r="3.5" /><path d="M3.5 20c.6-3.6 2.8-5.5 6-5.5s5.4 1.9 6 5.5" /><path d="M18.5 8.5v6M15.5 11.5h6" /></>,
+    // ajustes: controles deslizantes
+    gear: <><path d="M4 6.5h8.2M17.8 6.5H20M4 12h2.2M11.8 12H20M4 17.5h6.2M15.8 17.5H20" /><circle cx="15" cy="6.5" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="13" cy="17.5" r="2" /></>,
+    // montar treino: halter
+    build: <><rect x="3" y="8.5" width="3" height="7" rx="1" /><rect x="6" y="6.5" width="3" height="11" rx="1" /><rect x="15" y="6.5" width="3" height="11" rx="1" /><rect x="18" y="8.5" width="3" height="7" rx="1" /><path d="M9 12h6" /></>,
+    // treinar junto: duas pessoas
+    together: <><circle cx="9" cy="8.5" r="3.2" /><path d="M3 19.5c.5-3.3 2.8-5 6-5s5.5 1.7 6 5" /><circle cx="16.5" cy="9.5" r="2.5" /><path d="M16.5 14c2.4 0 4 1.4 4.5 4" /></>,
 };
 
-function ProfileGlyph({ name, size = 44 }) {
-    const id = "pg" + useId().replace(/:/g, "");
+// size: o lado do ícone (padrão 26). Solto, sem caixa; a coluna tem largura fixa pra os títulos alinharem.
+function ProfileGlyph({ name, size = 26 }) {
     const draw = G[name];
     return (
-        <span aria-hidden="true" style={{ flex: "none", width: size, height: size, borderRadius: size * 0.32, display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(150deg, #20242D 0%, #12151B 55%, #0D0F14 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.10), inset 0 0 0 1px #262B34, 0 6px 14px -8px rgba(0,0,0,.8)" }}>
-            <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 48 48">
-                <defs>
-                    <linearGradient id={id} x1="6" y1="4" x2="40" y2="44" gradientUnits="userSpaceOnUse">
-                        <stop offset="0" stopColor="#FFFFFF" />
-                        <stop offset=".55" stopColor="#C3CCDA" />
-                        <stop offset="1" stopColor="#7E889A" />
-                    </linearGradient>
-                </defs>
-                {draw ? draw(`url(#${id})`) : <circle cx="24" cy="24" r="10" fill={`url(#${id})`} />}
+        <span aria-hidden="true" style={{ flex: "none", width: size, height: size, display: "flex", alignItems: "center", justifyContent: "center", color: "#C6D2E4" }}>
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                {draw || <circle cx="12" cy="12" r="5" />}
             </svg>
         </span>
     );
