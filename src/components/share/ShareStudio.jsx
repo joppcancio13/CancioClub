@@ -2,13 +2,14 @@ import React, { useState, useEffect, useRef } from "react";
 import { C, F, SIL_URL, SIL_SMALL_URL, SELO_URL, NON_COUNTING_KINDS, SHARE_PHRASES } from "../../styles/tokens";
 import { computeDayRecords } from "../../utils/records";
 import { activityOf, projectRoute, fmtClock, fmtPace, fmtSpeed, rateOf } from "../../utils/gps";
+import { drawFormat } from "./cardFormats";
 
 /* Rodada 13 — card de compartilhamento do treino do dia (story 1080×1920):
    "card" = Pastilhas em fundo preto · "numeros" e "pastilhas" = figurinhas PNG transparentes
    (estilo Strava) que podem ir sobre a foto do próprio aluno. Exporta sempre PNG em tamanho cheio. */
 
 const W = 1080, H = 1920;
-const INK = "#05060A", TEXT = "#F2F5FA", MUTED = "#7D8698", LINE = "#1E222A";
+const INK = "#05060A", TEXT = "#F2F5FA", MUTED = "#7D8698";
 const num = (v) => { const n = parseFloat(String(v ?? "").replace(",", ".")); return Number.isFinite(n) ? n : null; };
 const kg = (v) => (Number.isInteger(v) ? String(v) : String(Math.round(v * 10) / 10).replace(".", ","));
 const thousands = (v) => Math.round(v).toLocaleString("pt-BR");
@@ -41,12 +42,11 @@ function summarize(data, showMissing = true) {
 }
 // áreas que o Instagram cobre nos stories (nome/progresso no topo, campo de resposta embaixo)
 const SAFE_T = 250, SAFE_B = 1640;
-let NOBG = false; // v90: desenha o card sem marca d'água/brilho (o reenquadramento põe um fundo novo)
 const pl = (n, one, many) => (Number(n) === 1 ? one : many);
 function fitText(ctx, t, maxW) { if (ctx.measureText(t).width <= maxW) return t; let x = t; while (x.length > 1 && ctx.measureText(x + "…").width > maxW) x = x.slice(0, -1); return x.trimEnd() + "…"; }
 function fitSize(ctx, t, w, px, maxW, min, st) { let f = px; font(ctx, w, f, st); while (f > min && ctx.measureText(t).width > maxW) { f -= 2; font(ctx, w, f, st); } return f; }
 // valor que aparece ao lado do exercício: maior carga, ou séries×reps quando não tem carga
-const rowValue = (r) => (r.load != null ? { v: kg(r.load), u: "kg" } : { v: `${r.planned}×${r.reps || "—"}`, u: "" });
+const rowValue = (r) => (r.load > 0 ? { v: kg(r.load), u: "kg" } : { v: `${r.planned}×${r.reps || "—"}`, u: "" });
 function tileOff(ctx, x, y, w, h, r) { ctx.fillStyle = "#1A1D24"; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); ctx.strokeStyle = "#2A2E37"; ctx.lineWidth = 2; ctx.stroke(); }
 function tilesRow(ctx, r, x, y, w, h, gap, rad) { for (let k = 0; k < r.planned; k++) (k < r.sets ? tile : tileOff)(ctx, x + k * (w + gap), y, w, h, rad); }
 
@@ -60,133 +60,22 @@ function hq(img, size) {
 }
 const loadImg = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
 
-function font(ctx, weight, size, stretch) { try { ctx.fontStretch = stretch || "normal"; } catch (e) { } ctx.font = `${weight} ${size}px 'Archivo', system-ui, sans-serif`; }
+// v95: a largura (condensed/expanded) nunca valia: trocar ctx.font a zera, e só "pegava" quando a mesma fonte era
+// pedida duas vezes — aí a medida não batia com o desenho. Fica sempre a largura normal, a aparência de sempre.
+function font(ctx, weight, size) { ctx.font = `${weight} ${size}px 'Archivo', system-ui, sans-serif`; try { ctx.fontStretch = "normal"; } catch (e) { } }
 function spaced(ctx, text, x, y, sp, align) { try { ctx.letterSpacing = sp + "px"; } catch (e) { } const w = ctx.measureText(text).width; const sx = align === "center" ? x - w / 2 : align === "right" ? x - w : x; ctx.textAlign = "left"; ctx.fillText(text, sx, y); try { ctx.letterSpacing = "0px"; } catch (e) { } return w; }
 function tile(ctx, x, y, w, h, r) { const g = ctx.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, "#FFFFFF"); g.addColorStop(0.55, "#AEB9CB"); g.addColorStop(1, "#6E7889"); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
 
-function drawCard(ctx, s, ball, phrase) {
-    ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H);
-    const L = 72, R = W - 72;
-    if (!NOBG) { ctx.globalAlpha = 0.09; safeDraw(ctx, hq(ball.big, 1100), W - 640, -520, 1100, 1100); ctx.globalAlpha = 1; }
-    safeDraw(ctx, hq(ball.small, 64), L, SAFE_T - 40, 64, 64);
-    ctx.fillStyle = TEXT; font(ctx, 900, 30, "expanded"); spaced(ctx, "CANCIO CLUB", L + 84, SAFE_T + 4, 5);
-    ctx.fillStyle = MUTED; font(ctx, 500, 26); spaced(ctx, s.date, R, SAFE_T + 4, 2, "right");
-    if (s.together) drawTogetherBand(ctx, s.together, 410, L, R);
-    ctx.fillStyle = "#C6D2E4"; font(ctx, 700, 24); spaced(ctx, "TREINO CONCLUÍDO", L, 540, 6);
-    ctx.fillStyle = TEXT; font(ctx, 900, s.title.length > 14 ? 84 : 100, "expanded");
-    const words = s.title.split(" "); let line = "", y = 640; const lines = [];
-    words.forEach((w) => { const t = line ? line + " " + w : w; if (ctx.measureText(t).width > R - L && line) { lines.push(line); line = w; } else line = t; }); lines.push(line);
-    lines.slice(0, 2).forEach((ln, i) => ctx.fillText(ln, L, y + i * 96)); y += (Math.min(lines.length, 2) - 1) * 96 + 60;
-    ctx.fillStyle = LINE; ctx.fillRect(L, y, R - L, 2); ctx.fillRect(L, y + 150, R - L, 2);
-    const cells = [[s.duration || String(s.rows.length), s.duration ? "tempo" : pl(s.rows.length, "exercício", "exercícios")], [String(s.sets), pl(s.sets, "série", "séries")], [s.records ? `${s.records} ★` : thousands(s.volume), s.records ? pl(s.records, "recorde", "recordes") : "kg levantados"]];
-    const cw = (R - L) / 3;
-    cells.forEach(([v, l], i) => { const cx = L + i * cw + (i ? 28 : 0); if (i) { ctx.fillStyle = LINE; ctx.fillRect(L + i * cw, y + 2, 2, 148); } ctx.fillStyle = TEXT; fitSize(ctx, v, 900, 66, cw - 44, 36, "condensed"); ctx.textAlign = "left"; ctx.fillText(v, cx, y + 90); ctx.fillStyle = MUTED; font(ctx, 400, 24); ctx.fillText(l, cx, y + 128); });
-    y += 230;
-    const bottom = SAFE_B - 60, n = s.rows.length;
-    const two = n > 0 && (bottom - y) / n < 78, cols = two ? 2 : 1, perCol = Math.max(1, Math.ceil(n / cols));
-    const rowH = Math.min(112, (bottom - y) / perCol), colW = (R - L - (two ? 40 : 0)) / cols;
-    const fs = two ? Math.min(28, Math.max(22, rowH * 0.32)) : Math.min(34, Math.max(26, rowH * 0.3)), vs = fs * 1.18, th = Math.max(12, Math.min(20, rowH * 0.18));
-    s.rows.forEach((r, idx) => {
-        const col = Math.floor(idx / perCol), ry = y + (idx % perCol) * rowH, x0 = L + col * (colW + 40), right = x0 + colW;
-        const { v, u } = rowValue(r);
-        font(ctx, 600, fs * 0.7); const uw = u ? ctx.measureText(" " + u).width : 0;
-        font(ctx, 800, vs, "condensed"); const vw = ctx.measureText(v).width;
-        if (u) { ctx.fillStyle = MUTED; font(ctx, 600, fs * 0.7); ctx.textAlign = "right"; ctx.fillText(" " + u, right, ry); }
-        ctx.fillStyle = TEXT; font(ctx, 800, vs, "condensed"); ctx.textAlign = "right"; ctx.fillText(v, right - uw, ry); ctx.textAlign = "left";
-        font(ctx, 600, fs); ctx.fillText(fitText(ctx, r.name + (r.pr ? " ★" : ""), colW - vw - uw - fs), x0, ry);
-        const tw = Math.min(46, (colW * 0.6) / r.planned - 6);
-        tilesRow(ctx, r, x0, ry + fs * 0.6, tw, th, 6, 4);
-    });
-    ctx.fillStyle = "#5A6273"; font(ctx, 400, 26); ctx.textAlign = "center"; ctx.fillText(phrase, W / 2, SAFE_B); ctx.textAlign = "left";
-}
 
 // 14c — card de descanso: "Pista fechada" + frase de recuperação + sequência
-function drawRest(ctx, data, ball) {
-    ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H);
-    const L = 72, R = W - 72;
-    if (!NOBG) { ctx.globalAlpha = 0.09; safeDraw(ctx, hq(ball.big, 1100), W - 640, -520, 1100, 1100); ctx.globalAlpha = 1; }
-    safeDraw(ctx, hq(ball.small, 64), L, SAFE_T - 40, 64, 64);
-    ctx.fillStyle = TEXT; font(ctx, 900, 30, "expanded"); spaced(ctx, "CANCIO CLUB", L + 84, SAFE_T + 4, 5);
-    ctx.fillStyle = MUTED; font(ctx, 500, 26); spaced(ctx, dateTag(data.targetDate), R, SAFE_T + 4, 2, "right");
-    ctx.fillStyle = "#C6D2E4"; font(ctx, 700, 24); spaced(ctx, "DIA DE RECUPERAÇÃO", L, 620, 6);
-    ctx.fillStyle = TEXT; font(ctx, 900, 124, "expanded"); ctx.textAlign = "left"; ctx.fillText("PISTA", L, 760); ctx.fillText("FECHADA", L, 880);
-    ctx.fillStyle = "#AEB7C6"; font(ctx, 400, 34); ctx.fillText("O corpo cresce na recuperação.", L, 980); ctx.fillText("Amanhã a pista continua aqui.", L, 1030);
-    const st = Number(data.streak) || 0;
-    ctx.fillStyle = LINE; ctx.fillRect(L, 1340, R - L, 2);
-    ctx.fillStyle = TEXT; font(ctx, 900, 120, "condensed"); ctx.fillText(String(st), L, 1500);
-    const w = ctx.measureText(String(st)).width; ctx.fillStyle = MUTED; font(ctx, 400, 30); ctx.fillText(st === 1 ? "dia seguido" : "dias seguidos", L + w + 24, 1496);
-    for (let k = 0; k < Math.min(st, 14); k++) tile(ctx, L + k * 62, 1556, 54, 24, 4);
-}
 
 // 14d — resumo semanal: "N DE M" + três números + cada dia com as pastilhas das séries
-function drawWeekly(ctx, data, ball) {
-    ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H);
-    const L = 72, R = W - 72;
-    safeDraw(ctx, hq(ball.small, 64), L, SAFE_T - 40, 64, 64);
-    ctx.fillStyle = TEXT; font(ctx, 900, 30, "expanded"); spaced(ctx, "CANCIO CLUB", L + 84, SAFE_T + 4, 5);
-    ctx.fillStyle = MUTED; font(ctx, 500, 26); spaced(ctx, "ÚLTIMOS 7 DIAS", R, SAFE_T + 4, 2, "right");
-    const done = Number(data.freqWeek) || 0, tgt = Number(data.weeklyTarget) || 0;
-    ctx.fillStyle = "#C6D2E4"; font(ctx, 700, 24); spaced(ctx, tgt && done >= tgt ? "SEMANA FECHADA" : "SUA SEMANA", L, 420, 6);
-    ctx.fillStyle = TEXT; font(ctx, 900, 128, "expanded"); ctx.textAlign = "left"; ctx.fillText(tgt ? `${done} DE ${tgt}` : `${done} TREINO${done === 1 ? "" : "S"}`, L, 550);
-    let y = 610; ctx.fillStyle = LINE; ctx.fillRect(L, y, R - L, 2); ctx.fillRect(L, y + 150, R - L, 2);
-    const sets = (data.weekDays || []).reduce((n, d) => n + d.sets, 0);
-    const cells = [[String(sets), "séries"], [data.weeklyTime || "—", "de treino"], [String(data.streak || 0), "dias seguidos"]];
-    const cw = (R - L) / 3;
-    cells.forEach(([v, l], i) => { const cx = L + i * cw + (i ? 28 : 0); if (i) { ctx.fillStyle = LINE; ctx.fillRect(L + i * cw, y + 2, 2, 148); } ctx.fillStyle = TEXT; fitSize(ctx, v, 900, 62, cw - 44, 34, "condensed"); ctx.textAlign = "left"; ctx.fillText(v, cx, y + 90); ctx.fillStyle = MUTED; font(ctx, 400, 24); ctx.fillText(l, cx, y + 128); });
-    y += 240;
-    (data.weekDays || []).forEach((d) => {
-        ctx.globalAlpha = d.name ? 1 : 0.35;
-        ctx.fillStyle = MUTED; font(ctx, 700, 22); spaced(ctx, d.short, L, y + 4, 3);
-        ctx.fillStyle = TEXT; font(ctx, 600, 32); ctx.textAlign = "left"; ctx.fillText(d.name || "descanso", L + 110, y + 4);
-        for (let k = 0; k < Math.min(d.sets, 24); k++) tile(ctx, L + 110 + k * 30, y + 22, 26, 14, 3);
-        ctx.globalAlpha = 1; y += d.sets ? 104 : 70;
-    });
-    ctx.fillStyle = "#5A6273"; font(ctx, 400, 26); ctx.textAlign = "center"; ctx.fillText("A constância é o único atalho.", W / 2, SAFE_B);
-}
 
 // frente 4 (18/nov): card de recorde — o número grande em prata, o quanto subiu e os outros do dia
 function silverFill(ctx, x0, y0, x1, y1) { const g = ctx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, "#FFFFFF"); g.addColorStop(0.55, "#AEB9CB"); g.addColorStop(1, "#6E7889"); return g; }
-function drawRecord(ctx, data, ball) {
-    ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H);
-    const L = 72, R = W - 72, recs = data.records || [], r = recs[0];
-    const glow = ctx.createRadialGradient(W / 2, 640, 40, W / 2, 640, 760); glow.addColorStop(0, "rgba(198,210,228,.18)"); glow.addColorStop(1, "rgba(198,210,228,0)"); if (!NOBG) { ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H); }
-    safeDraw(ctx, hq(ball.small, 64), L, SAFE_T - 40, 64, 64);
-    ctx.fillStyle = TEXT; font(ctx, 900, 30, "expanded"); spaced(ctx, "CANCIO CLUB", L + 84, SAFE_T + 4, 5);
-    ctx.fillStyle = MUTED; font(ctx, 500, 26); spaced(ctx, dateTag(data.targetDate), R, SAFE_T + 4, 2, "right");
-    if (!r) return;
-    let y = recs.length > 2 ? 560 : recs.length > 1 ? 620 : 700;
-    ctx.fillStyle = "#C6D2E4"; font(ctx, 700, 28); spaced(ctx, recs.length > 1 ? recs.length + " RECORDES NO DIA" : "NOVO RECORDE", L, y, 8);
-    y += 120; ctx.fillStyle = TEXT; const name = r.name.toUpperCase(); fitSize(ctx, name, 900, 92, R - L, 52, "expanded"); ctx.textAlign = "left"; ctx.fillText(fitText(ctx, name, R - L), L, y);
-    y += 300; const big = r.kind === "load" ? fmtKgS(r.load) : String(r.reps), unit = r.kind === "load" ? "kg" : "reps";
-    font(ctx, 900, 330, "condensed"); ctx.fillStyle = silverFill(ctx, L, y - 300, L + 600, y); ctx.fillText(big, L - 8, y);
-    const bw = ctx.measureText(big).width; ctx.fillStyle = TEXT; font(ctx, 800, 72, "expanded"); ctx.fillText(unit, L + bw + 18, y);
-    y += 96; ctx.fillStyle = "#AEB7C6"; font(ctx, 500, 40);
-    ctx.fillText(r.kind === "load" ? `+${fmtKgS(r.delta)} kg sobre ${fmtKgS(r.prevLoad)} kg` : `+${r.delta} ${r.delta === 1 ? "rep" : "reps"} com ${fmtKgS(r.load)} kg`, L, y);
-    if (recs.length > 1) {
-        y += 110; ctx.fillStyle = LINE; ctx.fillRect(L, y, R - L, 2); y += 76;
-        recs.slice(1, 4).forEach((o) => {
-            ctx.fillStyle = TEXT; font(ctx, 600, 38); ctx.textAlign = "left"; ctx.fillText(fitText(ctx, o.name, R - L - 260), L, y);
-            font(ctx, 900, 48, "condensed"); ctx.textAlign = "right"; ctx.fillText(o.kind === "load" ? fmtKgS(o.load) + " kg" : o.reps + " reps", R, y); ctx.textAlign = "left"; y += 82;
-        });
-    }
-    ctx.fillStyle = "#5A6273"; font(ctx, 400, 28); ctx.textAlign = "center"; ctx.fillText(data.firstName ? `${data.firstName} · treino no Cancio Club` : "Treino no Cancio Club", W / 2, SAFE_B); ctx.textAlign = "left";
-}
 const fmtKgS = (v) => { const n = Number(v); return Number.isFinite(n) ? kg(n) : String(v ?? "—"); };
 
 // frente 4: card de entrada no Club — o selo grande, o número de membro e o nome
-function drawMember(ctx, data, ball) {
-    ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H);
-    const glow = ctx.createRadialGradient(W / 2, 760, 60, W / 2, 760, 820); glow.addColorStop(0, "rgba(198,210,228,.16)"); glow.addColorStop(1, "rgba(198,210,228,0)"); if (!NOBG) { ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H); }
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#C6D2E4"; font(ctx, 700, 28); spaced(ctx, (data.kind && data.kind !== "Membro" ? data.kind.toUpperCase() + (data.memberNo != null ? " · " : "") : data.memberNo != null ? "MEMBRO " : "NOVO MEMBRO") + (data.memberNo != null ? "Nº " + String(data.memberNo).padStart(4, "0") : ""), W / 2, 420, 10, "center");
-    const S = 560; safeDraw(ctx, ball.selo || hq(ball.big, S), W / 2 - S / 2, 500, S, S);
-    const nm = String(data.name || "").toUpperCase();
-    ctx.fillStyle = TEXT; fitSize(ctx, nm, 900, 104, W - 160, 56, "expanded"); ctx.textAlign = "center"; ctx.fillText(nm, W / 2, 1200);
-    ctx.fillStyle = "#AEB7C6"; font(ctx, 500, 38); ctx.fillText(data.sinceLabel ? "Membro desde " + data.sinceLabel : "Entrei para o Club", W / 2, 1272);
-    ctx.fillStyle = LINE; ctx.fillRect(W / 2 - 60, 1360, 120, 2);
-    ctx.fillStyle = TEXT; font(ctx, 700, 40); ctx.fillText("Treino com o Prof. Cancio.", W / 2, 1450);
-    ctx.fillStyle = "#5A6273"; font(ctx, 400, 28); ctx.fillText("cancioclub.netlify.app", W / 2, SAFE_B); ctx.textAlign = "left";
-}
 
 // v93: treino junto — as fotos em círculos, os nomes e o treino de cada um
 function circlePhoto(ctx, img, cx, cy, r, name) {
@@ -235,19 +124,19 @@ function drawNumbers(ctx, s, ball) {
 
 function drawTiles(ctx, s, ball) {
     const L = 80, R = W - 80, rows = s.rows, n = rows.length;
-    const RH = n > 9 ? 40 : 46, TH = n > 9 ? 26 : 30, TW = n > 9 ? 46 : 54, TG = 8;
+    const RH = n > 9 ? 46 : 60, TH = n > 9 ? 28 : 36, TW = n > 9 ? 46 : 58, TG = 8;
     const statY = SAFE_B - 34, divY = statY - 70, listTop = divY - 24 - n * RH;
     const titleY = listTop - 46, dateY = titleY - 74;
     shadowOn(ctx); ctx.fillStyle = "#FFFFFF";
     font(ctx, 700, 26); spaced(ctx, s.date, L, dateY, 6);
     fitSize(ctx, s.title, 900, 64, R - L - 150, 36, "expanded"); ctx.textAlign = "left"; ctx.fillText(fitText(ctx, s.title, R - L - 150), L, titleY);
     safeDraw(ctx, hq(ball.big, 120), R - 120, dateY - 30, 120, 120);
-    const maxP = Math.max(1, ...rows.map((r) => r.planned)); rows.forEach((r, i) => { const y = listTop + i * RH; tilesRow(ctx, r, L, y, TW, TH, TG, 5); ctx.fillStyle = "#FFFFFF"; font(ctx, 600, 26); ctx.textAlign = "left"; const nx = L + maxP * (TW + TG) + 14; ctx.fillText(fitText(ctx, r.name + (r.pr ? " ★" : ""), R - nx), nx, y + TH * 0.82); });
+    const maxP = Math.max(1, ...rows.map((r) => r.planned)); rows.forEach((r, i) => { const y = listTop + i * RH; tilesRow(ctx, r, L, y, TW, TH, TG, 5); ctx.fillStyle = "#FFFFFF"; font(ctx, 600, n > 9 ? 32 : 38); ctx.textAlign = "left"; const nx = L + maxP * (TW + TG) + 14; ctx.fillText(fitText(ctx, r.name + (r.pr ? " ★" : ""), R - nx), nx, y + TH * 0.82); });
     ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fillRect(L, divY, R - L, 2);
     const items = [s.duration && [s.duration, "tempo"], [String(s.sets), pl(s.sets, "série", "séries")], s.records > 0 && [`${s.records} ★`, pl(s.records, "recorde", "recordes")]].filter(Boolean);
     let x = L; ctx.fillStyle = "#FFFFFF";
-    items.forEach(([v, l]) => { font(ctx, 900, 60, "condensed"); ctx.textAlign = "left"; ctx.fillText(v, x, statY); const w = ctx.measureText(v).width; font(ctx, 500, 22); ctx.fillText(l, x, statY + 34); x += Math.max(w, 120) + 56; });
-    font(ctx, 900, 22, "expanded"); spaced(ctx, "CANCIO CLUB", R, statY + 34, 6, "right");
+    items.forEach(([v, l]) => { font(ctx, 900, 60, "condensed"); ctx.textAlign = "left"; ctx.fillText(v, x, statY); const w = ctx.measureText(v).width; font(ctx, 600, 28); ctx.fillText(l, x, statY + 36); x += Math.max(w, 120) + 56; });
+    font(ctx, 900, 26, "expanded"); spaced(ctx, "CANCIO CLUB", R, statY + 36, 5, "right");
     shadowOff(ctx);
 }
 
@@ -404,62 +293,8 @@ function drawRoute(ctx, route, x, y, w, h, lw) {
     ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(x + f[0], y + f[1], lw * 1.3, 0, Math.PI * 2); ctx.fill();
     ctx.restore(); return true;
 }
-function drawCardioCard(ctx, c, ball, phrase) {
-    ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H);
-    const L = 72, R = W - 72;
-    if (!NOBG) { ctx.globalAlpha = 0.09; safeDraw(ctx, hq(ball.big, 1100), W - 640, -520, 1100, 1100); ctx.globalAlpha = 1; }
-    safeDraw(ctx, hq(ball.small, 64), L, SAFE_T - 40, 64, 64);
-    ctx.fillStyle = TEXT; font(ctx, 900, 30, "expanded"); spaced(ctx, "CANCIO CLUB", L + 84, SAFE_T + 4, 5);
-    ctx.fillStyle = MUTED; font(ctx, 500, 26); spaced(ctx, c.date, R, SAFE_T + 4, 2, "right");
-    if (c.together) drawTogetherBand(ctx, c.together, 370, L, R);
-    ctx.fillStyle = "#C6D2E4"; font(ctx, 700, 24); spaced(ctx, c.title + (c.records.length ? "  ·  ★ " + c.records[0].toUpperCase() : ""), L, 470, 6);
-    // número principal: a distância (ou o tempo, quando não tem km)
-    const main = c.km || c.time || "—", unit = c.km ? "km" : "";
-    ctx.fillStyle = TEXT; font(ctx, 900, 230, "condensed"); ctx.textAlign = "left"; ctx.fillText(main, L - 8, 690);
-    if (unit) { const w = ctx.measureText(main).width; ctx.fillStyle = MUTED; font(ctx, 700, 64); ctx.fillText(unit, L + w + 10, 690); }
-    let y = 760;
-    if (c.route.length && drawRoute(ctx, c.route, L, y, R - L, 560, 12)) y += 600;
-    else y += 40;
-    ctx.fillStyle = LINE; ctx.fillRect(L, y, R - L, 2); ctx.fillRect(L, y + 150, R - L, 2);
-    const cells = [c.km && c.time ? [c.time, "tempo"] : null, c.km ? [c.rate.v, c.rate.u === "/km" ? "ritmo /km" : "km/h"] : null, c.best ? [c.best.split(" ")[0], "melhor km"] : null].filter(Boolean);
-    const cw = (R - L) / 3;
-    cells.forEach(([v, l], i) => { const cx = L + i * cw + (i ? 28 : 0); if (i) { ctx.fillStyle = LINE; ctx.fillRect(L + i * cw, y + 2, 2, 148); } ctx.fillStyle = TEXT; fitSize(ctx, v, 900, 66, cw - 44, 36, "condensed"); ctx.textAlign = "left"; ctx.fillText(v, cx, y + 92); ctx.fillStyle = MUTED; font(ctx, 500, 24); ctx.fillText(l, cx, y + 130); });
-    // parciais em barras, se couber
-    y += 220;
-    if (c.splits.length > 1 && y + 60 < SAFE_B - 80) {
-        const n = Math.min(c.splits.length, 12), sp = c.splits.slice(0, n), best = Math.min(...sp), maxH = Math.min(150, SAFE_B - 100 - y), bw = Math.min(60, (R - L - (n - 1) * 10) / n);
-        sp.forEach((s, i) => { const h = Math.max(16, maxH * (best / s)); const bx = L + i * (bw + 10); ctx.globalAlpha = s === best ? 1 : 0.55; tile(ctx, bx, y + maxH - h, bw, h, 6); ctx.globalAlpha = 1; });
-        ctx.fillStyle = MUTED; font(ctx, 500, 22); ctx.textAlign = "left"; ctx.fillText(n === c.splits.length ? "parciais por km" : "primeiros " + n + " km", L, y + maxH + 40);
-    }
-    ctx.fillStyle = "#5A6273"; font(ctx, 400, 26); ctx.textAlign = "center"; ctx.fillText(phrase, W / 2, SAFE_B); ctx.textAlign = "left";
-}
 // ---------- meta (16/dez): "rumo à meta" (barra + quanto falta) ou "meta batida" ----------
 function goalDateTag(iso) { if (!iso) return ""; const d = new Date(String(iso).slice(0, 10) + "T12:00:00"); return d.getDate() + " " + MO[d.getMonth()]; }
-function drawGoalCard(ctx, data, ball, phrase) {
-    const g = data.goal || {};
-    ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H);
-    const L = 72, R = W - 72;
-    const glow = ctx.createRadialGradient(W / 2, 760, 40, W / 2, 760, 760); glow.addColorStop(0, "rgba(198,210,228," + (g.done ? ".20" : ".10") + ")"); glow.addColorStop(1, "rgba(198,210,228,0)"); if (!NOBG) { ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H); }
-    safeDraw(ctx, hq(ball.small, 64), L, SAFE_T - 40, 64, 64);
-    ctx.fillStyle = TEXT; font(ctx, 900, 30, "expanded"); spaced(ctx, "CANCIO CLUB", L + 84, SAFE_T + 4, 5);
-    ctx.fillStyle = MUTED; font(ctx, 500, 26); spaced(ctx, dateTag(data.targetDate), R, SAFE_T + 4, 2, "right");
-    let y = 500;
-    ctx.fillStyle = "#C6D2E4"; font(ctx, 700, 28); spaced(ctx, g.done ? "★ META BATIDA" : g.monthly ? "META DO MÊS" : "RUMO À META", L, y, 8);
-    y += 110; ctx.fillStyle = TEXT; const title = String(g.title || "").toUpperCase(); fitSize(ctx, title, 900, 84, R - L, 44, "expanded"); ctx.textAlign = "left"; ctx.fillText(fitText(ctx, title, R - L), L, y);
-    // número grande: o valor de agora (ou o alvo, quando batida)
-    y += 330; const big = g.done ? g.targetTxt : g.curTxt; const sp = String(big || "").split(" "); const n0 = sp[0], u0 = sp.slice(1).join(" ");
-    font(ctx, 900, 300, "condensed"); ctx.fillStyle = silverFill(ctx, L, y - 280, L + 600, y); ctx.fillText(n0, L - 8, y);
-    const bw = ctx.measureText(n0).width; ctx.fillStyle = TEXT; font(ctx, 800, 64, "expanded"); ctx.fillText(u0, L + bw + 18, y);
-    y += 90; ctx.fillStyle = "#AEB7C6"; font(ctx, 500, 40);
-    ctx.fillText(g.done ? (g.startTxt ? "começou em " + g.startTxt : "") + (g.doneDate ? (g.startTxt ? " · " : "") + "batida em " + goalDateTag(g.doneDate) : "") : "meta: " + g.targetTxt, L, y);
-    // barra de progresso
-    y += 110; const pct = Math.max(0, Math.min(1, g.pct || 0));
-    ctx.fillStyle = "#1A1D24"; ctx.beginPath(); ctx.roundRect(L, y, R - L, 34, 17); ctx.fill();
-    if (pct > 0) { ctx.fillStyle = silverFill(ctx, L, y, R, y + 34); ctx.beginPath(); ctx.roundRect(L, y, Math.max(34, (R - L) * pct), 34, 17); ctx.fill(); }
-    y += 96; ctx.fillStyle = TEXT; font(ctx, 900, 60, "condensed"); ctx.textAlign = "left"; ctx.fillText(Math.round(pct * 100) + "%", L, y);
-    if (!g.done) { ctx.fillStyle = "#C6D2E4"; font(ctx, 600, 36); ctx.textAlign = "right"; ctx.fillText(String(g.missing || ""), R, y); ctx.textAlign = "left"; }
-    ctx.fillStyle = "#5A6273"; font(ctx, 400, 26); ctx.textAlign = "center"; ctx.fillText(phrase, W / 2, SAFE_B); ctx.textAlign = "left";
-}
 function drawGoalNumbers(ctx, data, ball) {
     const g = data.goal || {}, cx = W / 2, pct = Math.max(0, Math.min(1, g.pct || 0));
     let y = SAFE_T + 60;
@@ -505,36 +340,11 @@ function drawCardioRoute(ctx, c, ball) {
 // Tela de compartilhar — design v3 (README · "Compartilhar", 22b + 24c): abas em texto e deslizar entre
 // os 3 cards; o que não foi feito fica fora por padrão ("Mostrar o que ficou de fora"); foto só nos
 // cards transparentes; baixar como ícone + "Compartilhar" como botão principal. Desenho do PNG inalterado.
-// v90 — formatos do modo Card. Cada card é desenhado como story (1080×1920); aqui o app acha onde está o
-// conteúdo (texto, números, rota: tudo que é bem mais claro que o fundo; marca d'água e brilho ficam de fora)
-// e reenquadra: Post 4:5, Quadrado 1:1, ou Cartão (o conteúdo num cartão de cantos arredondados, fundo
-// transparente, pra colar sobre a foto e esticar na largura ou na altura do story).
-const FORMATS = [["story", "Story"], ["post", "Post"], ["quadrado", "Quadrado"], ["cartao", "Cartão"], ["semfundo", "Sem fundo"]];
-const FORMAT_HINT = { story: "Tela cheia, pronto pro story.", post: "4:5, pro feed do Instagram.", quadrado: "1:1, pro feed ou pro WhatsApp.", cartao: "Cartão com cantos arredondados: cole sobre a sua foto e estique na largura ou na altura.", semfundo: "Só as letras, sem o fundo: cole sobre a sua foto." };
-function contentBox(ctx) {
-    const d = ctx.getImageData(0, 0, W, H).data; let t = H, b = 0;
-    for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x += 3) {
-        const i = (y * W + x) * 4; if (d[i + 3] < 128) continue;
-        if (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 > 55) { if (y < t) t = y; if (y > b) b = y; }
-    }
-    if (b <= t) return { y: 0, h: H };
-    const y0 = Math.max(0, t - 64), y1 = Math.min(H, b + 64);
-    return { y: y0, h: y1 - y0 };
-}
-function reframe(cv, fmt, ball) {
-    const box = contentBox(cv.getContext("2d"));
-    const src = document.createElement("canvas"); src.width = W; src.height = box.h; src.getContext("2d").drawImage(cv, 0, box.y, W, box.h, 0, 0, W, box.h);
-    const card = fmt === "cartao", TH = card ? box.h : fmt === "post" ? 1350 : 1080;
-    cv.width = W; cv.height = TH; const c = cv.getContext("2d"); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
-    if (card) { c.save(); c.beginPath(); c.roundRect(0, 0, W, TH, 56); c.clip(); }
-    // fundo novo no tamanho certo: preto + o globo de marca d'água no canto (sem corte reto)
-    c.fillStyle = INK; c.fillRect(0, 0, W, TH);
-    const S = Math.round(Math.max(640, Math.min(1100, TH * 0.62)));
-    if (ball && ball.big) { c.globalAlpha = 0.09; safeDraw(c, hq(ball.big, S), W - S * 0.58, -S * 0.47, S, S); c.globalAlpha = 1; }
-    const k = card ? 1 : Math.min(1, (TH - 80) / box.h), dw = W * k, dh = box.h * k;
-    c.globalCompositeOperation = "lighten"; c.drawImage(src, (W - dw) / 2, (TH - dh) / 2, dw, dh); c.globalCompositeOperation = "source-over";
-    if (card) { c.restore(); c.strokeStyle = "#2A2E37"; c.lineWidth = 3; c.beginPath(); c.roundRect(1.5, 1.5, W - 3, TH - 3, 55); c.stroke(); }
-}
+// Formatos do modo Card: Story (1080×1920), Quadrado 1:1, Cartão (cantos
+// arredondados, fundo transparente) e Sem fundo têm o conteúdo desenhado na medida de cada um (cardFormats.js, v95).
+const FORMATS = [["story", "Story"], ["quadrado", "Quadrado"], ["cartao", "Cartão"], ["semfundo", "Sem fundo"]];
+const FORMAT_HINT = { story: "Tela cheia, pronto pro story.", quadrado: "1:1, pro feed ou pro WhatsApp.", cartao: "Cartão com cantos arredondados: cole sobre a sua foto e estique na largura ou na altura.", semfundo: "Só as letras, sem o fundo: cole sobre a sua foto." };
+const KIT = { font, spaced, fitText, fitSize, hq, safeDraw, tile, tilesRow, silverFill, drawTogetherBand, drawRoute, rowValue, thousands, pl, dateTag, goalDateTag, fmtKgS };
 
 function ShareStudio({ data, onClose }) {
     const canvasRef = useRef(null), ballRef = useRef(null), swipe = useRef(null);
@@ -566,23 +376,25 @@ function ShareStudio({ data, onClose }) {
         const ctx = cv.getContext("2d"); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
         ctx.clearRect(0, 0, W, H);
         BAND_PICS = pics; SLOTS.length = 0;
-        const b = ballRef.current, sticker = (f) => (mode === "faixa" ? drawStrip : mode === "gigante" ? drawGiant : drawStamp)(ctx, f, b);
+        const b = ballRef.current, sticker = (f) => {
+            const [draw, dy, k] = mode === "faixa" ? [drawStrip, 520, 1] : mode === "gigante" ? [drawGiant, 400, 1] : [drawStamp, 360, 0.72];
+            ctx.save(); if (photo) { ctx.translate(W / 2, H / 2 + dy); ctx.scale(k, k); ctx.translate(-W / 2, -H / 2); } draw(ctx, f, b); ctx.restore();
+        };
         const isNew = STICKERS.some(([k]) => k === mode);
-        NOBG = mode === "card" && fmt !== "story";
-        if (goal) { if (mode === "card") drawGoalCard(ctx, data, b, phrase); else drawGoalNumbers(ctx, data, b); }
-        else if (cardio) { if (mode === "card") drawCardioCard(ctx, cs, b, phrase); else if (isNew) sticker(factsCardio(cs)); else if (mode === "rota") drawCardioRoute(ctx, cs, b); else drawCardioNumbers(ctx, cs, b); }
-        else if (data.isWeeklySummary) drawWeekly(ctx, data, ballRef.current);
-        else if (data.isRecord) drawRecord(ctx, data, ballRef.current);
-        else if (data.isMember) drawMember(ctx, data, ballRef.current);
-        else if (data.isRestDay) drawRest(ctx, data, ballRef.current);
-        else if (mode === "card") drawCard(ctx, s, ballRef.current, phrase);
+        // sobre a foto, "Números" vira uma coluna menor no canto de baixo, pra não cobrir o rosto
+        const lower = (x, y, k, fn) => { ctx.save(); if (photo) { ctx.translate(x, y); ctx.scale(k, k); ctx.translate(-W / 2, -(SAFE_T + SAFE_B) / 2); } fn(); ctx.restore(); };
+        const numbers = (fn, v) => lower(330, 1210, 0.66, () => fn(ctx, v, b));
+        const kind = goal ? "goal" : cardio ? "cardio" : data.isWeeklySummary ? "weekly" : data.isRecord ? "record" : data.isMember ? "member" : data.isRestDay ? "rest" : "workout";
+        const foot = { weekly: "A constância é o único atalho.", record: data.firstName ? data.firstName + " · treino no Cancio Club" : "Treino no Cancio Club", member: "cancioclub.netlify.app", rest: "" }[kind];
+        if (mode === "card") drawFormat(cv, fmt, kind, kind === "cardio" ? cs : kind === "workout" ? s : data, b, KIT, foot != null ? foot : phrase);
+        else if (goal) numbers(drawGoalNumbers, data);
+        else if (cardio) { if (isNew) sticker(factsCardio(cs)); else if (mode === "rota") lower(W / 2, 1260, 0.6, () => drawCardioRoute(ctx, cs, b)); else numbers(drawCardioNumbers, cs); }
         else if (isNew) sticker(factsWorkout(s));
-        else if (mode === "numeros") drawNumbers(ctx, s, b); else drawTiles(ctx, s, b);
+        else if (mode === "numeros") numbers(drawNumbers, s); else drawTiles(ctx, s, b);
         try {
-            if (mode === "card") { if (fmt === "semfundo") { knockout(cv); const off = cropToContent(cv); if (ink === "dark") invertInk(cv); repaintPhotos(cv, off); } else if (fmt !== "story") reframe(cv, fmt, b); }
-            else { if (!photo && isNew) cropToContent(cv); if (ink === "dark") invertInk(cv); if (photo) underlayPhoto(cv, photo); }
+            if (mode === "card") { if (fmt === "semfundo") { knockout(cv); const off = cropToContent(cv); if (ink === "dark") invertInk(cv); repaintPhotos(cv, off); } }
+            else { if (!photo) cropToContent(cv); if (ink === "dark") invertInk(cv); if (photo) underlayPhoto(cv, photo); }
         } catch (e) { console.error("Cancio: figurinha", e); }
-        NOBG = false;
     }, [ready, mode, photo, s, cs, phrase, fmt, ink, pics]);
     const blob = () => new Promise((r) => canvasRef.current.toBlob(r, "image/png"));
     const fname = () => { let n = mode === "card" && fmt !== "story" ? fname0().replace(".png", "-" + fmt + ".png") : fname0(); if (stickerOut && ink === "dark") n = n.replace(".png", "-escura.png"); return n; };
@@ -676,6 +488,7 @@ function ShareStudio({ data, onClose }) {
 
                     <label style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderRadius: 16, background: C.panel, cursor: "pointer" }}>
                         <span style={{ flex: 1, fontFamily: F.body, fontSize: 13, color: C.text3 }}>{photo ? "Aplicado sobre a sua foto" : goal ? "O modo Números vai sobre a sua foto" : "As figurinhas vão sobre a sua foto"}</span>
+                        {photo && <button type="button" onClick={(e) => { e.preventDefault(); setPhoto(null); }} style={{ minHeight: 36, padding: "0 6px", border: "none", background: "none", fontFamily: F.body, fontSize: 13, color: MUTED, cursor: "pointer" }}>Tirar foto</button>}
                         <span style={{ fontFamily: F.body, fontSize: 13, fontWeight: 700, color: TEXT }}>{photo ? "Trocar foto" : "Escolher foto"}</span>
                         <input type="file" accept="image/*" onChange={pickPhoto} style={{ display: "none" }} />
                     </label>

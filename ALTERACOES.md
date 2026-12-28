@@ -439,3 +439,10 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - **Servidor:** a função student aceita os treinos do aluno ("o_…"), os nomes deles e as marcas (ownWk); juntoStart guarda o treino escolhido e juntoJoin devolve pro parceiro.
   Arquivos: student/TogetherV3.jsx, student/OwnWorkoutBuilder.jsx, student/HojeV3.jsx, professor/BibliotecaV3.jsx, share/ShareStudio.jsx, utils/ownWorkouts.js (novo), utils/merge.js, App.jsx, supabase/functions/student/{index.ts, merge.js, together.js}
 - Cache v94.
+
+## v95 — cards de compartilhar redesenhados na medida de cada formato
+- **Formatos:** Story, Quadrado, Cartão e Sem fundo (o Post saiu). Antes o app desenhava o story e encolhia; agora o conteúdo é desenhado na medida de cada formato, em todos os cards (treino, cardio, meta, recorde, membro, descanso e semana).
+- Nome longo sai inteiro, letras maiores, treino de 10 exercícios numa lista só (o que não couber vira "+ N exercícios"); exercício sem carga mostra "3×15" em vez de "0 kg"; no cardio quadrado o percurso vai ao lado ou embaixo dos números, conforme o traçado.
+- **Figurinhas:** Números, Pastilhas e Rota saem recortadas (antes era uma folha 1080×1920 quase vazia); Pastilhas com letra maior; sobre a foto, tudo fica na parte de baixo pra não cobrir o rosto. Novo "Tirar foto" pra voltar ao sem fundo.
+  Arquivos: share/ShareStudio.jsx, share/cardFormats.js (novo)
+- Cache v95.
