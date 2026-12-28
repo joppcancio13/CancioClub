@@ -58,7 +58,7 @@ function BillingSheet({ student, onSave, onClose, onPay }) {
             <div>
                 <span style={lab}>Pagamento</span>
                 <div style={{ display: "flex", gap: 8, marginTop: 8 }}>{SITS.map(([k, l]) => <button key={k} type="button" aria-pressed={st === k} onClick={() => pick(k)} style={{ ...chipA2(st === k), flex: 1, padding: "0 8px" }}>{l}</button>)}</div>
-                <span style={{ ...hint, display: "block", marginTop: 8 }}>{st === "cortesia" ? "Usa o app inteiro e não entra na cobrança." : st === "pausado" ? "Fica fora da cobrança até você mudar." : st === "pagante" ? "O valor e a data são só desse aluno." : "Sem etiqueta, o aluno não entra na cobrança."} O aluno não vê a etiqueta.</span>
+                <span style={{ ...hint, display: "block", marginTop: 8 }}>{st === "cortesia" ? "Usa o app inteiro e não entra na cobrança." : st === "pausado" ? "Fica fora da cobrança até você mudar." : st === "pagante" ? "Com a data combinada, ele vê no app quantos dias faltam pra renovar." : "Sem etiqueta, o aluno não entra na cobrança."} O aluno não vê a etiqueta.</span>
             </div>
             {st === "pagante" && (
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 10 }}>
@@ -152,13 +152,13 @@ function AutoBill({ demo, students }) {
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                     <span style={{ fontSize: 17, fontWeight: 700 }}>Lembrete automático</span>
-                    <span style={{ fontSize: 14, color: C.text3 }}>{!cfg ? (msg ? "Sem conexão" : "Carregando") : on ? "Ligado. " + (n === 0 ? "Nenhum pagante com data ainda." : n === 1 ? "O app lembra 1 aluno." : "O app lembra " + n + " alunos.") : "Desligado. Os alunos não recebem nada."}</span>
+                    <span style={{ fontSize: 14, color: C.text3 }}>{!cfg ? (msg ? "Sem conexão" : "Carregando") : on ? "Ligado. " + (n === 0 ? "Nenhum pagante com data ainda." : n === 1 ? "O app lembra 1 aluno." : "O app lembra " + n + " alunos.") : "Desligado. O pagante só vê a contagem de dias."}</span>
                 </span>
                 {cfg ? <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} style={{ ...btnOutline, ...small }}>{open ? "Fechar" : on ? "Ajustar" : "Ligar"}</button> : msg && <button type="button" onClick={load} style={{ ...btnOutline, ...small }}>Tentar</button>}
             </div>
             {open && (
                 <>
-                    <span style={hint}>O pagante com data combinada vê na tela Hoje quantos dias faltam pra renovar o plano, com o valor e o seu Pix. Nos 3 últimos dias isso ganha destaque. Quem ligou os avisos também recebe no celular: 3 dias antes, no dia, 2 dias depois e uma vez por semana. Cortesia e pausado não veem nada.</span>
+                    <span style={hint}>O pagante com data combinada já vê na tela Hoje quantos dias faltam pra renovar o plano. Com o lembrete ligado, ele também vê o seu Pix, pode avisar que pagou e, se passar da data, o app mostra que está em aberto. Quem ligou os avisos recebe no celular: 3 dias antes, no dia, 2 dias depois e uma vez por semana. Cortesia e pausado não veem nada.</span>
                     <label><span style={lab}>Sua chave Pix</span><input value={pix} onChange={(e) => setPix(e.target.value)} maxLength={80} autoCapitalize="none" autoCorrect="off" placeholder="CPF, celular, e-mail ou aleatória" style={inp} /></label>
                     <label><span style={lab}>Nome que aparece no Pix</span><input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={60} style={inp} /></label>
                     <button type="button" disabled={busy || !pix.trim()} onClick={() => save(true)} style={{ ...btnPrimary, background: pix.trim() ? C.text : C.raised, color: pix.trim() ? C.bg : C.text4 }}>{busy ? "Salvando" : !pix.trim() ? "Coloque a chave Pix" : on ? "Salvar" : "Ligar lembrete"}</button>

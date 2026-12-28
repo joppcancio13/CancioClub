@@ -45,6 +45,8 @@ function billMoment(bill, today = todayISO()) {
     if (!bill || !bill.due) return { show: false };
     const n = diffDays(bill.due, today), v = bill.value ? brl(bill.value) + ", " : "", day = dayLong(bill.due);
     if (bill.claimed) return { show: true, late: false, near: true, title: "Pagamento avisado", sub: "Falta só o professor confirmar." };
+    // v101: com o lembrete desligado (on: false) é só a contagem; depois da data, quem fala é o professor
+    if (n < 0 && bill.on === false) return { show: false, sub: v + "combinado pra " + day };
     if (n < 0) return { show: true, late: true, near: true, title: "Renovação em aberto", sub: v + "combinado pra " + day };
     return { show: true, late: false, near: n <= 3, days: n, title: n === 0 ? "Seu plano renova hoje" : n === 1 ? "Falta 1 dia pra renovar" : "Faltam " + n + " dias pra renovar", sub: v + (n === 0 ? "combinado pra hoje" : day) };
 }

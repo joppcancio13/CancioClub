@@ -486,3 +486,8 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - **Correção:** o mesmo aparelho pode receber avisos de professor e de aluno. Antes o último a ligar tirava o outro.
   Arquivos: student/{AtivarV3.jsx (novo), PagamentoV3.jsx, StudentProfile.jsx}, utils/{install.js (novo), push.js, billing.js}, shared/AvisosV3.jsx, professor/MensalidadesV3.jsx, App.jsx, supabase/functions/push/index.ts, supabase/migrations/20261228160000_push_um_aparelho_dois_lados.sql
 - Cache v100.
+
+## v101 — contagem do plano separada do lembrete automático
+- O pagante com data combinada vê sempre quantos dias faltam pra renovar, com valor e data. O Lembrete automático liga só a cobrança: chave Pix, "Já paguei", "Renovação em aberto" depois da data e avisos no celular.
+  Arquivos: utils/billing.js, student/PagamentoV3.jsx, professor/MensalidadesV3.jsx, App.jsx, supabase/functions/{student,push}/bill.js
+- Cache v101.

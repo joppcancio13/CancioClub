@@ -27,7 +27,7 @@ function BillCard({ bill, onOpen }) {
                 <span style={{ fontSize: 17, fontWeight: 800 }}>{m.title}</span>
                 <span style={{ fontSize: 14, color: C.text3 }}>{sub}</span>
             </span>
-            <span style={{ flex: "none", ...ACT, color: C.silver }}>{bill.claimed ? "Ver" : "Renovar"}</span>
+            <span style={{ flex: "none", ...ACT, color: C.silver }}>{bill.claimed || bill.on === false ? "Ver" : "Renovar"}</span>
         </button>
     );
 }
@@ -59,10 +59,10 @@ function BillPaySheet({ bill, onPaid, onTalk, onClose }) {
                         <button type="button" onClick={async () => { haptic("tick"); setCopied(await copyText(bill.pix)); }} style={{ ...btnOutline, width: "100%", marginTop: 12 }}>{copied ? "Chave copiada" : "Copiar chave"}</button>
                         {copied === false && <span role="status" style={{ display: "block", marginTop: 8, fontSize: 14, color: C.text3 }}>Não deu pra copiar. Segure o dedo na chave pra selecionar.</span>}
                     </div>
-                ) : <span style={{ fontSize: 15, color: C.text3 }}>Combine com o professor como fazer o pagamento.</span>}
+                ) : bill.claimed ? null : <span style={{ fontSize: 15, color: C.text3 }}>Combine com o professor como fazer o pagamento.</span>}
                 {bill.claimed
                     ? <span role="status" style={{ fontSize: 15, lineHeight: 1.4, color: C.text2 }}>Você avisou que pagou. Agora é só o professor confirmar.</span>
-                    : <button type="button" onClick={() => { haptic("confirm"); onPaid(); }} style={btnPrimary}>Já paguei</button>}
+                    : bill.on === false ? null : <button type="button" onClick={() => { haptic("confirm"); onPaid(); }} style={btnPrimary}>Já paguei</button>}
                 <button type="button" onClick={onTalk} style={{ ...btnText, alignSelf: "center" }}>{bill.claimed ? "Falar com o professor" : "Preciso mudar a data"}</button>
             </div>
         </div>

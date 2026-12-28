@@ -11,16 +11,18 @@ function claimed(row) {
     const b = (row && row.billing) || {};
     return !!b.due && ((row && row.messages) || []).some((m) => m && !m.fromProf && m.billPaid === b.due && Date.parse(m.date) > (b.claimNo || 0));
 }
-// o que o aluno pode saber: só pagante com data combinada, e só com o lembrete ligado
+// o que o aluno pode saber: só pagante com data combinada. v101: valor e data vão sempre (contagem de dias);
+// o Pix só com o lembrete ligado (on)
 function studentBill(row, cfg) {
     const b = (row && row.billing) || {};
-    if (!cfg || !cfg.on || b.status !== "pagante" || !/^\d{4}-\d{2}-\d{2}$/.test(b.due || "")) return null;
-    return { due: b.due, value: b.value || null, pix: cfg.pix || null, pixName: cfg.pixName || null, claimNo: b.claimNo || 0, claimed: claimed(row) };
+    const on = !!(cfg && cfg.on);
+    if (b.status !== "pagante" || !/^\d{4}-\d{2}-\d{2}$/.test(b.due || "")) return null;
+    return { on, due: b.due, value: b.value || null, pix: (on && cfg.pix) || null, pixName: (on && cfg.pixName) || null, claimNo: b.claimNo || 0, claimed: claimed(row) };
 }
 // aviso no celular: 3 dias antes, no dia, 2 dias depois e então uma vez por semana, até 4 semanas.
 // Sem valor no texto: ele aparece na tela bloqueada.
 function billPush(bill, today) {
-    if (!bill || bill.claimed) return null;
+    if (!bill || !bill.on || bill.claimed) return null;
     const n = diffDays(bill.due, today);
     if (n === 3) return { title: "Seu pagamento é daqui a 3 dias", body: "Abra o app pra ver o valor e o Pix." };
     if (n === 0) return { title: "Seu pagamento é hoje", body: "Abra o app pra ver o valor e o Pix." };
