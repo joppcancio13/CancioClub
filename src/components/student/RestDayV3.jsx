@@ -18,7 +18,7 @@ function RestDayV3({ weekday, entries, form, onFormChange, onAddCardio, recovery
         <div style={{ display: "flex", flexDirection: "column", gap: 14, paddingBottom: 130 }}>
             <div>
                 {weekday && <div style={KICKER}>{weekday}</div>}
-                <div style={{ marginTop: 6, fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 30, lineHeight: 1, color: C.text }}>DESCANSO</div>
+                <div style={{ marginTop: 6, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 30, lineHeight: 1, color: C.text }}>DESCANSO</div>
                 <div style={{ marginTop: 8, fontFamily: F.body, fontSize: 15, lineHeight: 1.45, color: C.text3 }}>Sem musculação hoje. O músculo cresce agora, enquanto você recupera.</div>
             </div>
 
@@ -54,7 +54,7 @@ function RestDayV3({ weekday, entries, form, onFormChange, onAddCardio, recovery
                         const on = !!recovery[k];
                         return (
                             <button key={k} type="button" className="cc-tap" aria-pressed={on} onClick={() => { haptic("tap"); onToggleRecovery(k); }}
-                                style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44, padding: "0 6px", minWidth: 0, whiteSpace: "nowrap", borderRadius: 999, border: "none", cursor: "pointer", fontFamily: F.body, fontWeight: 600, fontSize: 15, background: on ? C.text : C.raised, color: on ? C.ink : C.text, boxShadow: on ? "none" : `inset 0 0 0 1px ${C.outline}` }}>
+                                style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44, padding: "0 6px", minWidth: 0, whiteSpace: "nowrap", borderRadius: 10, border: "none", cursor: "pointer", fontFamily: F.body, fontWeight: 600, fontSize: 15, background: on ? C.text : C.raised, color: on ? C.ink : C.text, boxShadow: on ? "none" : `inset 0 0 0 1px ${C.outline}` }}>
                                 {l}
                             </button>
                         );

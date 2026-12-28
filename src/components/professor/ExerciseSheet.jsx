@@ -6,26 +6,26 @@ import { suggestCatalogMatch, normalize } from "../../utils/catalogMatch";
 import { GROUP_ORDER, groupActivation, plannedWorkingSets, fmtVol } from "../../utils/volumeCalculator";
 import { planSummary } from "../../utils/workout";
 
-// Gavetas do "Editar ficha" — design v3 (protótipo 27, Professor · Editar ficha):
-// · Adicionar: busca + grupos; primeiro "Na sua biblioteca" (com a prescrição da última vez), depois
+// Gavetas do "Editar ficha" — design v3 (protótipo 27, Professor, Editar ficha):
+//, Adicionar: busca + grupos; primeiro "Na sua biblioteca" (com a prescrição da última vez), depois
 //   "Do catálogo" (com os grupos que o exercício trabalha). "+ Pôr" entra direto na ficha.
-// · Trocar: primeiro os de mesmo padrão de movimento, depois os do mesmo grupo, com quanto o volume
+//, Trocar: primeiro os de mesmo padrão de movimento, depois os do mesmo grupo, com quanto o volume
 //   da semana muda. Séries, reps e descanso ficam; o histórico do antigo fica guardado.
 
 const kicker = KICKER;
 const CAT = Object.values(exerciseCatalog);
 const has = (txt, q) => normalize(txt).includes(normalize(q).trim());
-const groupsLine = (entry) => Object.entries(groupActivation(entry)).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([g, v]) => g + " " + fmtVol(v)).join(" · ");
+const groupsLine = (entry) => Object.entries(groupActivation(entry)).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([g, v]) => g + " " + fmtVol(v)).join(", ");
 const restTxt = (r) => (r ? (r >= 60 ? Math.floor(r / 60) + ":" + String(r % 60).padStart(2, "0") : r + "s") : null);
 
 function Row({ name, sub, action, onClick }) {
     return (
         <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 0", boxShadow: `inset 0 -1px 0 ${C.line}` }}>
             <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                <span style={{ fontFamily: F.body, fontSize: 16, fontWeight: 700, fontStretch: "110%" }}>{name}</span>
+                <span style={{ fontFamily: F.body, fontSize: 16, fontWeight: 700, fontStretch: "75%" }}>{name}</span>
                 {sub && <span style={{ fontSize: 13, color: C.text3, fontVariantNumeric: "tabular-nums" }}>{sub}</span>}
             </span>
-            <button type="button" onClick={onClick} style={{ flex: "none", minHeight: 44, padding: "0 14px", borderRadius: 999, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.body, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>{action}</button>
+            <button type="button" onClick={onClick} style={{ flex: "none", minHeight: 44, padding: "0 14px", borderRadius: 10, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer" }}>{action}</button>
         </div>
     );
 }
@@ -64,7 +64,7 @@ function ExerciseSheet({ mode, swapEx, dayList, week, library, dayLabel, onAdd, 
         if (!cur) return null; const ga = groupActivation(cur), gb = groupActivation(e);
         const parts = Array.from(new Set([...Object.keys(ga), ...Object.keys(gb)])).sort((a, b) => GROUP_ORDER.indexOf(a) - GROUP_ORDER.indexOf(b))
             .map((k) => { const d = Math.round(((gb[k] || 0) - (ga[k] || 0)) * nSets * 10) / 10; return d ? k + " " + (d > 0 ? "+" : "−") + fmtVol(Math.abs(d)) : null; }).filter(Boolean);
-        return parts.length ? parts.join(" · ") + " na semana" : "volume igual";
+        return parts.length ? parts.join(", ") + " na semana" : "volume igual";
     };
     let swapOpts = [];
     if (mode === "swap") {
@@ -75,7 +75,7 @@ function ExerciseSheet({ mode, swapEx, dayList, week, library, dayLabel, onAdd, 
             swapOpts = [...same, ...near].slice(0, 5);
         }
     }
-    const title = mode === "swap" ? "TROCAR · " + String(swapEx.name).toUpperCase() : "ADICIONAR EXERCÍCIO" + (dayLabel ? " · " + dayLabel.toUpperCase() : "");
+    const title = mode === "swap" ? "TROCAR, " + String(swapEx.name).toUpperCase() : "ADICIONAR EXERCÍCIO" + (dayLabel ? ", " + dayLabel.toUpperCase() : "");
 
     return (
         <div role="dialog" aria-modal="true" aria-label={title} style={{ position: "fixed", inset: 0, zIndex: 120, color: C.text, fontFamily: F.body }}>
@@ -88,7 +88,7 @@ function ExerciseSheet({ mode, swapEx, dayList, week, library, dayLabel, onAdd, 
 
                 {mode === "swap" && (
                     <>
-                        {swapEx && <span style={{ fontSize: 13, color: C.text3 }}>{"Hoje: " + planSummary(swapEx) + (cur ? " · " + cur.categoria.toLowerCase() : "")}</span>}
+                        {swapEx && <span style={{ fontSize: 13, color: C.text3 }}>{"Hoje: " + planSummary(swapEx) + (cur ? ", " + cur.categoria.toLowerCase() : "")}</span>}
                         {!query && <span style={{ fontSize: 13, lineHeight: 1.45, color: C.text4 }}>{cur ? "Primeiro os de mesmo padrão (" + cur.categoria.toLowerCase() + "), depois os do mesmo grupo. Mostra quanto o volume muda com " + nSets + (nSets === 1 ? " série." : " séries.") : "Esse exercício não está ligado ao catálogo — busque o substituto pelo nome."}</span>}
                     </>
                 )}
@@ -102,14 +102,14 @@ function ExerciseSheet({ mode, swapEx, dayList, week, library, dayLabel, onAdd, 
                             <div style={{ display: "flex", gap: 6, overflowX: "auto", scrollbarWidth: "none", margin: "0 -20px", padding: "0 20px" }}>
                                 {GROUP_ORDER.map((g) => {
                                     const on = g === group;
-                                    return <button key={g} type="button" aria-pressed={on} onClick={() => setGroup(g)} style={{ flex: "none", minHeight: 44, padding: "0 14px", borderRadius: 999, border: "none", cursor: "pointer", fontFamily: F.body, fontSize: 13, ...(on ? { background: C.text, color: C.bg, fontWeight: 700 } : { background: "transparent", color: C.text2, boxShadow: `inset 0 0 0 1px ${C.outline}` }) }}>{g}</button>;
+                                    return <button key={g} type="button" aria-pressed={on} onClick={() => setGroup(g)} style={{ flex: "none", minHeight: 44, padding: "0 14px", borderRadius: 10, border: "none", cursor: "pointer", fontFamily: F.body, fontSize: 13, ...(on ? { background: C.text, color: C.bg, fontWeight: 700 } : { background: "transparent", color: C.text2, boxShadow: `inset 0 0 0 1px ${C.outline}` }) }}>{g}</button>;
                                 })}
                             </div>
                         )}
                         {libRows.length > 0 && (
                             <div style={{ display: "flex", flexDirection: "column" }}>
                                 <span style={kicker}>NA SUA BIBLIOTECA</span>
-                                {libRows.map((it) => { const prev = lastPlan(it.name); const sub = [prev ? "da última vez: " + planSummary(prev) + (restTxt(prev.rest) ? " · " + restTxt(prev.rest) : "") : it.tag || null, it.url ? "vídeo" : null].filter(Boolean).join(" · "); return <Row key={it.id} name={it.name} sub={sub} action="+ Pôr" onClick={() => { haptic("confirm"); addLib(it); }} />; })}
+                                {libRows.map((it) => { const prev = lastPlan(it.name); const sub = [prev ? "da última vez: " + planSummary(prev) + (restTxt(prev.rest) ? ", " + restTxt(prev.rest) : "") : it.tag || null, it.url ? "vídeo" : null].filter(Boolean).join(", "); return <Row key={it.id} name={it.name} sub={sub} action="+ Pôr" onClick={() => { haptic("confirm"); addLib(it); }} />; })}
                             </div>
                         )}
                         {catRows.length > 0 && (
@@ -132,7 +132,7 @@ function ExerciseSheet({ mode, swapEx, dayList, week, library, dayLabel, onAdd, 
                             {!swapOpts.length && <span style={{ fontSize: 13, color: C.text3 }}>{query ? "Nada no catálogo com esse nome." : cur ? "Nenhuma alternativa que já não esteja no dia." : ""}</span>}
                         </div>
                         <span style={{ fontSize: 13, lineHeight: 1.45, color: C.text4 }}>Séries, reps e descanso ficam. O que o aluno já registrou no antigo fica guardado nas fases arquivadas.</span>
-                        <button type="button" onClick={onRemove} style={{ minHeight: 48, borderRadius: 10, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.accentLine}`, color: C.accent, fontFamily: F.body, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Tirar da ficha</button>
+                        <button type="button" onClick={onRemove} style={{ minHeight: 48, borderRadius: 10, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.accentLine}`, color: C.accent, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer" }}>Tirar da ficha</button>
                     </>
                 )}
             </div>

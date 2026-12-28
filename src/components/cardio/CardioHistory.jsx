@@ -8,7 +8,7 @@ import { projectRoute, fmtClock, fmtPace, fmtSpeed, rateOf } from "../../utils/g
 import { GROUPS, EFFORTS, groupOf, secOf, kmOf, totals, weeklyKm, recordsOf, trendOf, effortsOf } from "../../utils/cardioStats";
 
 // Cardio — etapa 2 (15/dez): a área de cardio do aluno. Esporte no topo (Corrida / Caminhada / Bike),
-// semana · mês · ano, km por semana, recordes, evolução do ritmo e a lista das atividades; cada uma
+// semana, mês, ano, km por semana, recordes, evolução do ritmo e a lista das atividades; cada uma
 // abre com o percurso, as parciais, Compartilhar e Apagar.
 // Etapa 3 (15/dez): a mesma tela serve ao professor (prop `prof`): sem gravar/apagar/compartilhar, e
 // cada atividade ganha um comentário rápido que chega pro aluno como recado.
@@ -51,11 +51,11 @@ function CardioHistory({ list, today, onClose, onNew, onShare, onDelete, prof })
     const shell = (title, back, children, footer) => createPortal(
         <div role="dialog" aria-modal="true" aria-label="Cardio" style={{ position: "fixed", inset: 0, zIndex: 99, background: C.bg, color: C.text, fontFamily: F.body, display: "flex", flexDirection: "column", animation: "cc-fade .25s ease" }}>
             <div style={{ padding: "calc(env(safe-area-inset-top) + 16px) 20px 0", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                {back ? <button type="button" onClick={back} style={{ minHeight: 44, padding: 0, border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 15, cursor: "pointer" }}><Caret dir="left" />Cardio</button> : <span style={KICKER}>{prof ? "CARDIO · " + String(prof.name || "").split(" ")[0].toUpperCase() : "CARDIO"}</span>}
+                {back ? <button type="button" onClick={back} style={{ minHeight: 44, padding: 0, border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 15, cursor: "pointer" }}><Caret dir="left" />Cardio</button> : <span style={KICKER}>{prof ? "CARDIO, " + String(prof.name || "").split(" ")[0].toUpperCase() : "CARDIO"}</span>}
                 <button type="button" onClick={onClose} style={{ minHeight: 44, padding: 0, border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 15, cursor: "pointer" }}>Fechar</button>
             </div>
             <div key={(open && open.id) || "geral"} style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "8px 20px 24px", display: "flex", flexDirection: "column", gap: 14 }}>
-                {title && <span style={{ fontFamily: F.display, fontSize: 34, fontWeight: 900, fontStretch: "125%", lineHeight: 1 }}>{title}</span>}
+                {title && <span style={{ fontFamily: F.display, fontSize: 34, fontWeight: 900, fontStretch: "75%", lineHeight: 1 }}>{title}</span>}
                 {children}
             </div>
             {footer && <div style={{ padding: "8px 20px calc(env(safe-area-inset-bottom) + 18px)", display: "flex", flexDirection: "column", gap: 8 }}>{footer}</div>}
@@ -72,13 +72,13 @@ function CardioHistory({ list, today, onClose, onNew, onShare, onDelete, prof })
         const delBtn = <button type="button" onClick={() => { if (window.confirm((prof ? "Apagar esta atividade do aluno? Ela sai do histórico e dos recordes dele." : "Apagar esta atividade? Ela sai do histórico e dos recordes."))) { haptic("confirm"); onDelete(open.id); setOpenId(null); } }} style={{ minHeight: 44, border: "none", background: "none", color: C.text4, fontFamily: F.body, fontSize: 13, cursor: "pointer" }}>Apagar atividade</button>;
         return shell(String(open.activity || og.label).toUpperCase(), () => setOpenId(null),
             <>
-                <span style={{ fontSize: 15, color: C.text3, marginTop: -6 }}>{dLabel(open.date)}{open.mode === "gps" ? " · GPS" : ""}</span>
+                <span style={{ fontSize: 15, color: C.text3, marginTop: -6 }}>{dLabel(open.date)}{open.mode === "gps" ? ", GPS" : ""}</span>
                 {Array.isArray(open.route) && open.route.length > 0 && <div style={{ padding: 12, borderRadius: 16, background: C.panel }}><RouteSvg route={open.route} /></div>}
                 {open.photo && <a href={open.photo} target="_blank" rel="noreferrer" style={{ display: "block", borderRadius: 16, overflow: "hidden", background: C.panel }}><img src={open.photo} alt="Foto do painel" style={{ display: "block", width: "100%", maxHeight: 320, objectFit: "contain" }} /></a>}
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8 }}>
                     {[[kmOf(open) ? km2(kmOf(open)) : "—", "KM"], [fmtClock(secOf(open)), "TEMPO"], [rate ? rate.split(" ")[0] : "—", og.unit === "speed" ? "KM/H" : "RITMO /KM"]].map(([v, l]) => <div key={l} style={{ display: "flex", flexDirection: "column", gap: 4 }}><span style={COL_LABEL}>{l}</span>{num(v, 34)}</div>)}
                 </div>
-                {badges.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{badges.map((b) => <span key={b} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 10px", borderRadius: 999, backgroundImage: SILVER, color: C.bg, fontSize: 13, fontWeight: 800 }}><Icon name="star" size={12} stroke={10} fill color={C.bg} />{b}</span>)}</div>}
+                {badges.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{badges.map((b) => <span key={b} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 10px", borderRadius: 10, backgroundImage: SILVER, color: C.bg, fontSize: 13, fontWeight: 800 }}><Icon name="star" size={12} stroke={10} fill color={C.bg} />{b}</span>)}</div>}
                 {sp.length > 0 && (
                     <div style={{ display: "flex", flexDirection: "column" }}>
                         {section("PARCIAIS")}
@@ -102,7 +102,7 @@ function CardioHistory({ list, today, onClose, onNew, onShare, onDelete, prof })
                         {said.length > 0 && <div style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 96, overflowY: "auto" }}>{said.map((m) => <span key={m.id} style={{ fontSize: 13, color: C.text3, lineHeight: 1.4 }}>Você comentou: “{m.note || m.text}”</span>)}</div>}
                         {sent === open.id && <span style={{ fontSize: 13, color: C.text2 }}>Enviado pros recados do aluno.</span>}
                         <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 2 }}>
-                            {QUICK.map((q) => <button key={q} type="button" onClick={() => send(q)} style={{ flex: "none", minHeight: 40, padding: "0 12px", borderRadius: 999, border: "none", background: C.panel, color: C.text, fontFamily: F.body, fontSize: 13, cursor: "pointer", whiteSpace: "nowrap" }}>{q}</button>)}
+                            {QUICK.map((q) => <button key={q} type="button" onClick={() => send(q)} style={{ flex: "none", minHeight: 40, padding: "0 12px", borderRadius: 10, border: "none", background: C.panel, color: C.text, fontFamily: F.body, fontSize: 13, cursor: "pointer", whiteSpace: "nowrap" }}>{q}</button>)}
                         </div>
                         <div style={{ display: "flex", gap: 8 }}>
                             <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") send(draft); }} placeholder="Comentar esta atividade" style={{ flex: 1, minWidth: 0, height: 52, borderRadius: 14, border: "none", outline: "none", background: C.panel, color: C.text, fontFamily: F.body, fontSize: 15, padding: "0 14px" }} />
@@ -141,7 +141,7 @@ function CardioHistory({ list, today, onClose, onNew, onShare, onDelete, prof })
         <>
             {present.length > 1 && (
                 <div role="tablist" style={{ display: "flex", gap: 8 }}>
-                    {present.map((x) => { const on = x.key === g.key; return <button key={x.key} type="button" role="tab" aria-selected={on} onClick={() => { haptic("tick"); setGroup(x.key); }} style={{ minHeight: 40, padding: "0 14px", borderRadius: 999, border: "none", background: on ? C.text : C.panel, color: on ? C.bg : C.text, fontFamily: F.body, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>{x.label}</button>; })}
+                    {present.map((x) => { const on = x.key === g.key; return <button key={x.key} type="button" role="tab" aria-selected={on} onClick={() => { haptic("tick"); setGroup(x.key); }} style={{ minHeight: 40, padding: "0 14px", borderRadius: 10, border: "none", background: on ? C.text : C.panel, color: on ? C.bg : C.text, fontFamily: F.body, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>{x.label}</button>; })}
                 </div>
             )}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8 }}>
@@ -149,7 +149,7 @@ function CardioHistory({ list, today, onClose, onNew, onShare, onDelete, prof })
                     <div key={l} style={{ padding: "12px 12px 10px", borderRadius: 16, background: C.panel, display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
                         <span style={COL_LABEL}>{l}</span>
                         <span>{num(km2(t.km))}<span style={{ fontSize: 13, color: C.text3 }}> km</span></span>
-                        <span style={{ fontSize: 11, color: C.text3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.count} {t.count === 1 ? "atividade" : "atividades"}{t.sec ? " · " + hours(t.sec) : ""}</span>
+                        <span style={{ fontSize: 11, color: C.text3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.count} {t.count === 1 ? "atividade" : "atividades"}{t.sec ? ", " + hours(t.sec) : ""}</span>
                     </div>
                 ))}
             </div>
@@ -178,7 +178,7 @@ function CardioHistory({ list, today, onClose, onNew, onShare, onDelete, prof })
                 </div>
             )}
 
-            {trend.length >= 3 && section(g.unit === "speed" ? "VELOCIDADE MÉDIA · ÚLTIMAS " + trend.length : "RITMO MÉDIO · ÚLTIMAS " + trend.length)}
+            {trend.length >= 3 && section(g.unit === "speed" ? "VELOCIDADE MÉDIA, ÚLTIMAS " + trend.length : "RITMO MÉDIO, ÚLTIMAS " + trend.length)}
             {trend.length >= 3 && (
                 <div style={{ padding: "10px 12px", borderRadius: 16, background: C.panel }}>
                     <svg viewBox={`0 0 ${TW} ${TH}`} width="100%" style={{ display: "block", maxHeight: 150 }} aria-label="Evolução">
@@ -195,8 +195,8 @@ function CardioHistory({ list, today, onClose, onNew, onShare, onDelete, prof })
                     <button key={e.id} type="button" onClick={() => setOpenId(e.id)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", border: "none", background: "none", boxShadow: `inset 0 -1px 0 ${C.line}`, color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
                         <Thumb route={e.route} photo={e.photo} />
                         <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                            <span style={{ fontSize: 15, fontWeight: 700 }}>{e.activity || g.label}{effortsOf(e)[5] && rec.efforts[5] && rec.efforts[5].id === e.id ? " ★" : ""}{prof && prof.comments(e.id).length ? <span style={{ fontSize: 11, fontWeight: 600, color: C.text3 }}>{"  · comentado"}</span> : null}</span>
-                            <span style={{ fontSize: 13, color: C.text3, fontVariantNumeric: "tabular-nums" }}>{[dLabel(e.date), kmOf(e) ? km2(kmOf(e)) + " km" : null, fmtClock(secOf(e)), rate].filter(Boolean).join(" · ")}</span>
+                            <span style={{ fontSize: 15, fontWeight: 700 }}>{e.activity || g.label}{effortsOf(e)[5] && rec.efforts[5] && rec.efforts[5].id === e.id ? " ★" : ""}{prof && prof.comments(e.id).length ? <span style={{ fontSize: 11, fontWeight: 600, color: C.text3 }}>{" , comentado"}</span> : null}</span>
+                            <span style={{ fontSize: 13, color: C.text3, fontVariantNumeric: "tabular-nums" }}>{[dLabel(e.date), kmOf(e) ? km2(kmOf(e)) + " km" : null, fmtClock(secOf(e)), rate].filter(Boolean).join(", ")}</span>
                         </span>
                         <Icon name="caretRight" size={14} color={C.text4} />
                     </button>

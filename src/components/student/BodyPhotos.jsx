@@ -42,7 +42,7 @@ function TodaySheet({ onSave, onClose }) {
         <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 140, background: "rgba(5,6,10,.6)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
             <div role="dialog" aria-label="Fotos de hoje" onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 560, background: C.panel, borderRadius: "24px 24px 0 0", padding: "18px 16px calc(env(safe-area-inset-bottom, 0px) + 18px)", display: "flex", flexDirection: "column", gap: 14, fontFamily: F.body, color: C.text }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ fontFamily: F.display, fontSize: 18, fontWeight: 900, fontStretch: "125%" }}>FOTOS DE HOJE</span>
+                    <span style={{ fontFamily: F.display, fontSize: 18, fontWeight: 900, fontStretch: "75%" }}>FOTOS DE HOJE</span>
                     <button type="button" onClick={onClose} style={{ minHeight: 44, padding: "0 4px", border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 15, cursor: "pointer" }}>Cancelar</button>
                 </div>
                 <span style={{ fontSize: 13, color: C.text3, lineHeight: 1.45 }}>Mesma luz, mesmo lugar, corpo inteiro. Toque em cada posição ou escolha as três de uma vez.</span>
@@ -52,7 +52,7 @@ function TodaySheet({ onSave, onClose }) {
                             {shots[k]
                                 ? <img src={shots[k]} alt={l} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
                                 : <><Icon name="plus" size={20} color={C.text3} /><span style={{ fontSize: 13, fontWeight: 700, color: C.text2 }}>{l}</span></>}
-                            {shots[k] && <span style={{ position: "absolute", left: 6, bottom: 6, padding: "3px 8px", borderRadius: 999, background: "rgba(5,6,10,.72)", fontSize: 11, fontWeight: 700 }}>{l}</span>}
+                            {shots[k] && <span style={{ position: "absolute", left: 6, bottom: 6, padding: "3px 8px", borderRadius: 10, background: "rgba(5,6,10,.72)", fontSize: 11, fontWeight: 700 }}>{l}</span>}
                             <input type="file" accept="image/*" aria-label={"Foto de " + l.toLowerCase()} onChange={(e) => { fill(e.target.files, k); e.target.value = ""; }} style={{ display: "none" }} />
                         </label>
                     ))}
@@ -90,12 +90,12 @@ function Slider({ a, b }) {
     return (
         <div onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); move(e); }} onPointerMove={(e) => { if (e.buttons || e.pointerType !== "mouse") move(e); }}
             style={{ position: "relative", alignSelf: "center", width: "min(100%, 52vh)", aspectRatio: "3 / 4", borderRadius: 16, overflow: "hidden", background: C.panel, touchAction: "none", cursor: "ew-resize", userSelect: "none" }}>
-            <img src={b.img} alt={"Agora · " + dShort(b.date)} draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
-            <img src={a.img} alt={"Antes · " + dShort(a.date)} draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", clipPath: "inset(0 " + (100 - x) + "% 0 0)" }} />
+            <img src={b.img} alt={"Agora, " + dShort(b.date)} draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+            <img src={a.img} alt={"Antes, " + dShort(a.date)} draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", clipPath: "inset(0 " + (100 - x) + "% 0 0)" }} />
             <span aria-hidden="true" style={{ position: "absolute", top: 0, bottom: 0, left: x + "%", width: 2, marginLeft: -1, background: "#F2F5FA", boxShadow: "0 0 8px rgba(0,0,0,.5)" }} />
             <span aria-hidden="true" style={{ position: "absolute", top: "50%", left: x + "%", width: 40, height: 40, margin: "-20px 0 0 -20px", borderRadius: "50%", background: "#F2F5FA", color: "#11141A", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: 14 }}>‹ ›</span>
-            <span style={{ position: "absolute", left: 8, top: 8, padding: "4px 8px", borderRadius: 999, background: "rgba(5,6,10,.72)", color: C.text, fontFamily: F.body, fontSize: 11, fontWeight: 700, letterSpacing: "0.06em" }}>ANTES · {dShort(a.date)}</span>
-            <span style={{ position: "absolute", right: 8, top: 8, padding: "4px 8px", borderRadius: 999, background: "rgba(5,6,10,.72)", color: C.text, fontFamily: F.body, fontSize: 11, fontWeight: 700, letterSpacing: "0.06em" }}>AGORA · {dShort(b.date)}</span>
+            <span style={{ position: "absolute", left: 8, top: 8, padding: "4px 8px", borderRadius: 10, background: "rgba(5,6,10,.72)", color: C.text, fontFamily: F.body, fontSize: 11, fontWeight: 700, letterSpacing: "0.06em" }}>ANTES, {dShort(a.date)}</span>
+            <span style={{ position: "absolute", right: 8, top: 8, padding: "4px 8px", borderRadius: 10, background: "rgba(5,6,10,.72)", color: C.text, fontFamily: F.body, fontSize: 11, fontWeight: 700, letterSpacing: "0.06em" }}>AGORA, {dShort(b.date)}</span>
         </div>
     );
 }
@@ -117,36 +117,36 @@ function BodyPhotos({ photos, onAdd, onRemove, measures }) {
     const last = list.find((p) => p.id === pickB) || list[list.length - 1];
     const chips = (cur, set, other) => (
         <div style={{ display: "flex", gap: 6, overflowX: "auto", scrollbarWidth: "none" }}>
-            {list.map((p) => { const on = p.id === cur.id, dis = p.id === other.id; return <button key={p.id} type="button" disabled={dis} onClick={() => set(p.id)} style={{ flex: "none", minHeight: 36, padding: "0 12px", borderRadius: 999, border: "none", cursor: dis ? "default" : "pointer", fontFamily: F.body, fontSize: 13, fontWeight: on ? 800 : 500, background: on ? C.text : "transparent", color: on ? C.bg : dis ? C.text4 : C.text2, boxShadow: on ? "none" : `inset 0 0 0 1px ${C.line}` }}>{dShort(p.date)}</button>; })}
+            {list.map((p) => { const on = p.id === cur.id, dis = p.id === other.id; return <button key={p.id} type="button" disabled={dis} onClick={() => set(p.id)} style={{ flex: "none", minHeight: 36, padding: "0 12px", borderRadius: 10, border: "none", cursor: dis ? "default" : "pointer", fontFamily: F.body, fontSize: 13, fontWeight: on ? 800 : 500, background: on ? C.text : "transparent", color: on ? C.bg : dis ? C.text4 : C.text2, boxShadow: on ? "none" : `inset 0 0 0 1px ${C.line}` }}>{dShort(p.date)}</button>; })}
         </div>
     );
     const diff = list.length >= 2 ? diffLine(measures, String(first.date).slice(0, 10), String(last.date).slice(0, 10)) : null;
     const days = [...new Set(all.map((p) => String(p.date).slice(0, 10)))].sort().reverse();
     const frame = (p, label) => (
         <button type="button" onClick={() => setView(p)} style={{ position: "relative", flex: 1, minWidth: 0, aspectRatio: "3 / 4", borderRadius: 14, overflow: "hidden", border: "none", padding: 0, background: C.panel, cursor: "zoom-in" }}>
-            <img src={p.img} alt={label + " · " + dShort(p.date)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-            <span style={{ position: "absolute", left: 8, bottom: 8, padding: "4px 8px", borderRadius: 999, background: "rgba(5,6,10,.72)", color: C.text, fontFamily: F.body, fontSize: 11, fontWeight: 700, letterSpacing: "0.06em" }}>{label} · {dShort(p.date)}</span>
+            <img src={p.img} alt={label + ", " + dShort(p.date)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+            <span style={{ position: "absolute", left: 8, bottom: 8, padding: "4px 8px", borderRadius: 10, background: "rgba(5,6,10,.72)", color: C.text, fontFamily: F.body, fontSize: 11, fontWeight: 700, letterSpacing: "0.06em" }}>{label}, {dShort(p.date)}</span>
         </button>
     );
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             {posesWith.length > 1 && (
-                <div role="tablist" aria-label="Posição" style={{ alignSelf: "flex-start", display: "inline-flex", gap: 4, padding: 4, borderRadius: 999, background: C.panel }}>
+                <div role="tablist" aria-label="Posição" style={{ alignSelf: "flex-start", display: "inline-flex", gap: 4, padding: 4, borderRadius: 10, background: C.panel }}>
                     {POSES.filter(([k]) => posesWith.includes(k)).map(([k, l]) => (
-                        <button key={k} type="button" role="tab" aria-selected={curPose === k} onClick={() => setPose(k)} style={{ minHeight: 36, padding: "0 14px", borderRadius: 999, border: "none", background: curPose === k ? C.text : "transparent", color: curPose === k ? C.bg : C.text3, fontFamily: F.body, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>{l}</button>
+                        <button key={k} type="button" role="tab" aria-selected={curPose === k} onClick={() => setPose(k)} style={{ minHeight: 36, padding: "0 14px", borderRadius: 10, border: "none", background: curPose === k ? C.text : "transparent", color: curPose === k ? C.bg : C.text3, fontFamily: F.body, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>{l}</button>
                     ))}
                 </div>
             )}
             {list.length >= 2 ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                    <div role="tablist" aria-label="Como comparar" style={{ alignSelf: "flex-start", display: "inline-flex", gap: 4, padding: 4, borderRadius: 999, boxShadow: `inset 0 0 0 1px ${C.line}` }}>
-                        {[["slide", "Deslizar"], ["side", "Lado a lado"]].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => setMode(k)} style={{ minHeight: 36, padding: "0 14px", borderRadius: 999, border: "none", background: mode === k ? C.text : "transparent", color: mode === k ? C.bg : C.text3, fontFamily: F.body, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>{l}</button>)}
+                    <div role="tablist" aria-label="Como comparar" style={{ alignSelf: "flex-start", display: "inline-flex", gap: 4, padding: 4, borderRadius: 10, boxShadow: `inset 0 0 0 1px ${C.line}` }}>
+                        {[["slide", "Deslizar"], ["side", "Lado a lado"]].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => setMode(k)} style={{ minHeight: 36, padding: "0 14px", borderRadius: 10, border: "none", background: mode === k ? C.text : "transparent", color: mode === k ? C.bg : C.text3, fontFamily: F.body, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>{l}</button>)}
                     </div>
                     {mode === "slide" ? <Slider a={first} b={last} /> : <div style={{ display: "flex", gap: 8 }}>{frame(first, "ANTES")}{frame(last, "AGORA")}</div>}
                     {diff && (
                         <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                            <span style={{ fontFamily: F.display, fontSize: 20, fontWeight: 900, fontStretch: "110%" }}>{diff.span + " de diferença"}</span>
-                            <span style={{ fontSize: 14, color: C.text2 }}>{diff.parts.length ? diff.parts.join(" · ") : "Sem medidas registradas entre essas datas"}</span>
+                            <span style={{ fontFamily: F.display, fontSize: 20, fontWeight: 900, fontStretch: "75%" }}>{diff.span + " de diferença"}</span>
+                            <span style={{ fontSize: 14, color: C.text2 }}>{diff.parts.length ? diff.parts.join(", ") : "Sem medidas registradas entre essas datas"}</span>
                         </div>
                     )}
                     {list.length > 2 && (
@@ -178,7 +178,7 @@ function BodyPhotos({ photos, onAdd, onRemove, measures }) {
                             <span style={{ width: 58, flex: "none", fontSize: 13, color: C.text3 }}>{dShort(d)}</span>
                             <div style={{ display: "flex", gap: 6 }}>
                                 {all.filter((p) => String(p.date).slice(0, 10) === d).sort((a, b) => POSES.findIndex(([k]) => k === poseOf(a)) - POSES.findIndex(([k]) => k === poseOf(b))).map((p) => (
-                                    <button key={p.id} type="button" onClick={() => setView(p)} aria-label={poseLabel(poseOf(p)) + " · " + dShort(p.date)} style={{ width: 48, height: 64, borderRadius: 10, overflow: "hidden", border: "none", padding: 0, cursor: "pointer", background: C.panel }}>
+                                    <button key={p.id} type="button" onClick={() => setView(p)} aria-label={poseLabel(poseOf(p)) + ", " + dShort(p.date)} style={{ width: 48, height: 64, borderRadius: 10, overflow: "hidden", border: "none", padding: 0, cursor: "pointer", background: C.panel }}>
                                         <img src={p.img} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                                     </button>
                                 ))}
@@ -194,10 +194,10 @@ function BodyPhotos({ photos, onAdd, onRemove, measures }) {
             {view && createPortal(
                 <div role="dialog" aria-modal="true" aria-label={"Foto de " + dShort(view.date)} onClick={() => setView(null)} style={{ position: "fixed", inset: 0, zIndex: 140, background: "rgba(5,6,10,.94)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, padding: "calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 20px)" }}>
                     <img src={view.img} alt="" style={{ maxWidth: "100%", maxHeight: "74vh", borderRadius: 16, objectFit: "contain" }} />
-                    <span style={{ ...KICKER, color: C.text2 }}>{poseLabel(poseOf(view))} · {dShort(view.date)}{view.source === "reav" ? " · reavaliação" : ""}</span>
+                    <span style={{ ...KICKER, color: C.text2 }}>{poseLabel(poseOf(view))}, {dShort(view.date)}{view.source === "reav" ? ", reavaliação" : ""}</span>
                     <div style={{ display: "flex", gap: 8 }}>
-                        <button type="button" onClick={() => setView(null)} style={{ minHeight: 44, padding: "0 18px", borderRadius: 999, border: "none", background: C.text, color: C.bg, fontFamily: F.body, fontWeight: 800, fontSize: 13, cursor: "pointer" }}>Fechar</button>
-                        {view.source === "own" && onRemove && <button type="button" onClick={(e) => { e.stopPropagation(); onRemove(view.id); setView(null); }} style={{ minHeight: 44, padding: "0 18px", borderRadius: 999, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.accentLine}`, color: C.accent, fontFamily: F.body, fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Apagar foto</button>}
+                        <button type="button" onClick={() => setView(null)} style={{ minHeight: 44, padding: "0 18px", borderRadius: 10, border: "none", background: C.text, color: C.bg, fontFamily: F.body, fontWeight: 800, fontSize: 13, cursor: "pointer" }}>Fechar</button>
+                        {view.source === "own" && onRemove && <button type="button" onClick={(e) => { e.stopPropagation(); onRemove(view.id); setView(null); }} style={{ minHeight: 44, padding: "0 18px", borderRadius: 10, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.accentLine}`, color: C.accent, fontFamily: F.body, fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Apagar foto</button>}
                     </div>
                 </div>,
                 document.body

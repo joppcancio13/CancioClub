@@ -17,7 +17,7 @@ function MyData({ student, onDownload, onRequestDelete, onClose }) {
     return React.createElement("div", { role: "dialog", "aria-modal": "true", style: { position: "fixed", inset: 0, zIndex: 98, background: C.ink, overflowY: "auto" } },
         React.createElement("div", { style: { maxWidth: 540, margin: "0 auto", padding: "calc(env(safe-area-inset-top) + 28px) 22px calc(env(safe-area-inset-bottom) + 24px)", display: "flex", flexDirection: "column", gap: 18 } },
             React.createElement(BackButton, { onClick: onClose, label: "Ajustes" }),
-            React.createElement("div", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 24, color: C.text } }, "MEUS DADOS"),
+            React.createElement("div", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 24, color: C.text } }, "MEUS DADOS"),
             React.createElement("div", null, ITEMS.map(([t, d]) => React.createElement("div", { key: t, style: { padding: "14px 0", borderTop: `1px solid ${C.line}` } },
                 React.createElement("div", { style: { fontFamily: F.body, fontWeight: 700, fontSize: 15, color: C.text } }, t),
                 React.createElement("div", { style: { fontFamily: F.body, fontSize: 13, lineHeight: 1.5, color: "#AEB7C6", marginTop: 4 } }, d)))),

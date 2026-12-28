@@ -23,16 +23,16 @@ function DayEntryScreen({ week, todayKey, dayNames, cardio, onBegin, onPickOther
     return React.createElement("div", { className: "cc-fade-in", style: { position: "fixed", inset: 0, zIndex: 100, background: C.ink, display: "flex", flexDirection: "column" } },
         React.createElement("div", { style: { flex: 1, overflowY: "auto", padding: "calc(28px + env(safe-area-inset-top)) 20px 180px", maxWidth: 560, margin: "0 auto", width: "100%", boxSizing: "border-box" } },
             React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } },
-                React.createElement("span", { style: kicker }, todayFull.toUpperCase() + " · HOJE É DIA DE"),
+                React.createElement("span", { style: kicker }, todayFull.toUpperCase() + ", HOJE É DIA DE"),
                 onClose && React.createElement("button", { onClick: onClose, style: { minHeight: 44, background: "none", border: "none", padding: "0 0 0 12px", cursor: "pointer", fontFamily: F.body, fontSize: 15, color: C.muted } }, "Fechar")),
-            React.createElement("div", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 38, lineHeight: 1.02, marginTop: 10, color: C.text } }, title.toUpperCase()),
+            React.createElement("div", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 38, lineHeight: 1.02, marginTop: 10, color: C.text } }, title.toUpperCase()),
             list.length > 0 && React.createElement("div", { style: { fontFamily: F.body, fontSize: 13, color: C.silver, marginTop: 10 } },
-                list.length + " exercício" + (list.length > 1 ? "s" : "") + " · " + workingSets + " série" + (workingSets > 1 ? "s" : "") + (estMin ? " · ~" + estMin + " min" : "")),
+                list.length + " exercício" + (list.length > 1 ? "s" : "") + ", " + workingSets + " série" + (workingSets > 1 ? "s" : "") + (estMin ? ", ~" + estMin + " min" : "")),
             list.length > 0 && React.createElement("div", { style: { marginTop: 22 } }, list.map((ex) => {
                 const load = currentLoad(ex);
                 return React.createElement("div", { key: ex.id, style: row },
                     React.createElement("span", { style: { color: C.text } }, ex.name),
-                    React.createElement("span", { style: { color: C.muted, fontFamily: F.mono, fontSize: 13, flexShrink: 0, marginLeft: 12 } }, planSummary(ex) + (load ? " · " + String(load).replace(".", ",") + " kg" : "")));
+                    React.createElement("span", { style: { color: C.muted, fontFamily: F.mono, fontSize: 13, flexShrink: 0, marginLeft: 12 } }, planSummary(ex) + (load ? ", " + String(load).replace(".", ",") + " kg" : "")));
             })),
             list.length === 0 && React.createElement("div", { style: { fontFamily: F.body, fontSize: 13, color: C.muted, marginTop: 20, lineHeight: 1.5 } }, isCardioDay ? "Dia de cardio — registre na aba Treino." : "Nenhum treino montado pra hoje. Dia de recuperação ou cardio?"),
             React.createElement("div", { style: { marginTop: 34 } },
@@ -41,7 +41,7 @@ function DayEntryScreen({ week, todayKey, dayNames, cardio, onBegin, onPickOther
                     const c = (week[d.key] || []).length;
                     if (c === 0 && !(cardio && cardio[d.key])) return null;
                     const label = (dayNames && dayNames[d.key]) || d.full;
-                    return React.createElement("button", { key: d.key, className: "cc-tap", onClick: () => { haptic("tick"); onPickOther(d.key); }, style: { minHeight: 44, fontFamily: F.body, fontWeight: 600, fontSize: 13, color: C.text, background: "transparent", boxShadow: `inset 0 0 0 1px ${C.line2}`, borderRadius: 999, padding: "10px 16px", cursor: "pointer" } }, label);
+                    return React.createElement("button", { key: d.key, className: "cc-tap", onClick: () => { haptic("tick"); onPickOther(d.key); }, style: { minHeight: 44, fontFamily: F.body, fontWeight: 600, fontSize: 13, color: C.text, background: "transparent", boxShadow: `inset 0 0 0 1px ${C.line2}`, borderRadius: 10, padding: "10px 16px", cursor: "pointer" } }, label);
                 })),
                 React.createElement("button", { className: "cc-tap", onClick: () => { haptic("tick"); onClose && onClose(); }, style: { minHeight: 44, marginTop: 14, fontFamily: F.body, fontSize: 13, fontWeight: 500, color: C.muted, background: "none", border: "none", padding: 0, cursor: "pointer" } }, "Descanso hoje"))),
         React.createElement("div", { style: { position: "fixed", left: 12, right: 12, bottom: "calc(16px + env(safe-area-inset-bottom))", maxWidth: 536, margin: "0 auto" } },

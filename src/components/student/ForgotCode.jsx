@@ -24,7 +24,7 @@ function ForgotCode() {
                     <div onClick={() => setOpen(false)} style={{ position: "absolute", inset: 0, background: "rgba(5,6,10,.72)" }} />
                     <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxWidth: 620, margin: "0 auto", boxSizing: "border-box", borderRadius: "20px 20px 0 0", background: C.panel, padding: "12px 20px calc(20px + env(safe-area-inset-bottom, 0px))", display: "flex", flexDirection: "column", gap: 10 }}>
                         <span aria-hidden="true" style={{ alignSelf: "center", width: 36, height: 4, borderRadius: 2, background: C.raised }} />
-                        <span style={{ marginTop: 8, fontFamily: F.display, fontSize: 20, fontWeight: 800, fontStretch: "110%" }}>Pedir o código ao professor</span>
+                        <span style={{ marginTop: 8, fontFamily: F.display, fontSize: 20, fontWeight: 800, fontStretch: "75%" }}>Pedir o código ao professor</span>
                         <span style={{ fontSize: 15, lineHeight: 1.45, color: C.text3 }}>Abre o WhatsApp com esta mensagem. Você pode mudar antes de enviar.</span>
                         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} aria-label="Mensagem para o professor"
                             style={{ boxSizing: "border-box", width: "100%", padding: "12px 14px", borderRadius: 14, border: "none", outline: "none", resize: "none", background: C.raised, color: C.text, fontFamily: F.body, fontSize: 15, lineHeight: 1.4 }} />

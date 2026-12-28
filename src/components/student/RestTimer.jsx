@@ -122,11 +122,11 @@ function RestTimer({ seconds, autoStart, overrideSeconds, timerKey, hidden }) {
             React.createElement("button", { onClick: running ? pause : start, style: { fontFamily: F.mono, fontSize: 11, color: C.ink, background: accent, border: "none", borderRadius: 10, padding: "7px 11px", cursor: "pointer", minWidth: 64 } }, running ? "Pausar" : done ? "Repetir" : "Iniciar"),
             React.createElement("button", { onClick: reset, title: "Reiniciar", style: { fontFamily: F.mono, fontSize: 13, color: C.muted, background: "rgba(255,255,255,0.05)", borderRadius: 10, padding: "6px 8px", cursor: "pointer" } }, "\u21BA")),
         React.createElement("div", { style: { display: "flex", gap: 5, marginTop: 7, flexWrap: "wrap" } },
-            React.createElement("button", { onClick: () => setPreset(15), title: "Micro-pausa (rest-pause/cluster)", style: { fontFamily: F.mono, fontSize: 11, fontWeight: 700, color: total === 15 ? C.ink : C.warn, background: total === 15 ? C.warn : C.silverDim, border: `1px solid ${C.warn}`, borderRadius: 999, padding: "3px 8px", cursor: "pointer" } }, "15s"),
-            [45, 60, 90, 120].map((s) => React.createElement("button", { key: s, onClick: () => setPreset(s), style: { fontFamily: F.mono, fontSize: 11, color: total === s ? C.ink : C.muted, background: total === s ? C.silver : "transparent", border: `1px solid ${total === s ? C.silver : C.line}`, borderRadius: 999, padding: "3px 8px", cursor: "pointer" } },
+            React.createElement("button", { onClick: () => setPreset(15), title: "Micro-pausa (rest-pause/cluster)", style: { fontFamily: F.mono, fontSize: 11, fontWeight: 700, color: total === 15 ? C.ink : C.warn, background: total === 15 ? C.warn : C.silverDim, border: `1px solid ${C.warn}`, borderRadius: 10, padding: "3px 8px", cursor: "pointer" } }, "15s"),
+            [45, 60, 90, 120].map((s) => React.createElement("button", { key: s, onClick: () => setPreset(s), style: { fontFamily: F.mono, fontSize: 11, color: total === s ? C.ink : C.muted, background: total === s ? C.silver : "transparent", border: `1px solid ${total === s ? C.silver : C.line}`, borderRadius: 10, padding: "3px 8px", cursor: "pointer" } },
                 s,
                 "s")),
-            React.createElement("button", { onClick: () => add(15), style: { fontFamily: F.mono, fontSize: 11, color: C.muted, background: C.panel2, borderRadius: 999, padding: "3px 8px", cursor: "pointer" } }, "+15s"))));
+            React.createElement("button", { onClick: () => add(15), style: { fontFamily: F.mono, fontSize: 11, color: C.muted, background: C.panel2, borderRadius: 10, padding: "3px 8px", cursor: "pointer" } }, "+15s"))));
 }
 // mini-player fixo: varre o sessionStorage a cada segundo procurando qualquer descanso em
 // andamento (chave "cancio:rt:*") — assim o aluno continua vendo a contagem mesmo depois

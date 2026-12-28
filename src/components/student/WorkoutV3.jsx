@@ -3,7 +3,7 @@ import { C, F, NON_COUNTING_KINDS, PILL_V3, PROGRESS, KICKER, COL_LABEL } from "
 import { haptic, ytId } from "../../utils/misc";
 import { daySummary, parseReps, repsCeiling, sortedHistory } from "../../utils/workout";
 
-// Tela de treino do aluno — design v3 (design/v3/README.md · "Treino"; decisões em design/v3/DECISOES.md).
+// Tela de treino do aluno — design v3 (design/v3/README.md, "Treino"; decisões em design/v3/DECISOES.md).
 // Lista corrida de exercícios (sem card), um aberto por vez com nota do professor, colunas
 // ALVO / ÚLTIMA / DESCANSO e as séries. Registro SÓ na barra de baixo: −/+ de carga e reps e "Feito";
 // ao marcar "Feito" a barra vira o cronômetro de descanso. Primeiro arquivo do projeto em JSX de verdade.
@@ -11,7 +11,7 @@ import { daySummary, parseReps, repsCeiling, sortedHistory } from "../../utils/w
 const WEEKDAYS = ["DOMINGO", "SEGUNDA", "TERÇA", "QUARTA", "QUINTA", "SEXTA", "SÁBADO"];
 const QUICK_REPLIES = ["Senti dor", "Carga leve demais", "Carga pesada demais", "Máquina ocupada"];
 const REST_KEY = "cancio:v3rest";
-const NON_WORKING_REST = 60; // aquecimento e reconhecimento: 1:00 (DECISOES.md · padrões adotados)
+const NON_WORKING_REST = 60; // aquecimento e reconhecimento: 1:00 (DECISOES.md, padrões adotados)
 
 const br = (v) => String(Math.round(v * 10) / 10).replace(".", ",");
 const r25 = (v) => Math.round(v / 2.5) * 2.5;
@@ -60,7 +60,7 @@ function describe(ex, dayDate) {
     return {
         ex, sets,
         workCount: sets.filter((s) => s.working).length,
-        alvo: targets.length ? targets.join(" · ") + " reps" : "—",
+        alvo: targets.length ? targets.join(", ") + " reps" : "—",
         ultima: lastSum && lastSum.load ? br(lastSum.load) + " × " + (lastSum.reps != null ? lastSum.reps : "—") : "—",
         rest: ex.rest || 90,
         planLoad: firstWork ? firstWork.suggest.load : 0,
@@ -71,7 +71,7 @@ function describe(ex, dayDate) {
 }
 
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-// evolução (v4 · 45c): carga da série válida ao longo das sessões anteriores
+// evolução (v4, 45c): carga da série válida ao longo das sessões anteriores
 function evolutionOf(hist, dayDate) {
     const pts = hist.filter((h) => h.date < dayDate).map((h) => ({ date: h.date, v: daySummary(h).load })).filter((x) => typeof x.v === "number" && x.v > 0);
     if (pts.length < 2) return null;
@@ -84,7 +84,7 @@ function Spark({ pts }) {
     const xy = pts.map((v, i) => ((i / (pts.length - 1)) * 54 + 1).toFixed(1) + "," + (17 - ((v - min) / span) * 14).toFixed(1)).join(" ");
     return <svg width="56" height="20" viewBox="0 0 56 20" aria-hidden="true" style={{ flex: "none" }}><polyline points={xy} fill="none" stroke={C.text2} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /></svg>;
 }
-// vídeo (v4 · 45c): prévia dentro do exercício, em loop e sem som quando o link permite (YouTube, mp4, gif)
+// vídeo (v4, 45c): prévia dentro do exercício, em loop e sem som quando o link permite (YouTube, mp4, gif)
 function VideoPreview({ url }) {
     const yt = ytId(url);
     const box = { position: "relative", borderRadius: 14, overflow: "hidden", background: C.panel };
@@ -97,7 +97,7 @@ function VideoPreview({ url }) {
 function IconCheck({ size = 14 }) {
     return <svg width={size} height={size} viewBox="0 0 256 256" aria-hidden="true" style={{ display: "block" }}><path d="M40 144l56 56L216 80" fill="none" stroke="currentColor" strokeWidth="28" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
-// notas de técnica que o professor marcou no Modo aula (design v3 · AulaV3): a mais recente até hoje
+// notas de técnica que o professor marcou no Modo aula (design v3, AulaV3): a mais recente até hoje
 function lastTech(ex, dayDate) {
     const h = (ex.history || []).filter((x) => x.date <= dayDate && Array.isArray(x.techNotes) && x.techNotes.length).sort((x, y) => (x.date < y.date ? 1 : -1))[0];
     if (!h) return null;
@@ -108,7 +108,7 @@ function lastTech(ex, dayDate) {
 function IconCloudOff() {
     return <svg width="18" height="18" viewBox="0 0 256 256" aria-hidden="true" style={{ flex: "none", color: C.accent }}><path fill="none" stroke="currentColor" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" d="M48 40l160 176M96 72a72 72 0 0 1 104 46M188 200H76a52 52 0 0 1-8-103.4" /></svg>;
 }
-// marca de cada série feita: ✓ salvo · girando enquanto envia · nuvem cortada (só no aparelho)
+// marca de cada série feita: ✓ salvo, girando enquanto envia, nuvem cortada (só no aparelho)
 function SaveMark({ state }) {
     if (state === "saving") return (
         <span role="img" aria-label="salvando" style={{ display: "inline-flex", color: C.text3 }}>
@@ -146,7 +146,7 @@ function Stepper({ value, unit, onMinus, onPlus, onType, label }) {
             ) : (
                 <button type="button" onClick={() => { setTxt(String(value).replace(".", ",")); setTyping(true); }} aria-label={"Digitar " + label}
                     style={{ display: "flex", flexDirection: "column", alignItems: "center", background: "none", border: "none", color: C.text, cursor: "pointer", padding: "4px 8px" }}>
-                    <span style={{ fontFamily: F.display, fontSize: 24, fontWeight: 900, fontStretch: "110%", lineHeight: 1, ...num }}>{br(value)}</span>
+                    <span style={{ fontFamily: F.display, fontSize: 24, fontWeight: 900, fontStretch: "75%", lineHeight: 1, ...num }}>{br(value)}</span>
                     <span style={{ fontSize: 11, color: C.text3 }}>{unit}</span>
                 </button>
             )}
@@ -179,7 +179,7 @@ function WorkoutV3({ list, dayDate, title, workoutStart, save, dayDone, canFinal
         window.addEventListener("scroll", onScroll, { passive: true });
         return () => window.removeEventListener("scroll", onScroll);
     }, []);
-    // salvamento (design v4 · 35b): a série é sempre gravada no aparelho; ✓ quando já chegou na nuvem,
+    // salvamento (design v4, 35b): a série é sempre gravada no aparelho; ✓ quando já chegou na nuvem,
     // girando enquanto envia, nuvem cortada em laranja quando ficou só no aparelho
     // (o envio sai com um pequeno atraso depois do toque: nos primeiros 4 s com rede conta como "salvando")
     const [, setTick] = useState(0);
@@ -277,7 +277,7 @@ function WorkoutV3({ list, dayDate, title, workoutStart, save, dayDone, canFinal
 
     const nextLabel = (() => {
         if (!cur) return "";
-        return "DEPOIS: " + (cur.r.ex.id !== openId ? cur.r.ex.name.toUpperCase() + " · " : "") + cur.s.label + " · " + br(cur.s.suggest.load) + " × " + cur.s.suggest.reps;
+        return "DEPOIS: " + (cur.r.ex.id !== openId ? cur.r.ex.name.toUpperCase() + ", " : "") + cur.s.label + ", " + br(cur.s.suggest.load) + " × " + cur.s.suggest.reps;
     })();
 
     const sendSheet = (text) => {
@@ -290,15 +290,15 @@ function WorkoutV3({ list, dayDate, title, workoutStart, save, dayDone, canFinal
     return (
         <div style={{ display: "flex", flexDirection: "column" }}>
             <div ref={topRef} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
-                <span style={{ ...kicker }}>{weekday} · {doneSets} DE {allSets} SÉRIES</span>
+                <span style={{ ...kicker }}>{weekday}, {doneSets} DE {allSets} SÉRIES</span>
                 <span style={{ display: "flex", gap: 14, alignItems: "baseline" }}>
                     <span style={{ fontSize: 13, color: C.text3, ...num }}>{clock}</span>
                     {canFinalize && <button type="button" onClick={onFinalize} style={{ ...btnText, minHeight: 44, fontWeight: 700, color: C.text2 }}>{dayDone ? "Compartilhar" : "Finalizar"}</button>}
                 </span>
             </div>
             <div style={{ marginTop: 6, display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 12 }}>
-                <span style={{ fontFamily: F.display, fontSize: String(title).length > 14 ? 26 : 34, fontWeight: 900, fontStretch: "125%", lineHeight: 1, overflowWrap: "anywhere" }}>{title}</span>
-                {onPickDay && <button type="button" onClick={onPickDay} style={{ ...btnText, flex: "none", minHeight: 38, padding: "0 14px", borderRadius: 999, background: "rgba(255,255,255,.06)", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontWeight: 700 }}><svg width="15" height="15" viewBox="0 0 256 256" aria-hidden="true"><path d="M176 40l40 40-40 40M216 80H72M80 136l-40 40 40 40M40 176h144" fill="none" stroke="currentColor" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round" /></svg>Trocar</button>}
+                <span style={{ fontFamily: F.display, fontSize: String(title).length > 14 ? 26 : 34, fontWeight: 900, fontStretch: "75%", lineHeight: 1, overflowWrap: "anywhere" }}>{title}</span>
+                {onPickDay && <button type="button" onClick={onPickDay} style={{ ...btnText, flex: "none", minHeight: 38, padding: "0 14px", borderRadius: 10, background: "rgba(255,255,255,.06)", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontWeight: 700 }}><svg width="15" height="15" viewBox="0 0 256 256" aria-hidden="true"><path d="M176 40l40 40-40 40M216 80H72M80 136l-40 40 40 40M40 176h144" fill="none" stroke="currentColor" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round" /></svg>Trocar</button>}
             </div>
 
             <div style={{ marginTop: 12, display: "flex", flexDirection: "column" }}>
@@ -315,10 +315,10 @@ function WorkoutV3({ list, dayDate, title, workoutStart, save, dayDone, canFinal
                                     {r.allDone ? <IconCheck /> : isSkipped ? "–" : String(ei + 1).padStart(2, "0")}
                                 </span>
                                 <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
-                                    <span style={{ fontFamily: F.display, fontSize: isOpen ? 20 : 16, fontWeight: isOpen ? 800 : 700, fontStretch: "110%", lineHeight: 1.15, color: r.allDone || isSkipped ? C.text4 : C.text }}>{r.ex.name}</span>
+                                    <span style={{ fontFamily: F.display, fontSize: isOpen ? 20 : 16, fontWeight: isOpen ? 800 : 700, fontStretch: "75%", lineHeight: 1.15, color: r.allDone || isSkipped ? C.text4 : C.text }}>{r.ex.name}</span>
                                     {!isOpen && (
                                         <span style={{ fontSize: 15, fontWeight: 600, fontStretch: "75%", color: C.text3, ...num }}>
-                                            {isSkipped ? "Pulado" : r.workCount + "×" + (r.planReps || "—") + (r.planLoad ? " · " + br(r.planLoad) + " kg" : "")}
+                                            {isSkipped ? "Pulado" : r.workCount + "×" + (r.planReps || "—") + (r.planLoad ? ", " + br(r.planLoad) + " kg" : "")}
                                             {restr && <span style={{ marginLeft: 8, color: C.accent, fontSize: 13, fontWeight: 700, fontStretch: "100%" }}>● {restr.region}</span>}
                                         </span>
                                     )}
@@ -332,8 +332,8 @@ function WorkoutV3({ list, dayDate, title, workoutStart, save, dayDone, canFinal
                                     {r.ex.note && <div style={{ padding: "2px 0 2px 12px", boxShadow: "inset 2px 0 0 #C6D2E4", display: "flex", gap: 8, fontSize: 13, lineHeight: 1.4, color: C.text2 }}><IconPin /><span>Prof.: {r.ex.note}</span></div>}
                                     {(() => { const t = lastTech(r.ex, dayDate); return t && (
                                         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                                            <span style={colLabel}>{t.when.toUpperCase() + " · TÉCNICA"}</span>
-                                            <span style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{t.notes.map((n) => <span key={n} style={{ padding: "5px 10px", borderRadius: 999, boxShadow: "inset 0 0 0 1px " + (n === "Ótima execução" ? C.outline : C.accentLine), color: n === "Ótima execução" ? C.text2 : C.text, fontSize: 13 }}>{n}</span>)}</span>
+                                            <span style={colLabel}>{t.when.toUpperCase() + ", TÉCNICA"}</span>
+                                            <span style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{t.notes.map((n) => <span key={n} style={{ padding: "5px 10px", borderRadius: 10, boxShadow: "inset 0 0 0 1px " + (n === "Ótima execução" ? C.outline : C.accentLine), color: n === "Ótima execução" ? C.text2 : C.text, fontSize: 13 }}>{n}</span>)}</span>
                                         </div>
                                     ); })()}
                                     {restr && <div style={{ fontSize: 13, color: C.accent }}>● {restr.text}</div>}
@@ -375,7 +375,7 @@ function WorkoutV3({ list, dayDate, title, workoutStart, save, dayDone, canFinal
                                         <button type="button" style={{ ...btnText, color: C.text3 }} onClick={() => { setMoreId(null);
                                             const s = (cur && cur.r.ex.id === r.ex.id ? cur.s : null) || [...r.sets].reverse().find((y) => y.done) || r.sets[0];
                                             const v = s.log ? s.log : s.suggest;
-                                            setSheet({ context: r.ex.name + " · " + s.label.charAt(0) + s.label.slice(1).toLowerCase() + " · " + br(v.load) + " kg × " + v.reps });
+                                            setSheet({ context: r.ex.name + ", " + s.label.charAt(0) + s.label.slice(1).toLowerCase() + ", " + br(v.load) + " kg × " + v.reps });
                                         }}><IconChat />Recado sobre esta série</button>
                                         {!r.allDone && !isSkipped && <button type="button" style={{ ...btnText, color: C.text4 }} onClick={() => { setSkipped((p) => new Set(p).add(r.ex.id)); setOpenId(null); setRest(null); }}>Pular exercício</button>}
                                         {isSkipped && <button type="button" style={{ ...btnText, color: C.text4 }} onClick={() => setSkipped((p) => { const n = new Set(p); n.delete(r.ex.id); return n; })}>Voltar a fazer</button>}
@@ -392,7 +392,7 @@ function WorkoutV3({ list, dayDate, title, workoutStart, save, dayDone, canFinal
                 <div style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 30, background: C.bg, boxShadow: `inset 0 -1px 0 ${C.line}`, paddingTop: "calc(12px + env(safe-area-inset-top, 0px))", paddingBottom: 12, paddingLeft: "max(20px, env(safe-area-inset-left, 0px))", paddingRight: "max(20px, env(safe-area-inset-right, 0px))" }}>
                     <div style={{ maxWidth: 620, margin: "0 auto", display: "flex", flexDirection: "column", gap: 8 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-                            <span style={{ fontFamily: F.display, fontSize: 15, fontWeight: 900, fontStretch: "125%" }}>{title}</span>
+                            <span style={{ fontFamily: F.display, fontSize: 15, fontWeight: 900, fontStretch: "75%" }}>{title}</span>
                             <span style={{ fontSize: 13, color: C.text3, ...num }}>{doneSets}/{allSets}</span>
                         </div>
                         <div style={{ height: 3, borderRadius: 2, background: C.raised, overflow: "hidden" }}><div style={{ width: pct + "%", height: "100%", backgroundImage: PROGRESS, transition: "width .3s" }} /></div>
@@ -401,7 +401,7 @@ function WorkoutV3({ list, dayDate, title, workoutStart, save, dayDone, canFinal
             )}
 
             <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 40, display: "flex", justifyContent: "center", pointerEvents: "none" }}>
-                {/* bottomOffset: com as abas à mostra, a barra ganha esse espaço embaixo pra elas caberem por cima (DECISOES.md · 4) */}
+                {/* bottomOffset: com as abas à mostra, a barra ganha esse espaço embaixo pra elas caberem por cima (DECISOES.md, 4) */}
                 <div ref={barRef} style={{ pointerEvents: "auto", width: "100%", maxWidth: 660, background: C.panel, borderRadius: "24px 24px 0 0", padding: `14px 12px calc(${14 + bottomOffset}px + env(safe-area-inset-bottom, 0px))`, transition: "padding .25s ease", display: "flex", flexDirection: "column", gap: 10, boxShadow: `inset 0 1px 0 ${C.line}` }}>
                     {pendingN > 0 && <div role="status" style={{ display: "flex", alignItems: "center", gap: 8, padding: "0 4px", fontSize: 13, color: C.text3 }}><IconCloudOff /><span>{(save && save.online ? "Ainda não chegou na nuvem. " : "Sem internet. ") + pendingN + (pendingN === 1 ? " série salva quando voltar." : " séries salvam quando voltar.")}</span></div>}
                     {compact && (rest || (cur && draft)) ? (
@@ -410,7 +410,7 @@ function WorkoutV3({ list, dayDate, title, workoutStart, save, dayDone, canFinal
                                 <span aria-hidden="true" style={{ color: C.text3, fontSize: 18 }}>⌃</span>
                                 {rest
                                     ? <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}><span style={{ ...colLabel, color: C.text2 }}>DESCANSO</span><span style={{ fontFamily: F.display, fontSize: 24, fontWeight: 900, ...num }}>{mmss((rest.end - now) / 1000)}</span></span>
-                                    : <span style={{ minWidth: 0, display: "flex", flexDirection: "column" }}><span style={{ ...colLabel, color: C.text2, overflow: "hidden", textOverflow: "ellipsis" }}>{cur.r.ex.name.toUpperCase() + " · " + cur.s.label}</span><span style={{ fontSize: 15, fontWeight: 700, ...num }}>{br(draft.load) + " kg × " + draft.reps}</span></span>}
+                                    : <span style={{ minWidth: 0, display: "flex", flexDirection: "column" }}><span style={{ ...colLabel, color: C.text2, overflow: "hidden", textOverflow: "ellipsis" }}>{cur.r.ex.name.toUpperCase() + ", " + cur.s.label}</span><span style={{ fontSize: 15, fontWeight: 700, ...num }}>{br(draft.load) + " kg × " + draft.reps}</span></span>}
                             </button>
                             {rest
                                 ? <button type="button" style={{ ...btnSecondary, width: "auto", flex: "none", padding: "0 16px" }} onClick={() => setRest(null)}>Pular</button>
@@ -423,7 +423,7 @@ function WorkoutV3({ list, dayDate, title, workoutStart, save, dayDone, canFinal
                                 <span style={{ ...colLabel, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{nextLabel}</span>
                             </div>
                             <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 4px" }}>
-                                <span style={{ fontFamily: F.display, fontSize: 56, fontWeight: 900, fontStretch: "125%", lineHeight: 1, ...num }}>{mmss((rest.end - now) / 1000)}</span>
+                                <span style={{ fontFamily: F.display, fontSize: 56, fontWeight: 900, fontStretch: "75%", lineHeight: 1, ...num }}>{mmss((rest.end - now) / 1000)}</span>
                                 <div style={{ flex: 1, height: 6, borderRadius: 3, background: C.raised, overflow: "hidden" }}><div style={{ width: Math.max(0, Math.min(100, ((rest.end - now) / (rest.total * 1000)) * 100)) + "%", height: "100%", backgroundImage: PROGRESS }} /></div>
                             </div>
                             <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 8 }}>
@@ -434,7 +434,7 @@ function WorkoutV3({ list, dayDate, title, workoutStart, save, dayDone, canFinal
                     ) : cur && draft ? (
                         <>
                             <div style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "0 4px" }}>
-                                <span style={{ ...colLabel, color: C.text2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{(cur.fixing ? "CORRIGIR · " : "") + cur.r.ex.name.toUpperCase() + " · " + cur.s.label}</span>
+                                <span style={{ ...colLabel, color: C.text2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{(cur.fixing ? "CORRIGIR, " : "") + cur.r.ex.name.toUpperCase() + ", " + cur.s.label}</span>
                                 <span style={{ ...colLabel, flex: "none" }}>{cur.r.sets.indexOf(cur.s) + 1} DE {cur.r.sets.length}</span>
                                 {!cur.fixing && onSkipSet && <button type="button" onClick={skipSet} style={{ ...colLabel, flex: "none", margin: "-12px -4px -12px 0", minHeight: 44, padding: "0 4px 0 10px", border: "none", background: "none", display: "flex", alignItems: "center", gap: 5, color: C.text, cursor: "pointer" }}><svg width="14" height="14" viewBox="0 0 256 256" aria-hidden="true"><path d="M56 56l112 72-112 72zM200 56v144" fill="none" stroke="currentColor" strokeWidth="20" strokeLinecap="round" strokeLinejoin="round" /></svg>PULAR</button>}
                             </div>
@@ -450,7 +450,7 @@ function WorkoutV3({ list, dayDate, title, workoutStart, save, dayDone, canFinal
                     ) : (
                         <>
                             <div style={{ display: "flex", justifyContent: "space-between", padding: "0 4px" }}>
-                                <span style={{ ...colLabel, color: C.text2 }}>{dayDone ? "TREINO DE HOJE FEITO" : skipped.size ? "PRONTO PRA FINALIZAR · " + skipped.size + (skipped.size === 1 ? " PULADO" : " PULADOS") : "TODAS AS SÉRIES FEITAS"}</span>
+                                <span style={{ ...colLabel, color: C.text2 }}>{dayDone ? "TREINO DE HOJE FEITO" : skipped.size ? "PRONTO PRA FINALIZAR, " + skipped.size + (skipped.size === 1 ? " PULADO" : " PULADOS") : "TODAS AS SÉRIES FEITAS"}</span>
                                 <span style={colLabel}>{doneSets}/{allSets}</span>
                             </div>
                             <button type="button" style={{ ...btnMain, opacity: canFinalize ? 1 : 0.5 }} disabled={!canFinalize} onClick={onFinalize}>{dayDone ? "Ver e compartilhar" : "Finalizar treino"}</button>
@@ -470,7 +470,7 @@ function WorkoutV3({ list, dayDate, title, workoutStart, save, dayDone, canFinal
                         <div style={{ fontSize: 13, color: C.text3, ...num }}>{sheet.context}</div>
                         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                             {QUICK_REPLIES.map((q) => (
-                                <button key={q} type="button" onClick={() => sendSheet(q)} style={{ minHeight: 44, padding: "0 14px", borderRadius: 999, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${q === "Senti dor" ? C.accentLine : C.outline}`, color: q === "Senti dor" ? C.accent : C.text, fontFamily: F.body, fontSize: 13, cursor: "pointer" }}>{q}</button>
+                                <button key={q} type="button" onClick={() => sendSheet(q)} style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${q === "Senti dor" ? C.accentLine : C.outline}`, color: q === "Senti dor" ? C.accent : C.text, fontFamily: F.body, fontSize: 13, cursor: "pointer" }}>{q}</button>
                             ))}
                         </div>
                         <textarea value={sheetText} onChange={(e) => setSheetText(e.target.value)} placeholder="Ou escreva um recado…" rows={2}

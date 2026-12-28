@@ -177,12 +177,12 @@ function CancioClub() {
     const [weekOpen, setWeekOpen] = useState(false);
     const [avisosOpen, setAvisosOpen] = useState(false); // design v4 (34a): Perfil › Avisos do aluno // design v4 (47b): Resumo da semana do aluno
     const [openExId, setOpenExId] = useState(null); // design v4 (42b): exercício aberto em página própria // design v4 (40b): "Criar do zero" em dois passos
-    // demonstração (design v4 · 32b): troca os dados por alunos fictícios (isSeed: nunca salvos) e guarda os
+    // demonstração (design v4, 32b): troca os dados por alunos fictícios (isSeed: nunca salvos) e guarda os
     // de verdade pra voltar no Sair; enquanto isso a busca na nuvem fica parada
     const [demo, setDemo] = useState(false);
     const demoRealRef = React.useRef(null);
     const enterDemo = () => { demoRealRef.current = useDataStore.getState().data; setUndo(null); setData(() => buildDemo()); setDemo(true); setProfTab("alunos"); setProfView("home"); setLiveStudentId(null); window.scrollTo(0, 0); };
-    const exitDemo = () => { const real = demoRealRef.current; demoRealRef.current = null; setUndo(null); setDemo(false); if (real) setData(() => real); setProfTab("painel"); setProfView("home"); setLiveStudentId(null); window.scrollTo(0, 0); }; // design v3 · gavetas do Editar ficha: { mode: "add" } | { mode: "swap", ex }
+    const exitDemo = () => { const real = demoRealRef.current; demoRealRef.current = null; setUndo(null); setDemo(false); if (real) setData(() => real); setProfTab("painel"); setProfView("home"); setLiveStudentId(null); window.scrollTo(0, 0); }; // design v3, gavetas do Editar ficha: { mode: "add" } | { mode: "swap", ex }
     useEffect(() => { if (role !== "prof" && demoRealRef.current) exitDemo(); }, [role]); // sair do professor também sai da demonstração
     // depois que a tela abriu, baixa em segundo plano as telas que esse papel vai usar (frente 3)
     useEffect(() => { preloadWhenIdle(role === "prof" ? PROF_SCREENS.concat(ALUNO_SCREENS) : ALUNO_SCREENS); }, [role]);
@@ -262,12 +262,12 @@ function CancioClub() {
         }
         seenMsgRef.current = ids;
     }, [data && data.messages, role, alunoId]);
-    const notifButton = notifPerm === "default" && React.createElement("button", { onClick: async () => setNotifPerm(await askNotify()), style: { minHeight: 44, width: "100%", marginBottom: 12, borderRadius: 10, border: "none", background: C.panel2, color: C.silver, fontFamily: F.body, fontWeight: 600, fontSize: 13, cursor: "pointer" } }, "Ativar avisos de recado no celular");
+    const notifButton = notifPerm === "default" && React.createElement("button", { onClick: async () => setNotifPerm(await askNotify()), style: { minHeight: 48, width: "100%", marginBottom: 16, borderRadius: 10, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.line2}`, color: C.silver, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer" } }, "Ativar avisos de recado no celular");
     const [assessmentJustDone, setAssessmentJustDone] = useState(false);
     const [monthOpen, setMonthOpen] = useState(null); // frente 4: retrospectiva do mês { year, month }
     const [welcomeOpen, setWelcomeOpen] = useState(false); // frente 4: boas-vindas com a carteirinha, logo depois da anamnese
     const [alunoTab, setAlunoTab] = useState("hoje"); // design v3: "hoje" | "treino" | "recados" | "diario" (Perfil abre o StudentProfile)
-    // abas escondidas com o treino em andamento (DECISOES.md · 4); voltam ao rolar pra cima
+    // abas escondidas com o treino em andamento (DECISOES.md, 4); voltam ao rolar pra cima
     const [tabsPeek, setTabsPeek] = useState(false);
     useEffect(() => {
         let last = window.scrollY;
@@ -295,7 +295,7 @@ function CancioClub() {
     const editBaselineRef = React.useRef(null);
     const cloudSynced = useDataStore((s) => s.cloudSynced); // true = última gravação chegou na nuvem; false = só ficou salva localmente por enquanto
     const setCloudSynced = useDataStore((s) => s.setCloudSynced);
-    // salvamento no treino (design v4 · 35b): até quando os dados chegaram na nuvem, se há envio em andamento e se há rede
+    // salvamento no treino (design v4, 35b): até quando os dados chegaram na nuvem, se há envio em andamento e se há rede
     const [syncedAt, setSyncedAt] = useState(() => (useDataStore.getState().cloudSynced === false ? 0 : Date.now()));
     const [syncing, setSyncing] = useState(false);
     const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine !== false));
@@ -621,7 +621,7 @@ function CancioClub() {
         }
         catch (e) { }
     }, [workoutStart, focusId]);
-    // série pulada (design v4 · 36b): vai numa lista à parte do dia (`skipped`), fora de `entries` —
+    // série pulada (design v4, 36b): vai numa lista à parte do dia (`skipped`), fora de `entries` —
     // assim volume, recordes, cards e rendimento continuam contando só o que foi feito
     const skipSetFor = React.useCallback((exId, setId, date) => {
         if (role === "aluno") markWorkoutStarted();
@@ -737,14 +737,14 @@ function CancioClub() {
     const replaceDayWith = (exs, name) => { if (!focusId) return; const fresh = (exs || []).map((e) => ({ id: uid(), name: e.name, sets: e.sets, reps: e.reps, rest: e.rest, note: e.note, url: e.url, catalogId: e.catalogId, setPlan: (e.setPlan && e.setPlan.length ? e.setPlan : defaultSetPlan(e.sets, e.reps)).map((x) => ({ ...x, id: uidShort() })), history: [] })); setData((p) => { const w = { ...(p.workouts[focusId] || emptyWeek()) }; const old = (w[day] || []).filter((e) => (e.history || []).length); w[day] = fresh; const dn = { ...(p.dayNames || {}) }; const sd = { ...(dn[focusId] || {}) }; if (name) sd[day] = name; else if (name === null) delete sd[day]; dn[focusId] = sd; const arch = old.length ? { ...(p.archives || {}), [focusId]: [...(((p.archives || {})[focusId]) || []), { id: uid(), label: "Antes da troca: " + ((DAYS.find((d) => d.key === day) || {}).full || day), date: new Date().toISOString(), week: { [day]: JSON.parse(JSON.stringify(old)) } }] } : p.archives; const next = { ...p, workouts: { ...p.workouts, [focusId]: w }, dayNames: dn, archives: arch }; syncStudentToCloud(next, focusId); return next; }); setExpanded(null); };
     const swapDayWith = (k) => { if (!focusId || k === day) return; setData((p) => { const w = { ...(p.workouts[focusId] || emptyWeek()) }; const a = w[day] || [], b = w[k] || []; w[day] = b; w[k] = a; const dn = { ...(p.dayNames || {}) }; const sd = { ...(dn[focusId] || {}) }; const na = sd[day], nb = sd[k]; if (nb) sd[day] = nb; else delete sd[day]; if (na) sd[k] = na; else delete sd[k]; dn[focusId] = sd; const cd = { ...(p.cardio || {}) }; const sc = { ...(cd[focusId] || {}) }; const ca = sc[day], cb = sc[k]; if (cb) sc[day] = cb; else delete sc[day]; if (ca) sc[k] = ca; else delete sc[k]; cd[focusId] = sc; const next = { ...p, workouts: { ...p.workouts, [focusId]: w }, dayNames: dn, cardio: cd }; syncStudentToCloud(next, focusId); return next; }); setExpanded(null); };
     const saveDayTemplateNamed = (name, level) => { const exs = (week[day] || []).map((e) => ({ name: e.name, sets: e.sets, reps: e.reps, rest: e.rest, note: e.note, url: e.url, catalogId: e.catalogId, setPlan: e.setPlan })); if (!name || !exs.length) return; setData((p) => { const next = { ...p, templates: [...(p.templates || []), { id: uid(), name, level, exercises: exs }] }; syncGlobalToCloud(next); return next; }); };
-    // Desfazer (design v4 · 33b): guarda o estado de antes e, ao desfazer, devolve SÓ o que a ação mexe
+    // Desfazer (design v4, 33b): guarda o estado de antes e, ao desfazer, devolve SÓ o que a ação mexe
     // (o aluno afetado e/ou modelos e biblioteca) — o resto que chegou nesses 8 s fica
     const withUndo = (label, sids, global, fn) => { const before = useDataStore.getState().data; fn(); setUndo({ label, before, sids: sids || [], global: !!global, at: Date.now() }); };
     const doUndo = () => { const u = undo; if (!u) return; setUndo(null); const b = u.before; setData((p) => { let next = { ...p }; u.sids.forEach((sid) => { ["workouts", "dayNames", "cardio", "archives"].forEach((k) => { const m = { ...(next[k] || {}) }; if (b[k] && b[k][sid] !== undefined) m[sid] = b[k][sid]; else delete m[sid]; next[k] = m; }); }); if (u.sids.length) next.students = (next.students || []).map((st) => (u.sids.includes(st.id) ? ((b.students || []).find((x) => x.id === st.id) || st) : st)); if (u.global) { next.templates = b.templates; next.library = b.library; } u.sids.forEach((sid) => syncStudentToCloud(next, sid)); if (u.global) syncGlobalToCloud(next); return next; }); };
     useEffect(() => { setUndo(null); }, [profTab, profView, fichaTab, profId, role]);
     const dayFullOf = (k) => (DAYS.find((d) => d.key === k) || {}).full || k;
     const removeExerciseU = (exId) => { const ex = (week[day] || []).find((e) => e.id === exId); withUndo((ex ? ex.name : "Exercício") + " saiu da ficha", [focusId], false, () => removeExercise(exId)); };
-    // lote (design v4 · 49a): aplicar modelo em vários alunos (novo dia ou substituindo um dia) ou copiar a
+    // lote (design v4, 49a): aplicar modelo em vários alunos (novo dia ou substituindo um dia) ou copiar a
     // ficha de um aluno para os marcados. O que sai com registros vai pras fases arquivadas; tudo com Desfazer.
     const freshEx = (e) => ({ id: uid(), name: e.name, sets: e.sets, reps: e.reps, rest: e.rest, note: e.note, url: e.url, catalogId: e.catalogId, setPlan: (e.setPlan && e.setPlan.length ? e.setPlan : defaultSetPlan(e.sets, e.reps)).map((x) => ({ ...x, id: uidShort() })), history: [] });
     const runBatch = (b) => {
@@ -820,8 +820,8 @@ function CancioClub() {
             else { setProfTab("alunos"); setProfView("home"); }
         }
     });
-    const archivePhaseU = () => { const lbl = "Fase até " + fmtDate(todayISO()); withUndo("Fase guardada · " + lbl, [profId], false, () => setData((p) => { const snap = JSON.parse(JSON.stringify((p.workouts && p.workouts[profId]) || emptyWeek())); const next = { ...p, archives: { ...(p.archives || {}), [profId]: [...(((p.archives || {})[profId]) || []), { id: uid(), label: lbl, date: new Date().toISOString(), week: snap }] } }; syncStudentToCloud(next, profId); return next; })); };
-    const restoreArchiveU = (arc) => withUndo("Fase restaurada · " + arc.label, [profId], false, () => setData((p) => { const wk = JSON.parse(JSON.stringify(arc.week)); DAYS.forEach((d) => (wk[d.key] || []).forEach((e) => { e.id = uid(); })); const current = JSON.parse(JSON.stringify((p.workouts && p.workouts[profId]) || emptyWeek())); const backup = { id: uid(), label: "Antes de restaurar " + arc.label, date: new Date().toISOString(), week: current }; const next = { ...p, workouts: { ...p.workouts, [profId]: { ...emptyWeek(), ...wk } }, archives: { ...(p.archives || {}), [profId]: [...(((p.archives || {})[profId]) || []), backup] } }; syncStudentToCloud(next, profId); return next; }));
+    const archivePhaseU = () => { const lbl = "Fase até " + fmtDate(todayISO()); withUndo("Fase guardada, " + lbl, [profId], false, () => setData((p) => { const snap = JSON.parse(JSON.stringify((p.workouts && p.workouts[profId]) || emptyWeek())); const next = { ...p, archives: { ...(p.archives || {}), [profId]: [...(((p.archives || {})[profId]) || []), { id: uid(), label: lbl, date: new Date().toISOString(), week: snap }] } }; syncStudentToCloud(next, profId); return next; })); };
+    const restoreArchiveU = (arc) => withUndo("Fase restaurada, " + arc.label, [profId], false, () => setData((p) => { const wk = JSON.parse(JSON.stringify(arc.week)); DAYS.forEach((d) => (wk[d.key] || []).forEach((e) => { e.id = uid(); })); const current = JSON.parse(JSON.stringify((p.workouts && p.workouts[profId]) || emptyWeek())); const backup = { id: uid(), label: "Antes de restaurar " + arc.label, date: new Date().toISOString(), week: current }; const next = { ...p, workouts: { ...p.workouts, [profId]: { ...emptyWeek(), ...wk } }, archives: { ...(p.archives || {}), [profId]: [...(((p.archives || {})[profId]) || []), backup] } }; syncStudentToCloud(next, profId); return next; }));
     const deleteArchiveU = (id) => { const arc = ((data.archives || {})[profId] || []).find((a) => a.id === id); withUndo((arc ? arc.label : "Fase") + " apagada", [profId], false, () => setData((p) => { const next = { ...p, archives: { ...(p.archives || {}), [profId]: (((p.archives || {})[profId]) || []).filter((a) => a.id !== id) } }; syncStudentToCloud(next, profId); return next; })); };
     const openSwap = React.useCallback((ex) => setExSheet({ mode: "swap", ex }), []);
     const removeExercise = React.useCallback((exId) => setData((p) => { const w = { ...p.workouts[focusId] }; w[day] = w[day].filter((e) => e.id !== exId); const next = { ...p, workouts: { ...p.workouts, [focusId]: w } }; syncStudentToCloud(next, focusId); return next; }), [focusId, day, syncStudentToCloud]);
@@ -1036,7 +1036,7 @@ function CancioClub() {
         setPseModal(null);
         const shareData = { kcal: kcalS, name: focusStudent.name, workoutName: sWorkoutName, durationLabel: durationSec ? fmtDur(durationSec) : "—", dateLabel: fmtDate(dayDate), targetDate: dayDate, streak: sStreak, tint: tier.tint, isRestDay: isRest, exercises: list.map((e) => ({ id: e.id, name: e.name, history: e.history, sets: e.sets, setPlan: e.setPlan })) };
         // aluno terminou → aviso pro professor (34a)
-        if (role === "aluno" && !isRest && focusStudent && focusStudent.code) { const sets = list.reduce((n, e) => n + (((e.history || []).find((h) => h.date === dayDate) || {}).entries || []).length, 0); pushEvent("student", { code: focusStudent.code, type: "fim", text: [sWorkoutName, sets ? sets + (sets === 1 ? " série" : " séries") : null, durationSec ? fmtDur(durationSec) : null].filter(Boolean).join(" · ") }); }
+        if (role === "aluno" && !isRest && focusStudent && focusStudent.code) { const sets = list.reduce((n, e) => n + (((e.history || []).find((h) => h.date === dayDate) || {}).entries || []).length, 0); pushEvent("student", { code: focusStudent.code, type: "fim", text: [sWorkoutName, sets ? sets + (sets === 1 ? " série" : " séries") : null, durationSec ? fmtDur(durationSec) : null].filter(Boolean).join(", ") }); }
         // v94: treino junto conta quando termina o treino — o professor recebe o recado aqui
         if (role === "aluno" && !isRest && focusStudent) { const tj = (focusStudent.together || []).filter((e) => e.date === dayDate), before = ((data.sessions || {})[focusId] || []).some((x) => x.date === dayDate && x.effort !== "descanso"); if (tj.length && !before) { const ppl = focusStudent.togetherPeople || {}; const nms = [...new Set(tj.map((e) => (ppl[e.withId] || {}).name || e.withName))]; setTimeout(() => sendMessage("Treinei junto com " + nms.join(" e ") + " hoje" + (sWorkoutName ? ": " + sWorkoutName : "") + ".", focusId), 0); } }
         // design v3: a tela Fim (FimV3) já mostrou o resumo — salva e devolve os dados do card, sem comemoração
@@ -1187,7 +1187,7 @@ function CancioClub() {
     // (checagem silenciosa em segundo plano) quanto no fallback de busca por código
     const mergeFoundStudentInto = (prev, found) => {
         // aparelho que só tinha os dados de EXEMPLO: o aluno real entra numa base vazia. Antes ele
-        // entrava junto com a "Exemplo · Maria" e o dado inteiro continuava marcado isSeed — por isso
+        // entrava junto com a "Exemplo, Maria" e o dado inteiro continuava marcado isSeed — por isso
         // nada do aluno era salvo no aparelho (sem rede de segurança offline).
         const p = prev && prev.isSeed ? { students: [], checkins: {}, bestStreak: {}, archives: {}, sessions: {}, dayNames: {}, cardio: {}, cardioLog: {}, recoveryLog: {}, freezes: {}, workouts: {}, messages: [], library: [], templates: [], soundOn: prev.soundOn !== false, activeStudentId: found.id } : prev;
         const others = (p.students || []).filter((x) => x.id !== found.id);
@@ -1306,7 +1306,7 @@ function CancioClub() {
             if (rows && rows.length > 0) {
                 const cloud = mergeCloudRows(rows);
                 setData((p) => {
-                    // Dados de EXEMPLO (aparelho sem nada salvo: "Exemplo · Maria", biblioteca de exemplo)
+                    // Dados de EXEMPLO (aparelho sem nada salvo: "Exemplo, Maria", biblioteca de exemplo)
                     // nunca entram na mescla. Antes a aluna de exemplo virava "aluno criado aqui e ainda
                     // não sincronizado" e era GRAVADA na nuvem, porque o objeto mesclado perdia o isSeed.
                     const local = p && !p.isSeed ? p : {};
@@ -1392,7 +1392,7 @@ function CancioClub() {
             setLoadingRoster(false);
         }
     };
-    // "Na pista" a cada 30 s (DECISOES.md · 2): com o professor na tela de Alunos (ou Ao vivo) e o app
+    // "Na pista" a cada 30 s (DECISOES.md, 2): com o professor na tela de Alunos (ou Ao vivo) e o app
     // visível, busca os alunos de novo em silêncio; parado em segundo plano. Só leitura na nuvem.
     const fetchRosterRef = React.useRef(null);
     fetchRosterRef.current = fetchAllStudentsAfterAuth;
@@ -1494,7 +1494,7 @@ function CancioClub() {
     const hojeKey = loggedTodayKey || (hojeSwap && hojeSwap.date === todayISO() && hojeSwap.sid === alunoId && ((week[hojeSwap.key] || []).length || (cardioFocus && cardioFocus[hojeSwap.key])) ? hojeSwap.key : todayKey);
     // v92: "Montar meu treino" — o treino do aluno vira um dia extra da ficha (vale direto; o professor recebe um recado)
     // v94: "Meus treinos" — vários, cada um com a chave "o_…" (ver utils/ownWorkouts.js); dá pra sugerir como modelo
-    const [build, setBuild] = useState(null); // null · { key, mode: "save" | "junto" }
+    const [build, setBuild] = useState(null); // null, { key, mode: "save" | "junto" }
     const [myOpen, setMyOpen] = useState(false);
     const [juntoBuilt, setJuntoBuilt] = useState(null);
     const ownMeta = (alunoStudent && alunoStudent.ownWk) || {};
@@ -1603,6 +1603,25 @@ function CancioClub() {
     };
     const shareTodaySession = () => shareSession(todaySessionAluno);
     // abrir a aba Recados conta como ler os recados do professor
+    // transição entre abas (21/dez): o conteúdo entra deslizando do lado pra onde se foi; o que é fixo (abas, barras) não se mexe
+    const tabRef = React.useRef({});
+    useEffect(() => {
+        const ORDER = { aluno: ["hoje", "diario", "treino", "recados"], prof: ["alunos", "modelos", "biblioteca", "recados", "painel", "avisos", "respostas"] };
+        const key = role === "prof" ? profTab + (profTab === "alunos" ? ":" + profView : "") : alunoTab;
+        const prev = tabRef.current[role]; tabRef.current[role] = key;
+        if (!prev || prev === key) return;
+        try { if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch (e) { }
+        const list = ORDER[role] || [];
+        const a = list.indexOf(String(prev).split(":")[0]), b = list.indexOf(String(key).split(":")[0]);
+        const dir = a === b ? (String(key).endsWith(":home") ? -1 : 1) : b > a ? 1 : -1;
+        requestAnimationFrame(() => {
+            const v = document.querySelector(".cc-view"); if (!v || !v.animate) return;
+            Array.from(v.children).forEach((c) => {
+                if (c.tagName === "HEADER" || getComputedStyle(c).position === "fixed") return;
+                try { c.animate([{ opacity: 0, transform: "translateX(" + dir * 28 + "px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" }); } catch (e) { }
+            });
+        });
+    }, [role, profTab, profView, alunoTab]);
     useEffect(() => { if (role === "aluno" && alunoId && alunoTab === "recados") markProfRead(alunoId); }, [role, alunoId, alunoTab]);
     // metas (16/dez): contexto de cálculo + comemoração quando passa de um marco (25/50/75/100%).
     // seen[periodo] guarda o maior marco já comemorado; meta sem seen (antiga) é marcada em silêncio.
@@ -1650,11 +1669,11 @@ function CancioClub() {
     // aviso suave só quando a semana já está avançada (sex/sáb/dom) e ainda falta bater a meta —
     // sem travar nada, sem Salva-Vidas
     const weeklyBehind = weeklyTarget != null && freqWeek < weeklyTarget && ["sex", "sab", "dom"].includes(todayKey);
-    const lockCard = { textAlign: "center", padding: "52px 24px", ...flatPanel, borderRadius: 24, maxWidth: 360, margin: "10px auto 0" };
+    const lockCard = { textAlign: "center", padding: "40px 4px", maxWidth: 360, margin: "10px auto 0" };
     useEffect(() => { if (role === "aluno" && codeInput.length === 4 && !loginBusy && !codeErr) { const t = setTimeout(() => doLogin(), 250); return () => clearTimeout(t); } }, [codeInput]);
-    const keyInput = { display: "block", margin: "24px auto 0", width: "100%", maxWidth: 320, fontFamily: F.body, fontSize: 15, color: C.text, background: C.panel, border: "none", boxShadow: "inset 0 0 0 1.5px " + C.silver, borderRadius: 10, padding: "14px", outline: "none", boxSizing: "border-box" };
-    const keyErr = { fontFamily: F.body, fontSize: 13, color: C.warn, marginTop: 8 };
-    const keyBtn = { display: "block", width: "100%", maxWidth: 320, height: 54, margin: "16px auto 0", fontFamily: F.body, fontWeight: 800, fontSize: 15, color: C.ink, background: C.text, border: "none", borderRadius: 16, cursor: "pointer" };
+    const keyInput = { display: "block", margin: "24px auto 0", width: "100%", maxWidth: 320, height: 52, fontFamily: F.body, fontStretch: "87.5%", fontSize: 16, fontWeight: 500, color: C.text, background: C.panel, border: "none", boxShadow: "inset 0 0 0 1px " + C.line2, borderRadius: 10, padding: "0 14px", outline: "none", boxSizing: "border-box" };
+    const keyErr = { fontFamily: F.body, fontStretch: "87.5%", fontSize: 15, color: C.warn, marginTop: 10 };
+    const keyBtn = { display: "block", width: "100%", maxWidth: 320, height: 52, margin: "12px auto 0", fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 16, color: C.ink, background: C.text, border: "none", borderRadius: 14, cursor: "pointer" };
     const obsChip = (txt) => (React.createElement("div", { style: { display: "flex", gap: 9, alignItems: "baseline", borderLeft: `2px solid ${C.amberDim}`, padding: "5px 0 5px 10px", marginBottom: 14 } },
         React.createElement("span", { style: { fontFamily: F.mono, fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: C.muted, whiteSpace: "nowrap" } }, "observa\u00E7\u00E3o"),
         React.createElement("span", { style: { fontFamily: F.body, fontSize: 13, color: C.muted, lineHeight: 1.4 } }, txt)));
@@ -1725,7 +1744,7 @@ function CancioClub() {
         recordCel && React.createElement(RecordCelebration, { records: recordCel.records, sound: recordCel.sound, onShare: () => { const s = recordCel.shareData; setRecordCel(null); setShareCard({ ...s, isRecord: true, records: recordCel.records, firstName: String((s && s.name) || "").split(" ")[0] }); }, onClose: () => setRecordCel(null) }),
         celebration && React.createElement(Celebration, { ...celebration, onClose: () => setCelebration(null), onDone: () => { const t = celebration.then; setCelebration(null); if (t)
                 t(); } }),
-        // Modo aula (design v3 · 4c): tela cheia, um exercício por vez, sobre a ficha do professor
+        // Modo aula (design v3, 4c): tela cheia, um exercício por vez, sobre a ficha do professor
         role === "prof" && profUnlocked && profView === "aluno" && fichaTab === "treino" && profViewMode === "aula" && profStudent && list.length > 0 && React.createElement(AulaV3, {
             key: profId + "|" + day, list, dayDate, studentName: profStudent.name,
             restrictionOf: (n) => restrictionFor(n, profStudent, "prof"),
@@ -1760,7 +1779,7 @@ function CancioClub() {
                 onDone: (effort, share) => { const sd = finalizeWorkout(effort, { silent: true }); setFimOpen(false); setAlunoTab("hoje"); window.scrollTo(0, 0); if (share && sd) setShareCard(sd); },
             });
         })(),
-        pseModal && React.createElement(PSEModal, { summary: [dayName || dayFull, (() => { const t0 = typeof workoutStart === "number" ? workoutStart : workoutStart && workoutStart.startedAt; return Number.isFinite(t0) ? fmtDur(Math.max(1, Math.round((Date.now() - t0) / 1000))) : null; })()].filter(Boolean).join(" · "), onSelect: (effort) => finalizeWorkout(effort), onCancel: () => setPseModal(false) }),
+        pseModal && React.createElement(PSEModal, { summary: [dayName || dayFull, (() => { const t0 = typeof workoutStart === "number" ? workoutStart : workoutStart && workoutStart.startedAt; return Number.isFinite(t0) ? fmtDur(Math.max(1, Math.round((Date.now() - t0) / 1000))) : null; })()].filter(Boolean).join(", "), onSelect: (effort) => finalizeWorkout(effort), onCancel: () => setPseModal(false) }),
         feedbackModal && React.createElement(FeedbackModal, { question: feedbackModal.question, onSend: (txt) => { submitFeedback(feedbackModal.sessionId, txt); const sd = feedbackModal.shareData; setFeedbackModal(null); if (sd)
                 setShareCard(sd); }, onSkip: () => { const sd = feedbackModal.shareData; setFeedbackModal(null); if (sd)
                 setShareCard(sd); } }),
@@ -1770,7 +1789,7 @@ function CancioClub() {
             sent: (gid) => (data.messages || []).filter((m) => m.studentId === profId && m.fromProf && m.goalId === gid),
             suggested: (data.messages || []).filter((m) => m.studentId === profId && m.goalSuggest && !(profStudent.goals || []).some((g) => g.id === m.goalSuggest.id)).map((m) => ({ id: m.id, title: titleOf(m.goalSuggest) })),
             onSuggest: (draft) => { const g = { ...draft, id: Date.now().toString(36) }; replyMessage("Sugeri uma meta pra você: " + titleOf(g) + ". Se topar, é só aceitar aqui embaixo.", profId, { goalSuggest: g }); },
-            onCongrats: (ev, note) => replyMessage("Meta · " + ev.title + " — " + note, profId, { goalId: ev.id, note }) }),
+            onCongrats: (ev, note) => replyMessage("Meta, " + ev.title + " — " + note, profId, { goalId: ev.id, note }) }),
         role === "prof" && profUnlocked && profStudent && profCardioOpen && React.createElement(CardioHistory, { list: cardioList(data, profId), today: todayISO(), onClose: () => setProfCardioOpen(false), onNew: () => { }, onShare: () => { }, onDelete: deleteCardio,
             prof: { name: profStudent.name, comments: (eid) => (data.messages || []).filter((m) => m.studentId === profId && m.fromProf && m.cardioId === eid),
                 onComment: (e, note) => { const WDs = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"]; const d = new Date(e.date + "T12:00:00"); const what = String(e.activity || "cardio").toLowerCase() + (cardioKm(e) ? " de " + String(Math.round(cardioKm(e) * 100) / 100).replace(".", ",") + " km" : ""); const when = e.date === todayISO() ? "de hoje" : "de " + WDs[d.getDay()] + " (" + d.getDate() + "/" + (d.getMonth() + 1) + ")"; replyMessage("Sobre a sua " + what + " " + when + ": " + note, profId, { cardioId: e.id, note }); } } }),
@@ -1783,9 +1802,9 @@ function CancioClub() {
             return React.createElement("div", { onClick: close, style: { position: "fixed", inset: 0, zIndex: 150, display: "flex", alignItems: "flex-end", background: "rgba(5,6,10,.7)" } },
                 React.createElement("div", { className: "cc-sheet-in", role: "dialog", "aria-modal": "true", "aria-label": "O que compartilhar", onClick: (e) => e.stopPropagation(), style: { width: "100%", maxWidth: 560, margin: "0 auto", boxSizing: "border-box", background: C.panel, borderRadius: "24px 24px 0 0", padding: "12px 20px calc(env(safe-area-inset-bottom, 0px) + 16px)", display: "flex", flexDirection: "column" } },
                     React.createElement("span", { style: { width: 36, height: 4, borderRadius: 2, background: C.line2, margin: "0 auto 12px" } }),
-                    React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 18, marginBottom: 6 } }, "O QUE COMPARTILHAR?"),
-                    row("treino", dn, "Treino de força · " + fmtDate(s.date), () => shareSession(s, true)),
-                    ...shareChoice.cs.map((c) => row(c.id, c.activity || "Cardio", [cardioKm(c) ? String(Math.round(cardioKm(c) * 100) / 100).replace(".", ",") + " km" : null, (Number(c.durationSec) || (Number(c.minutes) || 0) * 60) ? fmtDur(Number(c.durationSec) || Number(c.minutes) * 60) : null].filter(Boolean).join(" · ") || "Cardio", () => shareCardioEntry(c))),
+                    React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 18, marginBottom: 6 } }, "O QUE COMPARTILHAR?"),
+                    row("treino", dn, "Treino de força, " + fmtDate(s.date), () => shareSession(s, true)),
+                    ...shareChoice.cs.map((c) => row(c.id, c.activity || "Cardio", [cardioKm(c) ? String(Math.round(cardioKm(c) * 100) / 100).replace(".", ",") + " km" : null, (Number(c.durationSec) || (Number(c.minutes) || 0) * 60) ? fmtDur(Number(c.durationSec) || Number(c.minutes) * 60) : null].filter(Boolean).join(", ") || "Cardio", () => shareCardioEntry(c))),
                     React.createElement("button", { type: "button", onClick: close, style: { marginTop: 8, minHeight: 48, border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 15, cursor: "pointer" } }, "Cancelar")));
         })(),
         role === "aluno" && alunoStudent && cardioHistOpen && React.createElement(CardioHistory, { list: cardioList(data, alunoId), today: todayISO(), onClose: () => setCardioHistOpen(false), onNew: () => { setCardioHistOpen(false); setCardioLive({ type: "corrida" }); }, onShare: shareCardioEntry, onDelete: deleteCardio }),
@@ -1795,7 +1814,7 @@ function CancioClub() {
         role === "aluno" && alunoStudent && avisosOpen && React.createElement("div", { role: "dialog", "aria-modal": "true", "aria-label": "Avisos", style: { position: "fixed", inset: 0, zIndex: 130, background: C.bg, overflowY: "auto" } }, React.createElement("div", { style: { maxWidth: 620, margin: "0 auto", padding: "calc(16px + env(safe-area-inset-top, 0px)) 20px 40px" } }, React.createElement(AvisosV3, { kind: "student", auth: { code: alunoStudent.code }, backLabel: "Perfil", onBack: () => setAvisosOpen(false) }))),
         role === "aluno" && alunoStudent && monthOpen && React.createElement(MonthRecap, { studentName: alunoStudent.name, week, sessions: (data.sessions || {})[alunoId] || [], year: monthOpen.year, month: monthOpen.month, onClose: () => setMonthOpen(null) }),
         role === "aluno" && alunoStudent && weekOpen && React.createElement(WeekSummary, { studentName: alunoStudent.name, week, sessions: (data.sessions || {})[alunoId] || [], weeklyTarget, onClose: () => setWeekOpen(false) }),
-        role === "aluno" && alunoStudent && profileOpen && React.createElement(StudentProfile, { key: "perfil-" + profileKey, onOpenTogether: () => setTogetherOpen(true), student: alunoForProfile, onOpenWeek: () => setWeekOpen(true), onOpenAvisos: () => setAvisosOpen(true),  diaryCount: (diary || []).length, calories: kcalSummary(diary, bodyOf(alunoStudent), todayISO()), goalCtx: goalCtxAluno, onShareGoal: shareGoal, weekly: weeklyAluno, startView: profileStart && profileStart.view, startGoal: profileStart && profileStart.goal, cardioRow: (() => { const cl = cardioList(data, alunoId); if (!cl.length) return { sub: "Corrida, caminhada e bike com GPS", onOpen: () => setCardioHistOpen(true) }; const m = cardioTotals(cl, todayISO()).month; return { sub: (m.count ? m.count + (m.count === 1 ? " atividade" : " atividades") + " neste mês · " + (m.sec >= 3600 ? Math.floor(m.sec / 3600) + "h" + String(Math.round((m.sec % 3600) / 60)).padStart(2, "0") : Math.round(m.sec / 60) + " min") : cl.length + (cl.length === 1 ? " atividade" : " atividades") + " no histórico"), onOpen: () => setCardioHistOpen(true) }; })(), diaryView: React.createElement(DiaryCalendar, { diary: diary, records: records, month: diaryMonth, onMonthChange: changeDiaryMonth, onShare: role === "aluno" ? shareSession : null }), week: (data.workouts || {})[alunoId] || emptyWeek(), checkins: (data.checkins || {})[alunoId] || [], freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify: async () => setNotifPerm(await askNotify()), onUpdate: (patch) => updateStudent(alunoId, patch), onOpenCard: () => setMemberCardOpen(true), onOpenSelo: () => setLogoCard(true), onOpenMyData: () => setMyDataOpen(true), onOpenReassess: () => setReassessOpen(true), onMessage: () => { setProfileOpen(false); setAlunoTab("recados"); window.scrollTo(0, 0); }, onLogout: () => { setProfileOpen(false); logout(); }, onClose: () => setProfileOpen(false),
+        role === "aluno" && alunoStudent && profileOpen && React.createElement(StudentProfile, { key: "perfil-" + profileKey, onOpenTogether: () => setTogetherOpen(true), student: alunoForProfile, onOpenWeek: () => setWeekOpen(true), onOpenAvisos: () => setAvisosOpen(true),  diaryCount: (diary || []).length, calories: kcalSummary(diary, bodyOf(alunoStudent), todayISO()), goalCtx: goalCtxAluno, onShareGoal: shareGoal, weekly: weeklyAluno, startView: profileStart && profileStart.view, startGoal: profileStart && profileStart.goal, cardioRow: (() => { const cl = cardioList(data, alunoId); if (!cl.length) return { sub: "Corrida, caminhada e bike com GPS", onOpen: () => setCardioHistOpen(true) }; const m = cardioTotals(cl, todayISO()).month; return { sub: (m.count ? m.count + (m.count === 1 ? " atividade" : " atividades") + " neste mês, " + (m.sec >= 3600 ? Math.floor(m.sec / 3600) + "h" + String(Math.round((m.sec % 3600) / 60)).padStart(2, "0") : Math.round(m.sec / 60) + " min") : cl.length + (cl.length === 1 ? " atividade" : " atividades") + " no histórico"), onOpen: () => setCardioHistOpen(true) }; })(), diaryView: React.createElement(DiaryCalendar, { diary: diary, records: records, month: diaryMonth, onMonthChange: changeDiaryMonth, onShare: role === "aluno" ? shareSession : null }), week: (data.workouts || {})[alunoId] || emptyWeek(), checkins: (data.checkins || {})[alunoId] || [], freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify: async () => setNotifPerm(await askNotify()), onUpdate: (patch) => updateStudent(alunoId, patch), onOpenCard: () => setMemberCardOpen(true), onOpenSelo: () => setLogoCard(true), onOpenMyData: () => setMyDataOpen(true), onOpenReassess: () => setReassessOpen(true), onMessage: () => { setProfileOpen(false); setAlunoTab("recados"); window.scrollTo(0, 0); }, onLogout: () => { setProfileOpen(false); logout(); }, onClose: () => setProfileOpen(false),
             todayDone: todaySessionAluno ? { name: ((data.dayNames || {})[alunoId] || {})[todaySessionAluno.day] || "Treino", onView: () => { setDay(todaySessionAluno.day); setAlunoTab("treino"); setProfileOpen(false); window.scrollTo(0, 0); } } : null }),
         // abas (20/nov): no nível de cima, pra continuarem à mostra com o Perfil aberto. Só depois do termo e da anamnese.
         role === "aluno" && alunoStudent && alunoStudent.ackAt && alunoStudent.consentAt && alunoStudent.assessmentAt && !assessmentJustDone && React.createElement(TabBarV3, {
@@ -1822,42 +1841,40 @@ function CancioClub() {
             React.createElement("span", { style: { flex: 1, fontFamily: F.mono, fontSize: 11, color: C.silver, lineHeight: 1.5 } }, "Para experi\u00EAncia VIP em tela cheia, adicione o Cancio Club \u00E0 sua Tela de In\u00EDcio (Compartilhar \u2192 Adicionar \u00E0 Tela de In\u00EDcio)"),
             React.createElement("button", { onClick: () => { setIsStandalone(true); try { localStorage.setItem("cancio:installHintSeen", "1"); } catch (e) { } }, "aria-label": "Dispensar", style: { minHeight: 44, flexShrink: 0, fontFamily: F.mono, fontSize: 15, color: C.muted, background: "none", border: "none", cursor: "pointer", padding: "0 2px" } }, React.createElement(Icon, { name: "x", size: 16, stroke: 22 })))),
         React.createElement("div", { key: role + "-" + day, className: "cc-view", style: { position: "relative", zIndex: 1, maxWidth: 660, margin: "0 auto", padding: "calc(28px + env(safe-area-inset-top)) 20px 190px" } },
-            !cloudSynced && (React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, background: C.panel2, borderRadius: 999, padding: "7px 14px", marginBottom: 18, width: "fit-content" } },
+            !cloudSynced && (React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, background: C.panel2, borderRadius: 10, padding: "7px 14px", marginBottom: 18, width: "fit-content" } },
                 React.createElement("span", { style: { width: 7, height: 7, borderRadius: "50%", background: C.warn, flexShrink: 0 } }),
                 React.createElement("span", { style: { fontFamily: F.mono, fontSize: 11, color: C.muted } }, "Salvo neste aparelho \u2014 sincronizando com a nuvem quando a internet voltar"))),
-            localFull && (React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, background: C.panel2, borderRadius: 999, padding: "7px 14px", marginBottom: 18, width: "fit-content" } },
+            localFull && (React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, background: C.panel2, borderRadius: 10, padding: "7px 14px", marginBottom: 18, width: "fit-content" } },
                 React.createElement("span", { style: { width: 7, height: 7, borderRadius: "50%", background: C.warn, flexShrink: 0 } }),
                 React.createElement("span", { style: { fontFamily: F.mono, fontSize: 11, color: C.muted } }, "Armazenamento deste aparelho est\u00e1 cheio \u2014 os dados mais recentes podem n\u00e3o estar salvos aqui"))),
             role === "prof" && React.createElement("header", { style: { position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 24 } },
             React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10 } },
-                React.createElement("img", { src: SIL_URL, alt: "", width: 44, height: 44, style: { width: 44, height: 44 } }),
-                React.createElement("div", { style: { display: "flex", flexDirection: "column", fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 19, lineHeight: 0.92, color: C.text } }, React.createElement("span", null, "CANCIO"), React.createElement("span", { style: { color: C.silver } }, "CLUB"))),
-            React.createElement("button", { className: "cc-tap", "aria-label": "Op\u00E7\u00F5es", "aria-expanded": profMenuOpen, onClick: () => setProfMenuOpen((v) => !v), style: { width: 44, height: 44, borderRadius: "50%", border: "none", background: profMenuOpen ? C.panel2 : "transparent", boxShadow: `inset 0 0 0 1px ${C.line2}`, color: C.silver, fontSize: 20, lineHeight: 1, cursor: "pointer", fontFamily: F.body } }, "\u22EF"),
-            profMenuOpen && React.createElement("div", { role: "menu", style: { position: "absolute", top: 52, right: 0, zIndex: 20, minWidth: 220, padding: 6, borderRadius: 16, background: C.panel, boxShadow: `inset 0 0 0 1px ${C.line2}`, display: "flex", flexDirection: "column" } },
-                [["Som das comemora\u00E7\u00F5es: " + (soundOn ? "ligado" : "desligado"), toggleSound], ["Ver como aluno", () => { setProfMenuOpen(false); switchRole("aluno"); }], profUnlocked && ["Bloquear \u00E1rea do professor", () => { setProfMenuOpen(false); lockProf(); }]].filter(Boolean).map(([l, fn]) => React.createElement("button", { key: l, role: "menuitem", className: "cc-tap", onClick: fn, style: { minHeight: 44, padding: "0 12px", border: "none", background: "none", borderRadius: 10, textAlign: "left", color: C.text, fontFamily: F.body, fontSize: 15, cursor: "pointer" } }, l)))),
+                React.createElement("img", { src: SIL_URL, alt: "", width: 40, height: 40, style: { width: 40, height: 40 } }),
+                React.createElement("div", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 22, letterSpacing: "0.02em", lineHeight: 1, color: C.text } }, "CANCIO ", React.createElement("span", { style: { color: C.silver } }, "CLUB"))),
+            React.createElement("button", { className: "cc-tap", "aria-label": "Op\u00E7\u00F5es", "aria-expanded": profMenuOpen, onClick: () => setProfMenuOpen((v) => !v), style: { width: 44, height: 44, borderRadius: 12, border: "none", background: profMenuOpen ? C.panel2 : "transparent", boxShadow: `inset 0 0 0 1px ${C.line2}`, color: C.silver, fontSize: 20, lineHeight: 1, cursor: "pointer", fontFamily: F.body } }, "\u22EF"),
+            profMenuOpen && React.createElement("div", { role: "menu", style: { position: "absolute", top: 52, right: 0, zIndex: 20, minWidth: 220, padding: 6, borderRadius: 14, background: C.panel, boxShadow: `inset 0 0 0 1px ${C.line2}`, display: "flex", flexDirection: "column" } },
+                [["Som das comemora\u00E7\u00F5es: " + (soundOn ? "ligado" : "desligado"), toggleSound], ["Ver como aluno", () => { setProfMenuOpen(false); switchRole("aluno"); }], profUnlocked && ["Bloquear \u00E1rea do professor", () => { setProfMenuOpen(false); lockProf(); }]].filter(Boolean).map(([l, fn]) => React.createElement("button", { key: l, role: "menuitem", className: "cc-tap", onClick: fn, style: { minHeight: 44, padding: "0 12px", border: "none", background: "none", borderRadius: 10, textAlign: "left", color: C.text, fontFamily: F.body, fontStretch: "87.5%", fontSize: 16, fontWeight: 600, cursor: "pointer" } }, l)))),
             null,
             role === "prof" && !profUnlocked && (React.createElement("div", { style: lockCard },
-                React.createElement("div", { style: { display: "inline-block", marginBottom: 20 } },
-                    React.createElement("img", { src: BALL_URL, alt: "", width: 64, height: 64, style: { display: "block" } })),
-                React.createElement("div", { style: { fontFamily: F.body, fontWeight: 700, fontSize: 11, letterSpacing: "0.16em", color: C.silver } }, "\u00C1REA DO PROFESSOR"),
-                React.createElement("div", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 24, marginTop: 6 } }, "ENTRAR"),
-                React.createElement("div", { style: { fontFamily: F.body, fontSize: 13, color: C.muted, marginTop: 8, lineHeight: 1.5 } }, "Digite sua senha de acesso."),
+                                React.createElement("div", { style: { fontFamily: F.display, fontWeight: 800, fontStretch: "75%", fontSize: 13, letterSpacing: "0.06em", color: C.muted } }, "\u00C1REA DO PROFESSOR"),
+                React.createElement("div", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 44, lineHeight: 1, marginTop: 6 } }, "ENTRAR"),
+                React.createElement("div", { style: { fontFamily: F.body, fontStretch: "87.5%", fontSize: 16, color: C.muted, marginTop: 10, lineHeight: 1.45 } }, "Digite sua senha de acesso."),
                 React.createElement("input", { type: "password", value: profKeyInput, onChange: (e) => { setProfKeyInput(e.target.value); setProfKeyErr(""); }, onKeyDown: (e) => e.key === "Enter" && !loginBusy && unlockProf(), placeholder: "senha", style: keyInput }),
                 profKeyErr && React.createElement("div", { style: keyErr }, profKeyErr),
                 React.createElement("button", { onClick: unlockProf, disabled: loginBusy, style: { minHeight: 44, ...keyBtn, cursor: loginBusy ? "default" : "pointer", opacity: loginBusy ? 0.7 : 1 } }, loginBusy ? "Buscando…" : "Entrar"),
-                React.createElement("button", { onClick: () => switchRole("aluno"), style: { minHeight: 44, display: "block", margin: "14px auto 0", fontFamily: F.body, fontSize: 13, color: C.muted, background: "none", border: "none", padding: 8, cursor: "pointer" } }, "\u2039 Sou aluno"))),
+                React.createElement("button", { onClick: () => switchRole("aluno"), style: { minHeight: 44, display: "block", margin: "14px auto 0", fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 15, color: C.muted, background: "none", border: "none", padding: 8, cursor: "pointer" } }, "\u2039 Sou aluno"))),
             role === "prof" && profUnlocked && (React.createElement(React.Fragment, null,
                 React.createElement("div", { style: { position: "fixed", left: 12, right: 12, bottom: "calc(16px + env(safe-area-inset-bottom))", zIndex: 91, maxWidth: 636, margin: "0 auto", display: "flex", flexDirection: "column" } },
                     demo && React.createElement(DemoPill, { onExit: exitDemo }),
-                    undo ? React.createElement(UndoPill, { key: undo.at, label: undo.label, startedAt: undo.at, onUndo: doUndo, onExpire: () => setUndo(null) }) : React.createElement("div", { style: { display: "flex", gap: 2, padding: 6, borderRadius: 16, background: C.panel, boxShadow: `inset 0 0 0 1px ${C.line}, 0 -16px 40px rgba(5,6,10,.9)` } },
+                    undo ? React.createElement(UndoPill, { key: undo.at, label: undo.label, startedAt: undo.at, onUndo: doUndo, onExpire: () => setUndo(null) }) : React.createElement("div", { style: { display: "flex", gap: 2, padding: 6, borderRadius: 18, background: C.panel, boxShadow: `inset 0 0 0 1px ${C.line}, 0 -16px 40px rgba(5,6,10,.9)` } },
                         [
                             ["alunos", "Alunos", () => { setProfTab("alunos"); setProfView("home"); setRendEx(null); setExpanded(null); }],
                             ["modelos", "Biblioteca", () => { setProfTab("modelos"); setExpanded(null); }],
-                            ["recados", React.createElement(React.Fragment, { key: "r" }, "Recados", unread > 0 && React.createElement("span", { style: { display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 16, height: 16, marginLeft: 6, borderRadius: 999, background: profTab === "recados" ? C.ink : C.warn, color: profTab === "recados" ? "#fff" : C.ink, fontFamily: F.mono, fontSize: 11, fontWeight: 700, padding: "0 4px" } }, unread)), () => { setProfTab("recados"); setExpanded(null); }],
+                            ["recados", React.createElement(React.Fragment, { key: "r" }, "Recados", unread > 0 && React.createElement("span", { style: { display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 16, height: 16, marginLeft: 6, borderRadius: 999, background: C.warn, color: C.ink, fontFamily: F.display, fontStretch: "75%", fontSize: 12, fontWeight: 900, padding: "0 4px" } }, unread)), () => { setProfTab("recados"); setExpanded(null); }],
                             ["mais", "Mais", () => { setProfTab("painel"); setExpanded(null); }],
                         ].map(([key, label, onClick]) => {
                             const active = key === "mais" ? (profTab === "painel" || profTab === "respostas" || profTab === "avisos") : key === "modelos" ? (profTab === "modelos" || profTab === "biblioteca") : profTab === key;
-                            return React.createElement("button", { key: key, className: "cc-tap", onClick, style: { minHeight: 44, flex: 1, fontFamily: F.display, fontWeight: active ? 700 : 600, fontSize: 13, padding: "11px 0", borderRadius: 16, border: "none", cursor: "pointer", color: active ? C.ink : C.muted, background: active ? C.text : "transparent" } }, label);
+                            return React.createElement("button", { key: key, className: "cc-tap", onClick, style: { minHeight: 48, flex: 1, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, padding: "0 2px", borderRadius: 12, border: "none", cursor: "pointer", color: active ? C.ink : C.muted, background: active ? C.text : "transparent" } }, label);
                         }))),
                 profTab === "alunos" && (React.createElement(React.Fragment, null,
                     (() => {
@@ -1872,7 +1889,7 @@ function CancioClub() {
                                 const planned = parseWeeklyTarget(s.freqWeekly) || trainingWds(wk, data.cardio && data.cardio[s.id]).size;
                                 const r = rosterById[s.id];
                                 const sess = ((data.sessions && data.sessions[s.id]) || []).filter((x) => x.date === todayISO()).slice(-1)[0];
-                                const sub = r ? (r.done ? "Treinou hoje" + (sess && sess.durationSec ? " \u00B7 " + fmtDur(sess.durationSec) : "") : r.workoutName + " hoje \u00B7 ainda n\u00E3o veio") : "\u00DAltimo treino " + st.last;
+                                const sub = r ? (r.done ? "Treinou hoje" + (sess && sess.durationSec ? ", " + fmtDur(sess.durationSec) : "") : r.workoutName + " hoje, ainda n\u00E3o veio") : "\u00DAltimo treino " + st.last;
                                 const unreadN = messages.filter((m) => m.studentId === s.id && !m.read && !m.fromProf).length;
                                 const newAnam = s.assessmentAt && Date.now() - new Date(s.assessmentAt).getTime() < 7 * 864e5;
                                 // só o que pede ação hoje — o alerta clínico é permanente e fica na ficha, senão ocupa a faixa pra sempre
@@ -1880,9 +1897,18 @@ function CancioClub() {
                                     s.deletionRequestedAt && { k: "LGPD", t: "Pediu exclus\u00E3o dos dados" },
                                     unreadN > 0 && { k: "RECADO", t: unreadN + (unreadN > 1 ? " recados sem resposta" : " recado sem resposta") },
                                     lastEffortFor(s.id) === "destruidor" && { k: "FADIGA", t: "\u00DAltimo treino veio como Destruidor" },
-                                    st.week === 0 && planned > 0 && { k: "SUMIDO", t: "Nenhum treino nos \u00FAltimos 7 dias" },
+                                    planned > 0 && (() => {
+                                        // sumido de verdade: 7 dias ou mais sem treinar (antes contava "nada nesta semana", e na segunda de manhã todo mundo virava sumido)
+                                        // último registro de qualquer tipo: treino finalizado, sessão ou cardio
+                                        const ch = [...((data.checkins && data.checkins[s.id]) || []), ...((data.sessions && data.sessions[s.id]) || []).map((x) => x && x.date), ...((data.cardioLog && data.cardioLog[s.id]) || []).map((x) => x && x.date)].filter((d) => typeof d === "string" && d);
+                                        const last = ch.reduce((a, b) => (b.slice(0, 10) > a ? b.slice(0, 10) : a), "");
+                                        const daysSince = (iso) => Math.floor((new Date(todayISO() + "T12:00:00") - new Date(String(iso).slice(0, 10) + "T12:00:00")) / 864e5);
+                                        if (last) { const n = daysSince(last); return n >= 7 && { k: "SUMIDO", t: "Sem treinar há " + n + " dias", days: n }; }
+                                        if (s.startDate && daysSince(s.startDate) < 7) return false;
+                                        return { k: "SUMIDO", t: "Ainda não registrou treino", days: 999 };
+                                    })(),
                                     reassessDue(s) && { k: "REAV", t: "Reavaliação vencida há " + Math.max(1, Math.floor((Date.now() - nextReassess(s)) / 864e5)) + (Math.floor((Date.now() - nextReassess(s)) / 864e5) > 1 ? " dias" : " dia") },
-                                    newAnam && { k: "ANAMNESE", t: "Respondeu a anamnese \u2014 vale revisar" },
+                                    newAnam && { k: "ANAMNESE", t: "Respondeu a anamnese, vale revisar" },
                                     (() => { const rl = s.reassessments || []; const lr = rl[rl.length - 1]; return lr && Date.now() - new Date(lr.date).getTime() < 7 * 864e5 && { k: "REAVALIA\u00C7\u00C3O", t: "Mandou peso e medidas novas" }; })(),
                                 ].filter(Boolean);
                                 const alert = reasons[0] ? { ...reasons[0], more: reasons.length - 1 } : null;
@@ -1911,32 +1937,31 @@ function CancioClub() {
                         const psAge = ps.assessment && ps.assessment.idade;
                         const header = React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 14 } },
                             React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } },
-                                React.createElement("button", { className: "cc-tap", onClick: () => { setProfView("home"); setRendEx(null); setExpanded(null); }, style: { minHeight: 44, padding: "0 10px 0 0", fontFamily: F.body, fontSize: 15, color: C.silver, background: "none", border: "none", cursor: "pointer" } }, "\u2039 Alunos")),
-                            React.createElement("div", { style: { position: "relative", overflow: "hidden", borderRadius: 16, background: C.panel, boxShadow: `inset 0 0 0 1px ${C.line2}`, padding: 16, display: "flex", gap: 14, alignItems: "center" } },
-                                React.createElement("img", { src: SIL_URL, alt: "", "aria-hidden": "true", style: { position: "absolute", right: -30, top: -30, width: 130, height: 130, opacity: 0.12, pointerEvents: "none" } }),
-                                React.createElement("div", { style: { width: 68, height: 68, borderRadius: "50%", flexShrink: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", background: ps.photo ? C.panel : "repeating-linear-gradient(135deg,#171B22 0 6px,#0E1015 6px 12px)", boxShadow: ps.photo ? "none" : `inset 0 0 0 1.5px ${C.line2}` } },
-                                    ps.photo ? React.createElement("img", { src: ps.photo, alt: "", style: { width: "100%", height: "100%", objectFit: "cover" } }) : React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontSize: 24, color: C.muted } }, (ps.name || "?").trim().charAt(0).toUpperCase())),
+                                React.createElement("button", { className: "cc-tap", onClick: () => { setProfView("home"); setRendEx(null); setExpanded(null); }, style: { minHeight: 44, padding: "0 10px 0 0", fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 15, color: C.text3, background: "none", border: "none", cursor: "pointer" } }, "\u2039 Alunos")),
+                            React.createElement("div", { style: { position: "relative", display: "flex", gap: 16, alignItems: "center", padding: "2px 0" } },
+                                React.createElement("div", { style: { width: 68, height: 68, borderRadius: "50%", flexShrink: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", background: C.raised, boxShadow: ps.photo ? "none" : `inset 0 0 0 1.5px ${C.line2}` } },
+                                    ps.photo ? React.createElement("img", { src: ps.photo, alt: "", style: { width: "100%", height: "100%", objectFit: "cover" } }) : React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 26, color: C.silver } }, (ps.name || "?").trim().charAt(0).toUpperCase())),
                                 React.createElement("div", { style: { position: "relative", minWidth: 0, display: "flex", flexDirection: "column", gap: 4 } },
-                                    React.createElement("span", { style: { fontFamily: F.body, fontWeight: 800, fontSize: 18, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, ps.name),
-                                    React.createElement("span", { style: { fontFamily: F.body, fontSize: 13, color: C.muted } }, [psAge && psAge + " anos", ps.goal, ps.freqWeekly].filter(Boolean).join(" \u00B7 ")),
-                                    React.createElement("span", { style: { fontFamily: F.body, fontSize: 13, color: C.muted } }, "c\u00F3digo " + ps.code + (ps.startDate ? " \u00B7 desde " + fmtDate(ps.startDate) : "")))),
+                                    React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 34, lineHeight: 1, textTransform: "uppercase", color: C.text, overflowWrap: "anywhere" } }, ps.name),
+                                    React.createElement("span", { style: { fontFamily: F.body, fontStretch: "87.5%", fontSize: 15, color: C.muted } }, [psAge && psAge + " anos", ps.goal, ps.freqWeekly].filter(Boolean).join(", ")),
+                                    React.createElement("span", { style: { fontFamily: F.body, fontStretch: "87.5%", fontSize: 15, color: C.muted } }, "C\u00F3digo " + ps.code + (ps.startDate ? ", desde " + fmtDate(ps.startDate) : "")))),
                             // arrumação (16/nov): as três ações da ficha à vista — puxar conversa, editar a ficha, ver os dados
                             React.createElement("div", { style: { display: "flex", gap: 8 } },
-                                React.createElement("button", { className: "cc-tap", onClick: () => { setInboxFocus(ps.id); setProfTab("recados"); markThreadRead(ps.id); window.scrollTo(0, 0); }, style: { flex: 1, minHeight: 44, borderRadius: 10, border: "none", fontFamily: F.body, fontWeight: 600, fontSize: 13, cursor: "pointer", background: "transparent", color: C.text, boxShadow: `inset 0 0 0 1px ${C.line2}` } }, "Recado"),
-                                React.createElement("button", { className: "cc-tap", onClick: () => { setDay((wk0 => (wk0[todayKey] || []).length ? todayKey : (DAYS.find((d) => (wk0[d.key] || []).length) || { key: todayKey }).key)((data.workouts && data.workouts[ps.id]) || {})); setExpanded(null); setProfViewMode("edit"); setFichaTab("treino"); window.scrollTo(0, 0); }, style: { flex: 1, minHeight: 44, borderRadius: 10, border: "none", fontFamily: F.body, fontWeight: 800, fontSize: 13, cursor: "pointer", background: C.text, color: C.ink } }, "Editar ficha"),
-                                React.createElement("button", { className: "cc-tap", onClick: () => { setFichaTab("ficha"); window.scrollTo(0, 0); }, style: { flex: 1, minHeight: 44, borderRadius: 10, border: "none", fontFamily: F.body, fontWeight: 600, fontSize: 13, cursor: "pointer", background: "transparent", color: C.text, boxShadow: `inset 0 0 0 1px ${C.line2}` } }, "Dados")),
+                                React.createElement("button", { className: "cc-tap", onClick: () => { setInboxFocus(ps.id); setProfTab("recados"); markThreadRead(ps.id); window.scrollTo(0, 0); }, style: { flex: 1, minHeight: 44, borderRadius: 10, border: "none", fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer", background: "transparent", color: C.text, boxShadow: `inset 0 0 0 1px ${C.line2}` } }, "Recado"),
+                                React.createElement("button", { className: "cc-tap", onClick: () => { setDay((wk0 => (wk0[todayKey] || []).length ? todayKey : (DAYS.find((d) => (wk0[d.key] || []).length) || { key: todayKey }).key)((data.workouts && data.workouts[ps.id]) || {})); setExpanded(null); setProfViewMode("edit"); setFichaTab("treino"); window.scrollTo(0, 0); }, style: { flex: 1, minHeight: 44, borderRadius: 10, border: "none", fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer", background: C.text, color: C.ink } }, "Editar ficha"),
+                                React.createElement("button", { className: "cc-tap", onClick: () => { setFichaTab("ficha"); window.scrollTo(0, 0); }, style: { flex: 1, minHeight: 44, borderRadius: 10, border: "none", fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer", background: "transparent", color: C.text, boxShadow: `inset 0 0 0 1px ${C.line2}` } }, "Dados")),
                             ps.clinicalAlert && React.createElement("button", { className: "cc-tap", onClick: () => setFichaTab("ficha"), style: { display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", minHeight: 44, borderRadius: 10, border: "none", background: "transparent", boxShadow: "inset 0 0 0 1px rgba(232,121,75,.4)", textAlign: "left", cursor: "pointer" } },
-                                React.createElement("span", { style: { fontFamily: F.body, fontWeight: 700, fontSize: 11, letterSpacing: "0.16em", color: C.warn, flexShrink: 0 } }, "SA\u00DADE"),
-                                React.createElement("span", { style: { flex: 1, minWidth: 0, fontFamily: F.body, fontSize: 13, color: "#C9D0DC", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, ps.clinicalAlert.split("\n")[0].replace(/^Triagem \(relatado pelo aluno\): /, "")),
+                                React.createElement("span", { style: { fontFamily: F.display, fontWeight: 800, fontStretch: "75%", fontSize: 13, letterSpacing: "0.06em", color: C.warn, flexShrink: 0 } }, "SA\u00DADE"),
+                                React.createElement("span", { style: { flex: 1, minWidth: 0, fontFamily: F.body, fontStretch: "87.5%", fontSize: 15, color: "#C9D0DC", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, ps.clinicalAlert.split("\n")[0].replace(/^Triagem \(relatado pelo aluno\): /, "")),
                                 React.createElement("span", { style: { color: "#7D8698" } }, "\u203A")));
                         const statB = (v, l) => React.createElement("span", null, React.createElement("b", { style: { fontFamily: F.display, fontWeight: 800, fontStretch: "75%", fontVariantNumeric: "tabular-nums", fontSize: 15, color: C.text } }, v), " " + l);
-                        const chips = [lastEffortFor(profId) === "destruidor" && "Fadiga \u00B7 \u00FAltimo treino Destruidor", !ps.ackAt && "Termo pendente"].filter(Boolean);
+                        const chips = [lastEffortFor(profId) === "destruidor" && "Fadiga, \u00FAltimo treino Destruidor", !ps.ackAt && "Termo pendente"].filter(Boolean);
                         // design v3 (4b): a ficha é uma página única (FichaV3); as telas completas (Editar, Rendimento,
                         // Volume, Dados) ganham só um "‹ Resumo" em vez da fileira de abas
                         const TAB_TITLE = { treino: "Editar ficha", rend: "Rendimento", volume: "Volume feito", ficha: "Dados do aluno" };
                         const tabs = fichaTab === "resumo" ? null : React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 14 } },
                             React.createElement("button", { className: "cc-tap", onClick: () => { setFichaTab("resumo"); setRendEx(null); setProfViewMode("edit"); window.scrollTo(0, 0); }, style: { minHeight: 44, padding: 0, border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 15, cursor: "pointer" } }, "‹ Resumo"),
-                            React.createElement("span", { style: { fontFamily: F.display, fontSize: 11, fontWeight: 800, fontStretch: "125%", letterSpacing: "0.14em", textTransform: "uppercase", color: C.text4 } }, (TAB_TITLE[fichaTab] || "") + " · " + String(ps.name || "").split(" ")[0]));
+                            React.createElement("span", { style: { fontFamily: F.display, fontSize: 11, fontWeight: 800, fontStretch: "75%", letterSpacing: "0.14em", textTransform: "uppercase", color: C.text4 } }, (TAB_TITLE[fichaTab] || "") + ", " + String(ps.name || "").split(" ")[0]));
                         let body = null;
                         const wkP = (data.workouts && data.workouts[profId]) || emptyWeek();
                         const allEx = []; DAYS.forEach((d) => (wkP[d.key] || []).forEach((e) => allEx.push({ ...e, _day: d.key })));
@@ -1944,28 +1969,29 @@ function CancioClub() {
                             body = React.createElement(FichaV3, {
                                 student: ps, week: wkP, dayNames: (data.dayNames && data.dayNames[profId]) || {}, sessions: profSessions, todayKey, cardio: (data.cardio && data.cardio[profId]) || {},
                                 rend: rendSummary({ exercises: allEx, checkins: (data.checkins && data.checkins[profId]) || [], startDate: ps.startDate, week: wkP, cardio: data.cardio && data.cardio[profId] }),
-                                onAula: () => { setDay(todayKey); setExpanded(null); setProfViewMode("aula"); setFichaTab("treino"); window.scrollTo(0, 0); },
+                                onAula: (k) => { setDay(typeof k === "string" && k ? k : todayKey); setExpanded(null); setProfViewMode("aula"); setFichaTab("treino"); window.scrollTo(0, 0); },
                                 onEdit: (k) => { setDay(k); setExpanded(null); setProfViewMode("edit"); setFichaTab("treino"); window.scrollTo(0, 0); },
                                 onOpenRend: () => { setRendEx(null); setFichaTab("rend"); window.scrollTo(0, 0); },
                                 onOpenVol: () => { setFichaTab("volume"); window.scrollTo(0, 0); },
+                                onLive: () => { setLiveStudentId(ps.id); setProfView("home"); setRendEx(null); setExpanded(null); window.scrollTo(0, 0); },
                                 blocks: [(() => {
                                     const ctx = buildGoalCtx(data, profId, todayISO()), evs = (ps.goals || []).map((g) => evalGoal(g, ctx));
                                     const open = evs.filter((e) => !e.done || e.monthly).sort((a, b) => b.pct - a.pct)[0], doneN = evs.filter((e) => e.done && !e.monthly).length;
-                                    return { kicker: "Metas · " + (evs.length ? evs.length + (doneN ? " · " + doneN + (doneN === 1 ? " batida" : " batidas") : "") : "nenhuma"), line: open ? open.title + " · " + Math.round(open.pct * 100) + "%" : evs.length ? "Todas batidas" : "Sugerir uma meta", sub: open ? open.missing : null, onOpen: () => setProfGoalsOpen(true) };
+                                    return { kicker: "Metas, " + (evs.length ? evs.length + (doneN ? ", " + doneN + (doneN === 1 ? " batida" : " batidas") : "") : "nenhuma"), line: open ? open.title + ", " + Math.round(open.pct * 100) + "%" : evs.length ? "Todas batidas" : "Sugerir uma meta", sub: open ? open.missing : null, onOpen: () => setProfGoalsOpen(true) };
                                 })(), (() => {
                                     const days = []; for (let i = 0; i < 7; i++) { const d = addDaysW(todayISO(), -i); const f = feelOf(data, profId, d); if (feelDone(f)) days.push({ d, f }); }
                                     if (!days.length) return null;
                                     const last = days[0], WDs = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
                                     const when = last.d === todayISO() ? "hoje" : WDs[new Date(last.d + "T12:00:00").getDay()] + " " + Number(last.d.slice(8)) + "/" + Number(last.d.slice(5, 7));
                                     const pain = days.filter((x) => x.f.dor === 2).length;
-                                    return { kicker: "Check-in · " + days.length + " de 7 dias", line: when + ": " + feelText(last.f), alert: last.f.dor === 2, sub: pain ? "dor forte em " + pain + (pain === 1 ? " dia" : " dias") + " na semana" : null };
+                                    return { kicker: "Check-in, " + days.length + " de 7 dias", line: when + ": " + feelText(last.f), alert: last.f.dor === 2, sub: pain ? "dor forte em " + pain + (pain === 1 ? " dia" : " dias") + " na semana" : null };
                                 })()],
-                                kcalLine: (() => { const k = kcalSummary(diary, bodyOf(ps), todayISO()); if (!k) return null; const n = (v) => Math.round(v).toLocaleString("pt-BR"); const parts = [k.week ? "~" + n(k.week) + " kcal em treinos nesta semana" : null, k.rest ? "~" + n(k.rest) + " kcal/dia em repouso" : null].filter(Boolean); return parts.length ? parts.join(" · ") + " (estimativa)" : null; })(),
-                                cardioBlock: (() => { const cl = cardioList(data, profId); if (!cl.length) return null; const m = cardioTotals(cl, todayISO()).month; const last = cl[0]; const WDs = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"]; const when = last.date === todayISO() ? "hoje" : WDs[new Date(last.date + "T12:00:00").getDay()] + " " + Number(last.date.slice(8)) + "/" + Number(last.date.slice(5, 7)); return { kicker: "Cardio · " + (m.count ? m.count + (m.count === 1 ? " atividade" : " atividades") + " no mês" : cl.length + " no histórico"), line: "Última: " + String(last.activity || "cardio").toLowerCase() + (cardioKm(last) ? " " + String(Math.round(cardioKm(last) * 100) / 100).replace(".", ",") + " km" : "") + " · " + when, onOpen: () => setProfCardioOpen(true) }; })(),
+                                kcalLine: (() => { const k = kcalSummary(diary, bodyOf(ps), todayISO()); if (!k) return null; const n = (v) => Math.round(v).toLocaleString("pt-BR"); const parts = [k.week ? "~" + n(k.week) + " kcal em treinos nesta semana" : null, k.rest ? "~" + n(k.rest) + " kcal/dia em repouso" : null].filter(Boolean); return parts.length ? parts.join(", ") + " (estimativa)" : null; })(),
+                                cardioBlock: (() => { const cl = cardioList(data, profId); if (!cl.length) return null; const m = cardioTotals(cl, todayISO()).month; const last = cl[0]; const WDs = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"]; const when = last.date === todayISO() ? "hoje" : WDs[new Date(last.date + "T12:00:00").getDay()] + " " + Number(last.date.slice(8)) + "/" + Number(last.date.slice(5, 7)); return { kicker: "Cardio, " + (m.count ? m.count + (m.count === 1 ? " atividade" : " atividades") + " no mês" : cl.length + " no histórico"), line: "Última: " + String(last.activity || "cardio").toLowerCase() + (cardioKm(last) ? " " + String(Math.round(cardioKm(last) * 100) / 100).replace(".", ",") + " km" : "") + ", " + when, onOpen: () => setProfCardioOpen(true) }; })(),
                             });
                         }
                         else if (fichaTab === "rend") {
-                            // design v3 (4c · 18a/18b): RendimentoV3 — lista por dia de treino e gráfico do exercício (rendEx)
+                            // design v3 (4c, 18a/18b): RendimentoV3 — lista por dia de treino e gráfico do exercício (rendEx)
                             body = React.createElement(RendimentoV3, { allEx, week: wkP, dayNames: (data.dayNames && data.dayNames[profId]) || {}, sessions: profSessions,
                                 rend: rendSummary({ exercises: allEx, checkins: (data.checkins && data.checkins[profId]) || [], startDate: ps.startDate, week: wkP, cardio: data.cardio && data.cardio[profId] }),
                                 exId: rendEx, onOpenEx: (id) => { setRendEx(id); window.scrollTo(0, 0); },
@@ -1993,14 +2019,14 @@ function CancioClub() {
                         return React.createElement("section", { style: { marginBottom: fichaTab === "treino" ? 14 : 26 } },
                             fichaTab === "resumo" && header,
                             fichaTab === "resumo" && React.createElement("div", { style: { display: "flex", gap: 18, marginTop: 12, fontFamily: F.body, fontSize: 13, color: C.muted } }, statB(streak, "seguidos"), statB(freqWeek, "semana"), statB(freqTotal, "total")),
-                            fichaTab === "resumo" && chips.length > 0 && React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 } }, chips.map((c) => React.createElement("span", { key: c, style: { fontFamily: F.body, fontSize: 11, color: C.warn, background: "transparent", boxShadow: "inset 0 0 0 1px rgba(232,121,75,.4)", borderRadius: 999, padding: "5px 10px" } }, c))),
-                            fichaTab === "resumo" && lastProfSession && lastProfSession.feedback && React.createElement("div", { style: { marginTop: 12, padding: "10px 12px", borderRadius: 10, background: C.panel, fontFamily: F.body, fontSize: 13, lineHeight: 1.45, color: "#C9D0DC" } }, "\u201C" + lastProfSession.feedback + "\u201D ", React.createElement("span", { style: { color: "#7D8698" } }, "\u00B7 " + fmtDate(lastProfSession.date))),
+                            fichaTab === "resumo" && chips.length > 0 && React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 } }, chips.map((c) => React.createElement("span", { key: c, style: { fontFamily: F.body, fontSize: 11, color: C.warn, background: "transparent", boxShadow: "inset 0 0 0 1px rgba(232,121,75,.4)", borderRadius: 10, padding: "5px 10px" } }, c))),
+                            fichaTab === "resumo" && lastProfSession && lastProfSession.feedback && React.createElement("div", { style: { marginTop: 12, padding: "10px 12px", borderRadius: 10, background: C.panel, fontFamily: F.body, fontSize: 13, lineHeight: 1.45, color: "#C9D0DC" } }, "\u201C" + lastProfSession.feedback + "\u201D ", React.createElement("span", { style: { color: "#7D8698" } }, ", " + fmtDate(lastProfSession.date))),
                             tabs,
                             body);
                     })(),
                     (profView === "home" && students.length > 0) || (profView === "aluno" && fichaTab !== "treino") ? null : students.length === 0 && loadingRoster ? React.createElement("div", { style: { display: "flex", flexDirection: "column" } }, [0, 1, 2, 3, 4].map((i) => React.createElement(SkeletonCard, { key: i }))) : students.length === 0 && rosterError ? React.createElement(PremiumEmptyState, { kind: "error", onRetry: () => fetchAllStudentsAfterAuth() }) : students.length === 0 ? React.createElement(PremiumEmptyState, { title: "Nenhum aluno ainda", sub: "Quem você cadastrar aparece aqui, com o treino da semana e o que precisa de atenção.", action: "Cadastrar aluno", onAction: () => setAddStudentOpen(true) }) : (React.createElement(React.Fragment, null,
                         profStudent && profStudent.obs && obsChip(profStudent.obs),
-                        // design v3 (4b · 28a): volume planejado da semana pela ativação, com a mudança desde que a edição abriu
+                        // design v3 (4b, 28a): volume planejado da semana pela ativação, com a mudança desde que a edição abriu
                         profStudent && profViewMode === "aula" && React.createElement("div", { style: { fontFamily: F.mono, fontSize: 11, color: C.muted, marginBottom: 14, lineHeight: 1.5 } },
                             "Registrando presencialmente em nome de ",
                             profStudent.name,
@@ -2026,8 +2052,8 @@ function CancioClub() {
                                         React.createElement("input", { value: libFilter, onChange: (e) => setLibFilter(e.target.value), placeholder: "filtrar\u2026", style: { width: "100%", boxSizing: "border-box", fontFamily: F.body, fontSize: 13, color: C.text, ...glassPanel, borderRadius: 10, padding: "8px 10px", outline: "none", marginBottom: 8 } }),
                                         React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 5, maxHeight: 200, overflowY: "auto" } }, library.filter((e) => e.name.toLowerCase().includes(libFilter.trim().toLowerCase())).map((e) => (React.createElement("button", { key: e.id, onClick: () => { setForm((fm) => ({ ...fm, name: e.name, url: e.url || "" })); setPickLib(false); setLibFilter(""); }, style: { minHeight: 44, textAlign: "left", fontFamily: F.body, fontSize: 15, color: C.text, background: C.panel, border: "none", borderRadius: 10, padding: "9px 11px", cursor: "pointer" } },
                                             e.name,
-                                            e.tag && React.createElement("span", { style: { fontFamily: F.mono, fontSize: 11, letterSpacing: "0.04em", color: C.ink, background: C.silver, borderRadius: 999, padding: "2px 7px", marginLeft: 7 } }, e.tag),
-                                            e.url ? React.createElement("span", { style: { fontFamily: F.mono, fontSize: 11, color: C.silver } }, " \u00B7 v\u00EDdeo") : "")))))))),
+                                            e.tag && React.createElement("span", { style: { fontFamily: F.mono, fontSize: 11, letterSpacing: "0.04em", color: C.ink, background: C.silver, borderRadius: 10, padding: "2px 7px", marginLeft: 7 } }, e.tag),
+                                            e.url ? React.createElement("span", { style: { fontFamily: F.mono, fontSize: 11, color: C.silver } }, ", v\u00EDdeo") : "")))))))),
                                 React.createElement(Field, { label: "Exerc\u00EDcio", type: "text", placeholder: "Ex.: Agachamento livre", value: form.name, onChange: (e) => setForm({ ...form, name: e.target.value }) }),
                                 React.createElement("div", { style: { marginTop: 12 } },
                                     React.createElement(CatalogPicker, { label: "Ligar ao cat\u00E1logo (volume por m\u00FAsculo)", value: form.catalogId, onChange: (v) => setForm({ ...form, catalogId: v }) })),
@@ -2075,15 +2101,15 @@ function CancioClub() {
                         profPhoto: data.profPhoto, onProfPhoto: demo ? undefined : (ph) => setData((p) => { const next = { ...p, profPhoto: ph }; syncGlobalToCloud(next); return next; }) },
                     React.createElement(React.Fragment, null,
                     React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" } },
-                        React.createElement("button", { onClick: exportData, style: { minHeight: 44, fontFamily: F.mono, fontSize: 13, color: C.ink, background: C.silver, border: "none", borderRadius: 10, padding: "11px 16px", cursor: "pointer" } }, "Exportar dados"),
-                        React.createElement("label", { style: { minHeight: 44, fontFamily: F.mono, fontSize: 13, color: C.silver, background: C.panel2, borderRadius: 10, padding: "11px 16px", cursor: "pointer" } },
+                        React.createElement("button", { onClick: exportData, style: { minHeight: 48, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, color: C.ink, background: C.text, border: "none", borderRadius: 10, padding: "0 16px", cursor: "pointer" } }, "Exportar dados"),
+                        React.createElement("label", { style: { minHeight: 48, display: "inline-flex", alignItems: "center", boxSizing: "border-box", fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, color: C.text, background: "transparent", boxShadow: `inset 0 0 0 1px ${C.line2}`, borderRadius: 10, padding: "0 16px", cursor: "pointer" } },
                             "Importar",
                             React.createElement("input", { type: "file", accept: "application/json", onChange: (e) => { importData(e.target.files[0]); e.target.value = ""; }, style: { display: "none" } }))),
-                    React.createElement("div", { style: { fontFamily: F.mono, fontSize: 11, color: C.muted, marginTop: 10, lineHeight: 1.5 } }, "Exporta tudo num arquivo .json. Importar substitui os dados atuais pelos do arquivo."),
-                    React.createElement("label", { style: { minHeight: 44, display: "inline-block", marginTop: 10, fontFamily: F.mono, fontSize: 13, color: C.muted, background: "none", border: `1px solid ${C.line}`, borderRadius: 10, padding: "9px 14px", cursor: "pointer" } },
+                    React.createElement("div", { style: { fontFamily: F.body, fontStretch: "87.5%", fontSize: 14, color: C.muted, marginTop: 10, lineHeight: 1.45 } }, "Exporta tudo num arquivo .json. Importar substitui os dados atuais pelos do arquivo."),
+                    React.createElement("label", { style: { minHeight: 48, display: "inline-flex", alignItems: "center", boxSizing: "border-box", marginTop: 14, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, color: C.silver, background: "none", boxShadow: `inset 0 0 0 1px ${C.line2}`, borderRadius: 10, padding: "0 14px", cursor: "pointer" } },
                         "Restaurar 1 aluno de um backup antigo",
                         React.createElement("input", { type: "file", accept: "application/json", onChange: (e) => { pickRestoreFile(e.target.files[0]); e.target.value = ""; }, style: { display: "none" } })),
-                    React.createElement("div", { style: { fontFamily: F.mono, fontSize: 11, color: C.muted, marginTop: 6, lineHeight: 1.5 } }, "Pra recuperar um aluno removido sem mexer nos outros — não substitui nada."),
+                    React.createElement("div", { style: { fontFamily: F.body, fontStretch: "87.5%", fontSize: 14, color: C.muted, marginTop: 8, lineHeight: 1.45 } }, "Pra recuperar um aluno removido sem mexer nos outros. Não substitui nada."),
                     restorePicker && React.createElement("div", { style: { marginTop: 10, ...glassPanel, borderRadius: 16, padding: 14 } },
                         React.createElement("div", { style: { fontFamily: F.mono, fontSize: 11, letterSpacing: "0.06em", color: C.muted, marginBottom: 8 } }, "Quem restaurar deste backup?"),
                         React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 6 } }, restorePicker.candidates.map((s) => React.createElement("button", { key: s.id, onClick: () => restoreStudentFromBackup(s.id), style: { minHeight: 44, textAlign: "left", fontFamily: F.body, fontSize: 13, color: C.text, background: C.panel2, border: "none", borderRadius: 10, padding: "10px 12px", cursor: "pointer" } }, s.name))),
@@ -2096,7 +2122,7 @@ function CancioClub() {
                     React.createElement("div", { "aria-hidden": "true", style: { position: "fixed", inset: 0, background: "radial-gradient(60% 34% at 50% 22%, rgba(198,210,228,.12), transparent 70%)", pointerEvents: "none" } }),
                     React.createElement("div", { style: { position: "relative", display: "flex", alignItems: "center", gap: 14, marginTop: "clamp(16px, 9vh, 96px)" } },
                         React.createElement("img", { src: SIL_URL, alt: "", width: 84, height: 84, style: { width: 84, height: 84 } }),
-                        React.createElement("div", { style: { display: "flex", flexDirection: "column", fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 38, letterSpacing: "-0.01em" } }, React.createElement("span", { style: { lineHeight: "35px" } }, "CANCIO"), React.createElement("span", { style: { lineHeight: "35px", color: C.silver } }, "CLUB"))),
+                        React.createElement("div", { style: { display: "flex", flexDirection: "column", fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 38, letterSpacing: "-0.01em" } }, React.createElement("span", { style: { lineHeight: "35px" } }, "CANCIO"), React.createElement("span", { style: { lineHeight: "35px", color: C.silver } }, "CLUB"))),
                     React.createElement("div", { style: { fontFamily: F.body, fontSize: 13, color: codeErr ? C.warn : C.muted, marginTop: "auto", paddingTop: "clamp(12px, 3.5vh, 28px)", textAlign: "center" } }, loginBusy ? "Buscando sua ficha\u2026" : codeErr ? "C\u00F3digo n\u00E3o encontrado. Confira com seu professor." : "Digite o c\u00F3digo que o professor te passou"),
                     React.createElement("div", { style: { display: "flex", gap: 10, marginTop: 12 } }, boxes),
                     React.createElement(ForgotCode, null), // design v4 (46a): Esqueci o código
@@ -2105,10 +2131,10 @@ function CancioClub() {
             })(),
             // esqueleto do que está prestes a aparecer (resumo + treino), em vez de deixar a tela
             // parada enquanto a Edge Function busca o aluno pelo código
-            // ===== aluno · design v3 (fase 2): abas Hoje / Treino / Recados / Perfil (TabBarV3) =====
+            // ===== aluno, design v3 (fase 2): abas Hoje / Treino / Recados / Perfil (TabBarV3) =====
             role === "aluno" && alunoStudent && (React.createElement(React.Fragment, null,
                 // troca de aba com um esmaecer curto (só opacidade: transform quebraria as barras fixas)
-                React.createElement("div", { key: "aba-" + (alunoTab === "diario" ? "diario" : alunoTab), className: "cc-tab-in" },
+                React.createElement("div", { key: "aba-" + (alunoTab === "diario" ? "diario" : alunoTab) },
                 alunoTab === "hoje" && React.createElement(HojeV3, {
                     student: alunoStudent, greetWord, weekLine: weeklyLine, streak, todayKey, dayKey: hojeKey, dayDate: todayISO(),
                     feel: feelOf(data, alunoId, todayISO()), onFeel: setFeel, weekly: weeklyAluno,
@@ -2120,7 +2146,7 @@ function CancioClub() {
                         const names = new Set((((data.workouts || {})[alunoId] || {})[hojeKey] || []).map((e) => String(e.name || "").trim().toLowerCase()));
                         const ev = (alunoStudent.goals || []).map((g) => evalGoal(g, goalCtxAluno)).filter((e) => (e.type === "carga" || e.type === "reps") && !e.done && names.has(String(e.goal.exercise || "").trim().toLowerCase())).sort((a, b) => b.pct - a.pct)[0];
                         if (!ev) return null;
-                        return { pct: Math.round(ev.pct * 100), text: ev.missing.charAt(0).toUpperCase() + ev.missing.slice(1) + " pra meta", sub: "Hoje tem " + ev.goal.exercise + " · meta " + ev.targetTxt, onOpen: () => { setProfileStart({ view: "metas", goal: ev.id }); setProfileKey((n) => n + 1); setProfileOpen(true); } };
+                        return { pct: Math.round(ev.pct * 100), exercise: ev.goal.exercise, line: "Meta " + ev.targetTxt + ". " + ev.missing.charAt(0).toUpperCase() + ev.missing.slice(1) + ".", text: ev.missing.charAt(0).toUpperCase() + ev.missing.slice(1) + " pra meta", sub: "Hoje tem " + ev.goal.exercise + ", meta " + ev.targetTxt, onOpen: () => { setProfileStart({ view: "metas", goal: ev.id }); setProfileKey((n) => n + 1); setProfileOpen(true); } };
                     })(),
                     sessions: (data.sessions || {})[alunoId] || [], recovery: ((data.recoveryLog || {})[alunoId] || {})[todayISO()] || { hydration: false, sleep: false, mobility: false },
                     onToggleRecovery: toggleRecovery, onCloseRest: () => finalizeWorkout("descanso", { dayKey: todayKey }), onSwapDay: swapHoje, onBuild: () => (myItems.length ? setMyOpen(true) : setBuild({ key: null, mode: "save" })), myItems, onTogether: () => setTogetherOpen(true), togetherCount: togetherDays(alunoTogether).length,
@@ -2133,34 +2159,37 @@ function CancioClub() {
                     onShare: shareTodaySession,
                     onCardio: () => setCardioLive({ type: "corrida" }),
                     onOpenRecados: () => setAlunoTab("recados"),
+                    onOpenPerfil: () => { setProfileStart(null); setProfileOpen(true); },
                     banners: React.createElement(React.Fragment, null,
                         // domingo (47b): "Sua semana fechou" abre o Resumo da semana
-                        todayKey === "dom" && (() => { const ws = weekSummary({ week, sessions: (data.sessions || {})[alunoId] || [], weeklyTarget }); if (!ws.done) return null; return React.createElement("button", { key: "semana", type: "button", onClick: () => setWeekOpen(true), style: { position: "relative", marginTop: 18, width: "100%", padding: "12px 14px", borderRadius: 20, border: "none", background: "rgba(46,51,61,0.82)", display: "flex", gap: 12, alignItems: "flex-start", textAlign: "left", cursor: "pointer", color: C.text, fontFamily: F.body } },
+                        todayKey === "dom" && (() => { const ws = weekSummary({ week, sessions: (data.sessions || {})[alunoId] || [], weeklyTarget }); if (!ws.done) return null; return React.createElement("button", { key: "semana", type: "button", onClick: () => setWeekOpen(true), style: { position: "relative", width: "100%", padding: "12px 14px", borderRadius: 14, border: "none", background: "rgba(46,51,61,0.82)", display: "flex", gap: 12, alignItems: "flex-start", textAlign: "left", cursor: "pointer", color: C.text, fontFamily: F.body } },
                             React.createElement("span", { style: { flex: "none", width: 38, height: 38, borderRadius: 10, background: C.bg, display: "flex", alignItems: "center", justifyContent: "center" } }, React.createElement("img", { src: SIL_URL, alt: "", style: { width: 30, height: 30 } })),
                             React.createElement("span", { style: { flex: 1, display: "flex", flexDirection: "column", gap: 2 } }, React.createElement("span", { style: { fontSize: 15, fontWeight: 700 } }, "Sua semana fechou"), React.createElement("span", { style: { fontSize: 15, color: "#E3E8F0" } }, ws.done + " de " + (ws.planned || ws.done) + " treinos" + (ws.records.length ? " e " + ws.records.length + (ws.records.length === 1 ? " recorde" : " recordes") : "") + ". Veja o resumo."))); })(),
                         // dias 1 a 7 (frente 4): "Seu outubro no Club" abre a retrospectiva do mês que fechou
                         new Date().getDate() <= 7 && (() => { const lm = lastMonthOf(); const k = "cancio:retro:" + lm.year + "-" + (lm.month + 1); let seen = false; try { seen = localStorage.getItem(k) === "1"; } catch (e) { } if (seen) return null; const ms = monthSummary({ week, sessions: (data.sessions || {})[alunoId] || [], ...lm }); if (!ms.count) return null;
-                            return React.createElement("button", { key: "mes", type: "button", className: "cc-tap", onClick: () => { try { localStorage.setItem(k, "1"); } catch (e) { } setMonthOpen(lm); }, style: { position: "relative", marginTop: 18, width: "100%", padding: "12px 14px", borderRadius: 20, border: "none", background: "rgba(46,51,61,0.82)", display: "flex", gap: 12, alignItems: "flex-start", textAlign: "left", cursor: "pointer", color: C.text, fontFamily: F.body } },
+                            return React.createElement("button", { key: "mes", type: "button", className: "cc-tap", onClick: () => { try { localStorage.setItem(k, "1"); } catch (e) { } setMonthOpen(lm); }, style: { position: "relative", width: "100%", padding: "12px 14px", borderRadius: 14, border: "none", background: "rgba(46,51,61,0.82)", display: "flex", gap: 12, alignItems: "flex-start", textAlign: "left", cursor: "pointer", color: C.text, fontFamily: F.body } },
                                 React.createElement("span", { style: { flex: "none", width: 38, height: 38, borderRadius: 10, background: C.bg, display: "flex", alignItems: "center", justifyContent: "center" } }, React.createElement(Icon, { name: "calendar", size: 22, color: C.text2 })),
                                 React.createElement("span", { style: { flex: 1, display: "flex", flexDirection: "column", gap: 2 } }, React.createElement("span", { style: { fontSize: 15, fontWeight: 700 } }, "Seu " + ms.label + " no Club"), React.createElement("span", { style: { fontSize: 15, color: "#E3E8F0" } }, ms.count + (ms.count === 1 ? " treino" : " treinos") + (ms.records.length ? " e " + ms.records.length + (ms.records.length === 1 ? " recorde" : " recordes") : "") + ". Veja a retrospectiva."))); })(),
-                        reassessDue(alunoStudent) && React.createElement("button", { className: "cc-tap", onClick: () => setReassessOpen(true), style: { position: "relative", width: "100%", minHeight: 56, display: "flex", alignItems: "center", gap: 12, textAlign: "left", padding: "4px 0 4px 14px", marginTop: 20, borderRadius: 0, border: "none", background: "none", boxShadow: "inset 2px 0 0 #C6D2E4", color: C.text, cursor: "pointer" } },
+                        reassessDue(alunoStudent) && React.createElement("button", { className: "cc-tap", onClick: () => setReassessOpen(true), style: { position: "relative", width: "100%", minHeight: 64, display: "flex", alignItems: "center", gap: 12, textAlign: "left", padding: "12px 14px", borderRadius: 14, border: "none", background: "none", boxShadow: "inset 0 0 0 1px " + C.line, color: C.text, cursor: "pointer", fontFamily: F.body, fontStretch: "87.5%" } },
+                            React.createElement("span", { "aria-hidden": "true", style: { flex: "none", width: 8, height: 8, borderRadius: "50%", background: C.silver } }),
                             React.createElement("div", { style: { flex: 1 } },
-                                React.createElement("div", { style: { fontFamily: F.body, fontWeight: 700, fontSize: 15 } }, "Hora da reavaliação"),
-                                React.createElement("div", { style: { fontFamily: F.body, fontSize: 13, color: C.muted, marginTop: 2 } }, "Peso e medidas, 2 minutos. Seu professor compara com o início.")),
-                            React.createElement("span", { style: { flex: "none", fontFamily: F.body, fontWeight: 800, fontSize: 13, color: C.bg, background: C.text, borderRadius: 999, padding: "9px 14px" } }, "Fazer")),
+                                React.createElement("div", { style: { fontWeight: 800, fontSize: 17 } }, "Reavaliação disponível"),
+                                React.createElement("div", { style: { fontSize: 13, color: C.muted, marginTop: 2 } }, "Peso e medidas, leva 2 minutos.")),
+                            React.createElement("span", { style: { flex: "none", fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 15, letterSpacing: "0.04em", textTransform: "uppercase", color: C.silver } }, "Fazer")),
                         // o aluno vê só a observação do professor: os trechos que a anamnese acrescenta em `obs`
                         // ("... (relatado pelo aluno): ...") são anotação pro professor, escrita na 3ª pessoa
-                        alunoObs && React.createElement("div", { style: { position: "relative", marginTop: 20 } }, obsChip(alunoObs))),
+                        alunoObs && React.createElement("div", { style: { position: "relative" } }, obsChip(alunoObs))),
                 }),
                 alunoTab === "diario" && React.createElement("div", { style: { paddingBottom: 110 } },
                     React.createElement(BackButton, { onClick: () => setAlunoTab("hoje"), label: "Hoje", style: { marginBottom: 8 } }),
                     React.createElement(DiaryCalendar, { diary: diary, records: records, month: diaryMonth, onMonthChange: changeDiaryMonth, onShare: role === "aluno" ? shareSession : null })),
                 alunoTab === "recados" && React.createElement("div", { id: "cc-chat" },
-                    React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 18 } },
-                        React.createElement(PersonAvatar, { photo: data.profPhoto, name: "Prof Cancio", size: 44 }),
-                        React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 4 } },
-                            React.createElement("div", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 30, lineHeight: 1 } }, "RECADOS"),
-                            React.createElement("div", { style: { fontFamily: F.body, fontSize: 13, color: C.text3 } }, "Conversa com o Prof. Cancio"))),
+                    // cabeçalho preso no topo enquanto a conversa rola (21/dez)
+                    React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 60, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, margin: "0 -20px 18px", padding: "calc(env(safe-area-inset-top, 0px) + 12px) 20px 12px", background: C.bg, boxShadow: "inset 0 -1px 0 " + C.line } },
+                        React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 6 } },
+                            React.createElement("div", { style: { fontFamily: F.display, fontSize: 13, fontWeight: 800, fontStretch: "75%", letterSpacing: "0.06em", textTransform: "uppercase", color: C.text3 } }, "Conversa com o Prof. Cancio"),
+                            React.createElement("h1", { style: { margin: 0, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 40, lineHeight: 1 } }, "RECADOS")),
+                        React.createElement(PersonAvatar, { photo: data.profPhoto, name: "Prof Cancio", size: 48 })),
                     React.createElement(StudentMessages, { other: { name: "Prof Cancio", photo: data.profPhoto }, pinned: alunoStudent.pinnedNote ? alunoStudent.pinnedNote.text : null, messages: messages.filter((m) => m.studentId === alunoId), onSend: (t) => { markProfRead(alunoId); sendMessage(t); },
                         extra: (m) => { if (!m.goalSuggest) return null; const have = (alunoStudent.goals || []).some((g) => g.id === m.goalSuggest.id);
                             return React.createElement("button", { type: "button", disabled: have, onClick: () => acceptGoal(m.goalSuggest), style: { minHeight: 44, padding: "0 16px", borderRadius: 12, border: "none", background: have ? "transparent" : C.text, boxShadow: have ? "inset 0 0 0 1px " + C.line : "none", color: have ? C.text3 : C.bg, fontFamily: F.body, fontSize: 14, fontWeight: 700, cursor: have ? "default" : "pointer" } }, have ? "★ Está nas suas metas" : "Aceitar meta: " + titleOf(m.goalSuggest)); } })),
@@ -2198,7 +2227,7 @@ function CancioClub() {
                             key: day + "|" + dayDate, list, dayDate, title: String(dayName || dayFull || "Treino").split("·")[0].trim().toUpperCase(),
                             workoutStart, save: { syncedAt, syncing, online }, dayDone, canFinalize: hasLoggedSomething || dayDone,
                             bottomOffset: tabsHidden ? 0 : 84,
-                            onPickDay: () => setDayEntryOpen(true),
+                            onPickDay: () => setDayEntryOpen(true), sound: soundOn,
                             onAddLoad: addLoad, onSkipSet: skipSetFor, onMessage: (t) => { markProfRead(alunoId); sendMessage(t); },
                             restrictionOf: (name) => restrictionFor(name, alunoStudent, "aluno"),
                             onFinalize: () => {

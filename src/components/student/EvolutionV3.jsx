@@ -74,7 +74,7 @@ function Chart({ pts }) {
             <line x1={x(i0)} x2={x(i0)} y1={T - 6} y2={H - B} stroke={C.text4} strokeWidth="1" strokeDasharray="3 3" />
             {pts.map((p, i) => <circle key={p.date} cx={x(i)} cy={y(p.load)} r={i === i0 ? 6 : p.pr ? 4 : 2.5} fill={p.pr || i === i0 ? "#F2F5FA" : C.bg} stroke={p.pr || i === i0 ? "#F2F5FA" : C.text3} strokeWidth="1.5" />)}
             <text x={tipX} y={14} textAnchor="middle" fontSize="13" fontWeight="800" fill={C.text} fontFamily="Archivo, system-ui">{kg(p0.load) + " kg" + (p0.reps ? " × " + p0.reps : "")}</text>
-            <text x={tipX} y={27} textAnchor="middle" fontSize="10" fill={C.text3} fontFamily="Archivo, system-ui">{dShort(p0.date) + (p0.pr && i0 > 0 ? " · recorde" : "")}</text>
+            <text x={tipX} y={27} textAnchor="middle" fontSize="10" fill={C.text3} fontFamily="Archivo, system-ui">{dShort(p0.date) + (p0.pr && i0 > 0 ? ", recorde" : "")}</text>
             <text x={L} y={H - 6} fontSize="10" fill={C.text4} fontFamily="Archivo, system-ui">{dShort(pts[0].date)}</text>
             <text x={W - R} y={H - 6} textAnchor="end" fontSize="10" fill={C.text4} fontFamily="Archivo, system-ui">{dShort(pts[pts.length - 1].date)}</text>
         </svg>
@@ -93,7 +93,7 @@ function ExercisePicker({ series, current, onPick, onClose }) {
             <div role="dialog" aria-label="Escolher exercício" onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 560, maxHeight: "82vh", display: "flex", flexDirection: "column", background: C.panel, borderRadius: "24px 24px 0 0", paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
                 <div style={{ padding: "16px 16px 10px", display: "flex", flexDirection: "column", gap: 10 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <span style={{ fontFamily: F.display, fontSize: 18, fontWeight: 900, fontStretch: "125%" }}>EXERCÍCIOS</span>
+                        <span style={{ fontFamily: F.display, fontSize: 18, fontWeight: 900, fontStretch: "75%" }}>EXERCÍCIOS</span>
                         <button type="button" onClick={onClose} style={{ minHeight: 44, padding: "0 4px", border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 15, cursor: "pointer" }}>Fechar</button>
                     </div>
                     {series.length > 8 && <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar exercício" aria-label="Buscar exercício" style={{ height: 44, boxSizing: "border-box", padding: "0 12px", borderRadius: 12, border: "none", outline: "none", background: C.bg, boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.body, fontSize: 16 }} />}
@@ -107,7 +107,7 @@ function ExercisePicker({ series, current, onPick, onClose }) {
                                 return (
                                     <button key={x.name} type="button" onClick={() => onPick(x.name)} aria-pressed={on} style={{ minHeight: 52, display: "flex", alignItems: "center", gap: 10, padding: "0 4px", border: "none", background: "none", boxShadow: `inset 0 -1px 0 ${C.line}`, color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
                                         <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: on ? 800 : 600 }}>{x.name}</span>
-                                        <span style={{ fontSize: 13, color: C.text3, fontVariantNumeric: "tabular-nums" }}>{kg(x.pts.reduce((m, p) => Math.max(m, p.load), 0))} kg{x.gain > 0 ? " · +" + kg(x.gain) : ""}</span>
+                                        <span style={{ fontSize: 13, color: C.text3, fontVariantNumeric: "tabular-nums" }}>{kg(x.pts.reduce((m, p) => Math.max(m, p.load), 0))} kg{x.gain > 0 ? ", +" + kg(x.gain) : ""}</span>
                                         {on && <Icon name="check" size={16} color={C.text} />}
                                     </button>
                                 );
@@ -139,14 +139,14 @@ function EvolutionV3({ week, initial }) {
                     <span style={KICKER}>{s.group}</span>
                     <span style={{ fontSize: 20, fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</span>
                 </span>
-                {series.length > 1 && <span style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 6, minHeight: 36, padding: "0 12px", borderRadius: 999, boxShadow: `inset 0 0 0 1px ${C.outline}`, fontSize: 13, fontWeight: 700, color: C.text2 }}>{series.length + " exercícios"}<Icon name="caretDown" size={14} /></span>}
+                {series.length > 1 && <span style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 6, minHeight: 36, padding: "0 12px", borderRadius: 10, boxShadow: `inset 0 0 0 1px ${C.outline}`, fontSize: 13, fontWeight: 700, color: C.text2 }}>{series.length + " exercícios"}<Icon name="caretDown" size={14} /></span>}
             </button>
             {picking && <ExercisePicker series={series} current={s.name} onPick={(n) => { setName(n); setPicking(false); }} onClose={() => setPicking(false)} />}
             <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                     <span style={KICKER}>Recorde</span>
                     <span style={{ fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 56, lineHeight: 0.9, fontVariantNumeric: "tabular-nums" }}>{kg(best.load)}<span style={{ fontSize: 22, color: C.text3, fontWeight: 700 }}> kg</span></span>
-                    <span style={{ fontSize: 13, color: C.text3 }}>{(best.reps ? "× " + best.reps + " · " : "") + dShort(best.date)}</span>
+                    <span style={{ fontSize: 13, color: C.text3 }}>{(best.reps ? "× " + best.reps + ", " : "") + dShort(best.date)}</span>
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, paddingBottom: 2 }}>
                     <span style={{ fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 28, color: gain > 0 ? C.text : C.text3, fontVariantNumeric: "tabular-nums" }}>{gain > 0 ? "+" + kg(gain) + " kg" : "="}</span>
@@ -155,10 +155,10 @@ function EvolutionV3({ week, initial }) {
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                 <Chart pts={s.pts} />
-                <span style={{ fontSize: 11, color: C.text3, textAlign: "center" }}>{s.pts.length > 1 ? "Toque ou arraste no gráfico · ponto cheio = recorde" : "Mais um treino e a linha aparece"}</span>
+                <span style={{ fontSize: 11, color: C.text3, textAlign: "center" }}>{s.pts.length > 1 ? "Toque ou arraste no gráfico, ponto cheio = recorde" : "Mais um treino e a linha aparece"}</span>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", padding: "14px 0", boxShadow: `inset 0 1px 0 ${C.line}, inset 0 -1px 0 ${C.line}` }}>
-                {[[String(s.pts.length), s.pts.length === 1 ? "treino" : "treinos"], [kg(last.load) + " kg", "último · " + dShort(last.date)], [last.volume > 0 ? (last.volume >= 1000 ? kg(Math.round(last.volume / 100) / 10) + " t" : kg(Math.round(last.volume)) + " kg") : "—", "volume no último"]].map(([v, l], i) => (
+                {[[String(s.pts.length), s.pts.length === 1 ? "treino" : "treinos"], [kg(last.load) + " kg", "último, " + dShort(last.date)], [last.volume > 0 ? (last.volume >= 1000 ? kg(Math.round(last.volume / 100) / 10) + " t" : kg(Math.round(last.volume)) + " kg") : "—", "volume no último"]].map(([v, l], i) => (
                     <div key={l} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, textAlign: "center", padding: "0 6px", boxShadow: i ? `inset 1px 0 0 ${C.line}` : "none" }}>
                         <span style={{ fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 22, fontVariantNumeric: "tabular-nums" }}>{v}</span>
                         <span style={{ fontSize: 11, color: C.text3 }}>{l}</span>
@@ -173,7 +173,7 @@ function EvolutionV3({ week, initial }) {
                         <div key={p.date} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 52, boxShadow: `inset 0 -1px 0 ${C.line}` }}>
                             <span style={{ width: 56, flex: "none", fontSize: 13, color: C.text3 }}>{dShort(p.date)}</span>
                             <span style={{ flex: 1, fontSize: 16, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{kg(p.load)} kg{p.reps ? <span style={{ color: C.text3, fontWeight: 500 }}> × {p.reps}</span> : null}</span>
-                            {p.pr && i > 0 && <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: C.bg, background: C.text, borderRadius: 999, padding: "3px 8px" }}>RECORDE</span>}
+                            {p.pr && i > 0 && <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: C.bg, background: C.text, borderRadius: 10, padding: "3px 8px" }}>RECORDE</span>}
                             <span style={{ width: 64, flex: "none", textAlign: "right", fontSize: 13, fontWeight: 700, color: d > 0 ? C.text : C.text4, fontVariantNumeric: "tabular-nums" }}>{prev ? (d > 0 ? "+" : d < 0 ? "−" : "") + (d ? kg(Math.abs(d)) + " kg" : "igual") : ""}</span>
                         </div>
                     );

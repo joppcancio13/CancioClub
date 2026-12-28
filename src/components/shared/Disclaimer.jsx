@@ -16,7 +16,7 @@ function Disclaimer({ onAccept }) {
         React.createElement("div", { style: { flex: 1, width: "100%", maxWidth: 540, margin: "0 auto", boxSizing: "border-box", padding: "calc(env(safe-area-inset-top) + 64px) 22px 24px", display: "flex", flexDirection: "column", gap: 18 } },
             React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 6 } },
                 React.createElement("span", { style: { fontFamily: F.body, fontWeight: 700, fontSize: 11, letterSpacing: "0.16em", color: C.silver } }, "ANTES DE COMEÇAR"),
-                React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 30, lineHeight: 1, color: C.text } }, "TRÊS COMBINADOS")),
+                React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 30, lineHeight: 1, color: C.text } }, "TRÊS COMBINADOS")),
             React.createElement("div", null, POINTS.map(([t, s], i) => React.createElement("div", { key: i, style: { display: "grid", gridTemplateColumns: "30px 1fr", gap: 12, padding: "16px 0", borderTop: `1px solid ${C.line}` } },
                 React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontVariantNumeric: "tabular-nums", fontSize: 24, color: C.silver } }, String(i + 1).padStart(2, "0")),
                 React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 4 } },

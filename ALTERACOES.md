@@ -446,3 +446,7 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - **Figurinhas:** Números, Pastilhas e Rota saem recortadas (antes era uma folha 1080×1920 quase vazia); Pastilhas com letra maior; sobre a foto, tudo fica na parte de baixo pra não cobrir o rosto. Novo "Tirar foto" pra voltar ao sem fundo.
   Arquivos: share/ShareStudio.jsx, share/cardFormats.js (novo)
 - Cache v95.
+
+## v96 — cards da v95 junto com o visual novo (A2)
+- A v95 foi publicada a partir de uma cópia sem o visual A2 (PRs 2 a 11, de 21/dez) e tirou esse visual do ar por alguns minutos em 28/dez. Esta versão junta os dois.
+- Cache v96.

@@ -22,7 +22,7 @@ function QuickRepliesV3({ replies, onChange, onBack }) {
     return (
         <div style={{ display: "flex", flexDirection: "column", color: C.text, fontFamily: F.body }}>
             <button type="button" onClick={onBack} style={{ alignSelf: "flex-start", minHeight: 44, padding: 0, border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 15, cursor: "pointer" }}>‹ Mais</button>
-            <span style={{ fontFamily: F.display, fontSize: 30, fontWeight: 900, fontStretch: "125%", lineHeight: 1 }}>RESPOSTAS RÁPIDAS</span>
+            <span style={{ fontFamily: F.display, fontSize: 30, fontWeight: 900, fontStretch: "75%", lineHeight: 1 }}>RESPOSTAS RÁPIDAS</span>
             <span style={{ marginTop: 8, fontSize: 15, color: C.text3, lineHeight: 1.45 }}>Aparecem na conversa com o aluno. Quando o último recado dele é sobre uma série, entram as do primeiro grupo.</span>
             {GROUPS.map(([g, label]) => (
                 <div key={g} style={{ marginTop: 22, display: "flex", flexDirection: "column" }}>
@@ -44,7 +44,7 @@ function QuickRepliesV3({ replies, onChange, onBack }) {
                         <input autoFocus value={edit.text} onChange={(e) => setEdit({ ...edit, text: e.target.value })} onBlur={save} onKeyDown={(e) => e.key === "Enter" && save()} placeholder="Escreva a resposta" aria-label="Nova resposta"
                             style={{ marginTop: 8, minHeight: 48, padding: "0 12px", borderRadius: 10, border: "none", outline: "none", background: C.panel, color: C.text, fontFamily: F.body, fontSize: 15 }} />
                     )}
-                    <button type="button" onClick={() => setEdit({ g, i: null, text: "" })} style={{ marginTop: 8, alignSelf: "flex-start", minHeight: 44, padding: "0 14px", borderRadius: 999, border: "none", background: C.panel, color: C.text, fontFamily: F.body, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>+ Nova resposta</button>
+                    <button type="button" onClick={() => setEdit({ g, i: null, text: "" })} style={{ marginTop: 8, alignSelf: "flex-start", minHeight: 44, padding: "0 14px", borderRadius: 10, border: "none", background: C.panel, color: C.text, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer" }}>+ Nova resposta</button>
                 </div>
             ))}
         </div>

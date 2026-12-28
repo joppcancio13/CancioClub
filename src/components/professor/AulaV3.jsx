@@ -4,7 +4,7 @@ import { haptic } from "../../utils/misc";
 import { parseReps, sortedHistory } from "../../utils/workout";
 import { describe } from "../student/WorkoutV3";
 
-// Modo aula — design v3 (README · Professor 6, 20b): o professor registra pelo próprio celular, um
+// Modo aula — design v3 (README, Professor 6, 20b): o professor registra pelo próprio celular, um
 // exercício por vez, vendo a sessão passada série a série e anotando a técnica (vai pro histórico do
 // aluno, em `techNotes` do dia). Barra de baixo: registrar → próximo exercício → encerrar e salvar.
 
@@ -14,7 +14,7 @@ const WDL = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const kicker = KICKER;
 const colLabel = COL_LABEL;
 const num = { fontVariantNumeric: "tabular-nums" };
-const divider = { background: `linear-gradient(to right,${C.line},${C.line} calc(100% - 48px),transparent) no-repeat bottom/100% 1px` };
+const divider = { borderBottom: `1px solid ${C.line}` };
 const br = (v) => String(Math.round(v * 10) / 10).replace(".", ",");
 const mmss = (sec) => { const s = Math.max(0, Math.floor(sec)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 const dateShort = (iso) => { const [y, m, d] = iso.split("-").map(Number); return WDL[new Date(y, m - 1, d).getDay()] + " " + d + " " + MO[m - 1]; };
@@ -23,7 +23,7 @@ function Stepper({ value, unit, onMinus, onPlus, label }) {
     return (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 56, borderRadius: 10, background: C.raised }}>
             <button type="button" aria-label={"Diminuir " + label} onClick={() => { haptic("tick"); onMinus(); }} style={{ width: 48, height: 56, border: "none", background: "none", fontSize: 22, color: C.text3, cursor: "pointer" }}>−</button>
-            <span style={{ display: "flex", flexDirection: "column", alignItems: "center" }}><span style={{ fontFamily: F.display, fontSize: 24, fontWeight: 900, fontStretch: "110%", lineHeight: 1, ...num }}>{br(value)}</span><span style={{ fontSize: 11, color: C.text3 }}>{unit}</span></span>
+            <span style={{ display: "flex", flexDirection: "column", alignItems: "center" }}><span style={{ fontFamily: F.display, fontSize: 24, fontWeight: 900, fontStretch: "75%", lineHeight: 1, ...num }}>{br(value)}</span><span style={{ fontSize: 11, color: C.text3 }}>{unit}</span></span>
             <button type="button" aria-label={"Aumentar " + label} onClick={() => { haptic("tick"); onPlus(); }} style={{ width: 48, height: 56, border: "none", background: "none", fontSize: 22, color: C.text3, cursor: "pointer" }}>+</button>
         </div>
     );
@@ -59,7 +59,7 @@ function AulaV3({ list, dayDate, studentName, restrictionOf, onAddLoad, onTech, 
         <div role="dialog" aria-modal="true" aria-label="Modo aula" style={{ position: "fixed", inset: 0, zIndex: 99, background: C.bg, color: C.text, fontFamily: F.body, overflowY: "auto" }}>
             <div style={{ maxWidth: 620, margin: "0 auto", paddingTop: "calc(16px + env(safe-area-inset-top, 0px))", paddingBottom: 260, paddingLeft: "max(20px, env(safe-area-inset-left, 0px))", paddingRight: "max(20px, env(safe-area-inset-right, 0px))" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <span style={{ ...kicker, flex: 1, color: C.text2, ...num }}>Modo aula · {String(studentName || "").split(" ")[0]} · {mmss((now - started) / 1000)}</span>
+                    <span style={{ ...kicker, flex: 1, color: C.text2, ...num }}>Modo aula, {String(studentName || "").split(" ")[0]}, {mmss((now - started) / 1000)}</span>
                     <button type="button" onClick={onExit} style={{ minHeight: 44, padding: 0, border: "none", background: "none", color: C.text4, fontFamily: F.body, fontSize: 15, cursor: "pointer" }}>Sair</button>
                 </div>
                 <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 10 }}>
@@ -67,14 +67,14 @@ function AulaV3({ list, dayDate, studentName, restrictionOf, onAddLoad, onTech, 
                     <span style={{ flex: 1, textAlign: "center", fontSize: 13, color: C.text3, ...num }}>{i + 1} de {rows.length}</span>
                     <button type="button" aria-label="Próximo exercício" disabled={i >= rows.length - 1} onClick={() => setI(i + 1)} style={{ width: 36, height: 36, marginRight: -8, border: "none", background: "none", fontSize: 18, color: i >= rows.length - 1 ? C.dim : C.text3, cursor: "pointer" }}>›</button>
                 </div>
-                <div style={{ marginTop: 8, fontFamily: F.display, fontSize: 24, fontWeight: 900, fontStretch: "125%", lineHeight: 1.05 }}>{r.ex.name}</div>
+                <div style={{ marginTop: 8, fontFamily: F.display, fontSize: 24, fontWeight: 900, fontStretch: "75%", lineHeight: 1.05 }}>{r.ex.name}</div>
                 <span style={{ display: "block", marginTop: 6, fontSize: 13, color: C.text3, ...num }}>
-                    Alvo {r.alvo} · descanso {mmss(r.rest)}
+                    Alvo {r.alvo}, descanso {mmss(r.rest)}
                     {restr && <span style={{ marginLeft: 8, color: C.accent, fontWeight: 700 }}>● {restr.region}</span>}
                 </span>
 
                 <div style={{ marginTop: 16, padding: "12px 0", borderTop: `1px solid ${C.line}`, borderBottom: `1px solid ${C.line}`, display: "flex", flexDirection: "column", gap: 8 }}>
-                    <span style={{ ...kicker }}>{past ? "Sessão passada · " + dateShort(past.date) : "Primeira vez deste exercício"}</span>
+                    <span style={{ ...kicker }}>{past ? "Sessão passada, " + dateShort(past.date) : "Primeira vez deste exercício"}</span>
                     {past && (
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 8 }}>
                             {r.sets.map((s) => { const e = past.entries.find((x) => x.setId === s.id); return (
@@ -104,12 +104,12 @@ function AulaV3({ list, dayDate, studentName, restrictionOf, onAddLoad, onTech, 
                     })}
                 </div>
 
-                <div style={{ ...kicker, marginTop: 14, color: C.text4 }}>Técnica · vai pro histórico do aluno</div>
+                <div style={{ ...kicker, marginTop: 14, color: C.text4 }}>Técnica, vai pro histórico do aluno</div>
                 <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", gap: 6 }}>
                     {[...TECH, ...techNotes.filter((t) => !TECH.includes(t))].map((t) => { const on = techNotes.includes(t); return (
-                        <button key={t} type="button" aria-pressed={on} onClick={() => toggleTech(t)} style={{ minHeight: 44, padding: "0 12px", borderRadius: 999, border: "none", background: on ? C.text : "transparent", color: on ? C.bg : C.text, boxShadow: on ? "none" : `inset 0 0 0 1px ${C.outline}`, fontFamily: F.body, fontSize: 13, fontWeight: on ? 700 : 400, cursor: "pointer" }}>{t}</button>
+                        <button key={t} type="button" aria-pressed={on} onClick={() => toggleTech(t)} style={{ minHeight: 44, padding: "0 12px", borderRadius: 10, border: "none", background: on ? C.text : "transparent", color: on ? C.bg : C.text, boxShadow: on ? "none" : `inset 0 0 0 1px ${C.outline}`, fontFamily: F.body, fontSize: 13, fontWeight: on ? 700 : 400, cursor: "pointer" }}>{t}</button>
                     ); })}
-                    {techDraft == null && <button type="button" onClick={() => setTechDraft("")} style={{ minHeight: 44, padding: "0 12px", borderRadius: 999, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.body, fontSize: 13, cursor: "pointer" }}>+ Escrever</button>}
+                    {techDraft == null && <button type="button" onClick={() => setTechDraft("")} style={{ minHeight: 44, padding: "0 12px", borderRadius: 10, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.body, fontSize: 13, cursor: "pointer" }}>+ Escrever</button>}
                 </div>
                 {techDraft != null && (
                     <input autoFocus value={techDraft} onChange={(e) => setTechDraft(e.target.value)} placeholder="Observação e Enter" aria-label="Observação de técnica"
@@ -124,7 +124,7 @@ function AulaV3({ list, dayDate, studentName, restrictionOf, onAddLoad, onTech, 
                     {cur && draft ? (
                         <>
                             <div style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "0 4px" }}>
-                                <span style={{ ...colLabel, color: C.text2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.ex.name.toUpperCase()} · {cur.label}</span>
+                                <span style={{ ...colLabel, color: C.text2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.ex.name.toUpperCase()}, {cur.label}</span>
                                 <span style={{ ...colLabel, flex: "none" }}>{r.sets.indexOf(cur) + 1} DE {r.sets.length}</span>
                             </div>
                             <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 8 }}>

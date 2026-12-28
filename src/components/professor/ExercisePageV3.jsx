@@ -9,8 +9,8 @@ import { describe } from "../student/WorkoutV3";
 import { CatalogPicker } from "../shared/CatalogPicker";
 
 // Exercício aberto — design v4 (42b): página própria ao tocar na linha do Editar ficha.
-// Topo com "DIA · 02 DE 06", nome e ativações por grupo; abas Prescrição | Histórico; ações no pé:
-// Trocar exercício · Vídeo · Duplicar · Tirar da ficha. O subir/descer saiu daqui (arrastar na lista).
+// Topo com "DIA, 02 DE 06", nome e ativações por grupo; abas Prescrição | Histórico; ações no pé:
+// Trocar exercício, Vídeo, Duplicar, Tirar da ficha. O subir/descer saiu daqui (arrastar na lista).
 
 const KN = { warmup: ["Aquec.", PILL_V3.warmup], recon: ["Reconh.", PILL_V3.recon], working: ["Válida", PILL_V3.working] };
 const ORD = ["warmup", "recon", "working"];
@@ -25,7 +25,7 @@ function ExercisePageV3({ ex, idx, total, dayShort, onBack, onUpdate, onSwap, on
     const [name, setName] = useState(null); // rascunho do nome
     const [note, setNote] = useState(ex.note || "");
     const entry = ex.catalogId ? exerciseCatalog[ex.catalogId] : null;
-    const act = entry ? Object.entries(groupActivation(entry)).sort((a, b) => b[1] - a[1]).map(([g, v]) => g + " " + fmtVol(v)).join(" · ") : "Fora da conta de volume";
+    const act = entry ? Object.entries(groupActivation(entry)).sort((a, b) => b[1] - a[1]).map(([g, v]) => g + " " + fmtVol(v)).join(", ") : "Fora da conta de volume";
     const plan = Array.isArray(ex.setPlan) && ex.setPlan.length ? ex.setPlan : [];
     const sug = describe(ex, "9999-12-31").sets; // carga sugerida de cada série (a da última sessão)
     const commit = (np) => { const wr = (np.find((s) => !NON_COUNTING_KINDS.has(s.kind)) || {}).reps || ex.reps || "10"; onUpdate({ setPlan: np, sets: np.filter((s) => !NON_COUNTING_KINDS.has(s.kind)).length || np.length, reps: wr, planAt: Date.now() }); };
@@ -40,7 +40,7 @@ function ExercisePageV3({ ex, idx, total, dayShort, onBack, onUpdate, onSwap, on
     const gain = first && lastH && hist.length > 1 ? Math.round((lastH.s.load - first.s.load) * 10) / 10 : null;
     const pts = hist.slice(-12).map((x) => x.s.load);
     const spark = (() => { if (pts.length < 2) return ""; const mn = Math.min(...pts), mx = Math.max(...pts), sp = mx - mn || 1; return pts.map((v, i) => ((i / (pts.length - 1)) * 346 + 2).toFixed(1) + "," + (82 - ((v - mn) / sp) * 72).toFixed(1)).join(" "); })();
-    const dLabel = (iso) => { const d = new Date(iso + "T12:00:00"); return ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][d.getDay()] + " · " + d.getDate() + " " + MO[d.getMonth()]; };
+    const dLabel = (iso) => { const d = new Date(iso + "T12:00:00"); return ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][d.getDay()] + ", " + d.getDate() + " " + MO[d.getMonth()]; };
 
     const actBtn = (label, onClick, color, icon) => (
         <button type="button" onClick={onClick} style={{ flex: 1, minWidth: 0, minHeight: 64, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 14, border: "none", background: C.panel, color: color || C.text, fontFamily: F.body, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
@@ -54,16 +54,16 @@ function ExercisePageV3({ ex, idx, total, dayShort, onBack, onUpdate, onSwap, on
             <div style={{ maxWidth: 620, margin: "0 auto", boxSizing: "border-box", padding: "calc(12px + env(safe-area-inset-top, 0px)) 20px 120px", display: "flex", flexDirection: "column", gap: 10 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <button type="button" onClick={onBack} aria-label="Voltar" style={{ minHeight: 44, padding: "0 10px 0 0", border: "none", background: "none", color: C.text3, fontSize: 20, cursor: "pointer" }}>‹</button>
-                    <span style={KICKER}>{dayShort + " · " + String(idx + 1).padStart(2, "0") + " de " + String(total).padStart(2, "0")}</span>
+                    <span style={KICKER}>{dayShort + ", " + String(idx + 1).padStart(2, "0") + " de " + String(total).padStart(2, "0")}</span>
                 </div>
                 {name === null
-                    ? <button type="button" onClick={() => setName(ex.name)} aria-label="Renomear" style={{ alignSelf: "flex-start", padding: 0, border: "none", background: "none", color: C.text, textAlign: "left", fontFamily: F.display, fontSize: 26, fontWeight: 900, fontStretch: "110%", lineHeight: 1.1, cursor: "pointer" }}>{ex.name.toUpperCase()}</button>
+                    ? <button type="button" onClick={() => setName(ex.name)} aria-label="Renomear" style={{ alignSelf: "flex-start", padding: 0, border: "none", background: "none", color: C.text, textAlign: "left", fontFamily: F.display, fontSize: 26, fontWeight: 900, fontStretch: "75%", lineHeight: 1.1, cursor: "pointer" }}>{ex.name.toUpperCase()}</button>
                     : <input autoFocus value={name} onChange={(e) => setName(e.target.value)} onBlur={() => { const v = name.trim(); if (v && v !== ex.name) onUpdate({ name: v }); setName(null); }} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} aria-label="Nome do exercício" style={{ ...inp, fontFamily: F.display, fontSize: 22, fontWeight: 900 }} />}
                 <button type="button" onClick={() => setLinkOpen(!linkOpen)} style={{ alignSelf: "flex-start", padding: 0, minHeight: 32, border: "none", background: "none", color: entry ? C.text2 : C.accent, fontFamily: F.body, fontSize: 13, textAlign: "left", cursor: "pointer" }}>{act + " ›"}</button>
                 {linkOpen && <CatalogPicker label="Conta no volume como" value={ex.catalogId || ""} exerciseName={ex.name} onChange={(v) => { onUpdate({ catalogId: v || undefined }); setLinkOpen(false); }} />}
 
-                <div role="tablist" style={{ marginTop: 6, display: "flex", padding: 4, borderRadius: 999, background: C.panel, alignSelf: "flex-start" }}>
-                    {[["presc", "Prescrição"], ["hist", "Histórico"]].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} style={{ minHeight: 40, padding: "0 16px", borderRadius: 999, border: "none", background: tab === k ? C.text : "transparent", color: tab === k ? C.bg : C.text3, fontFamily: F.body, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>{l}</button>)}
+                <div role="tablist" style={{ marginTop: 6, display: "flex", padding: 4, borderRadius: 10, background: C.panel, alignSelf: "flex-start" }}>
+                    {[["presc", "Prescrição"], ["hist", "Histórico"]].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} style={{ minHeight: 40, padding: "0 16px", borderRadius: 10, border: "none", background: tab === k ? C.text : "transparent", color: tab === k ? C.bg : C.text3, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer" }}>{l}</button>)}
                 </div>
 
                 {tab === "presc" && (
@@ -80,8 +80,8 @@ function ExercisePageV3({ ex, idx, total, dayShort, onBack, onUpdate, onSwap, on
                             </div>
                         ))}
                         <div style={{ display: "flex", gap: 8 }}>
-                            <button type="button" onClick={addSet} style={{ flex: 1, minHeight: 48, borderRadius: 12, border: "none", background: C.panel, color: C.text, fontFamily: F.body, fontSize: 15, fontWeight: 700, cursor: "pointer" }}>+ Série</button>
-                            <button type="button" onClick={rmSet} disabled={plan.length <= 1} style={{ flex: 1, minHeight: 48, borderRadius: 12, border: "none", background: C.panel, color: plan.length > 1 ? C.text : C.text4, fontFamily: F.body, fontSize: 15, fontWeight: 700, cursor: "pointer" }}>− Série</button>
+                            <button type="button" onClick={addSet} style={{ flex: 1, minHeight: 48, borderRadius: 12, border: "none", background: C.panel, color: C.text, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 15, cursor: "pointer" }}>+ Série</button>
+                            <button type="button" onClick={rmSet} disabled={plan.length <= 1} style={{ flex: 1, minHeight: 48, borderRadius: 12, border: "none", background: C.panel, color: plan.length > 1 ? C.text : C.text4, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 15, cursor: "pointer" }}>− Série</button>
                         </div>
                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                             <span style={{ ...KICKER, flex: 1 }}>Descanso das válidas</span>

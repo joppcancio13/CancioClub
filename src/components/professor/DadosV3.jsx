@@ -5,7 +5,7 @@ import { ccConfirm } from "../../utils/confirm";
 import { AssessmentSummary } from "../assessment/AssessmentSummary";
 import { ReassessmentHistory } from "../student/Reassessment";
 
-// Dados do aluno — design v3 (README · Professor 9, protótipo 26c): resumo de leitura com o alerta
+// Dados do aluno — design v3 (README, Professor 9, protótipo 26c): resumo de leitura com o alerta
 // clínico privado fixo no topo; tocar num bloco abre uma gaveta com escolhas prontas; a exclusão (LGPD)
 // só aparece quando o aluno pede. Substitui o antigo formulário aberto (FichaEditor).
 // Só é usado na visão do professor — o alerta clínico nunca chega aqui pelo lado do aluno.
@@ -38,7 +38,7 @@ function Sheet({ title, onClose, onSave, children }) {
                     <button type="button" onClick={onClose} style={{ minHeight: 44, padding: 0, border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 15, cursor: "pointer" }}>Fechar</button>
                 </div>
                 {children}
-                <button type="button" onClick={onSave} style={{ marginTop: 4, height: 52, borderRadius: 16, border: "none", background: C.text, color: C.bg, fontFamily: F.body, fontWeight: 800, fontSize: 15, cursor: "pointer" }}>Salvar</button>
+                <button type="button" onClick={onSave} style={{ marginTop: 4, height: 52, borderRadius: 16, border: "none", background: C.text, color: C.bg, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 15, cursor: "pointer" }}>Salvar</button>
             </div>
         </div>
     );
@@ -62,7 +62,7 @@ function DadosV3({ student: st, onSave, onPrint, onDelete, archives = [], onArch
             : { obs: t(d.obs) };
         haptic("confirm"); onSave(patch); setSheet(null);
     };
-    const freqLabel = [/^\d+\s*x/i.test(st.freqWeekly || "") ? num(st.freqWeekly) + "x" : st.freqWeekly, /^\d+\s*min/i.test(st.targetDuration || "") ? num(st.targetDuration) + " min" : st.targetDuration].filter(Boolean).join(" · ");
+    const freqLabel = [/^\d+\s*x/i.test(st.freqWeekly || "") ? num(st.freqWeekly) + "x" : st.freqWeekly, /^\d+\s*min/i.test(st.targetDuration || "") ? num(st.targetDuration) + " min" : st.targetDuration].filter(Boolean).join(", ");
     const cells = [
         ["OBJETIVO", st.goal || "—", "goal"],
         ["FREQUÊNCIA", freqLabel || "—", "freq"],
@@ -74,23 +74,23 @@ function DadosV3({ student: st, onSave, onPrint, onDelete, archives = [], onArch
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: 14, color: C.text }}>
             <button type="button" onClick={() => open("nome")} aria-label="Editar nome" style={{ alignSelf: "flex-start", padding: 0, border: "none", background: "none", color: C.text, textAlign: "left", cursor: "pointer" }}>
-                <span style={{ display: "block", fontFamily: F.display, fontSize: 26, fontWeight: 900, fontStretch: "125%", lineHeight: 1.05, overflowWrap: "anywhere" }}>{String(st.name || "").toUpperCase()}</span>
+                <span style={{ display: "block", fontFamily: F.display, fontSize: 26, fontWeight: 900, fontStretch: "75%", lineHeight: 1.05, overflowWrap: "anywhere" }}>{String(st.name || "").toUpperCase()}</span>
                 <span style={{ display: "block", marginTop: 4, fontSize: 13, color: C.text3 }}>{"código " + st.code}</span>
             </button>
 
             {st.deletionRequestedAt && onDelete && (
                 <div style={{ borderRadius: 16, boxShadow: `inset 0 0 0 1px ${C.accentLine}`, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 6 }}>
-                    <span style={{ ...kicker, color: C.accent }}>PEDIDO DE EXCLUSÃO · LGPD</span>
+                    <span style={{ ...kicker, color: C.accent }}>PEDIDO DE EXCLUSÃO, LGPD</span>
                     <span style={{ fontSize: 13, lineHeight: 1.5, color: C.text2 }}>{first + " pediu em " + new Date(st.deletionRequestedAt).toLocaleDateString("pt-BR") + ". A lei pede resposta em até 15 dias. Se quiser guardar algo, baixe o PDF antes."}</span>
                     <button type="button" onClick={async () => { if (await ccConfirm("Todos os dados serão apagados. Não dá pra desfazer.", { title: "Apagar " + st.name + "?", ok: "Apagar", danger: true })) onDelete(); }}
-                        style={{ alignSelf: "flex-start", minHeight: 44, marginTop: 4, padding: "0 16px", borderRadius: 10, border: "none", background: C.accent, color: C.bg, fontFamily: F.body, fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Apagar aluno e dados</button>
+                        style={{ alignSelf: "flex-start", minHeight: 44, marginTop: 4, padding: "0 16px", borderRadius: 10, border: "none", background: C.accent, color: C.bg, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer" }}>Apagar aluno e dados</button>
                 </div>
             )}
 
             <button type="button" onClick={() => open("alerta")} style={{ display: "flex", gap: 12, alignItems: "flex-start", padding: "14px 16px", borderRadius: 16, border: "none", background: C.panel, boxShadow: st.clinicalAlert ? `inset 0 0 0 1px ${C.accentLine}` : "none", color: C.text, textAlign: "left", cursor: "pointer" }}>
                 <svg width="18" height="18" viewBox="0 0 256 256" aria-hidden="true" style={{ flex: "none", marginTop: 1, color: st.clinicalAlert ? C.accent : C.text4 }}><path fill="none" stroke="currentColor" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" d="M48 88h160a8 8 0 0 1 8 8v112a8 8 0 0 1-8 8H48a8 8 0 0 1-8-8V96a8 8 0 0 1 8-8ZM88 88V56a40 40 0 0 1 80 0v32" /></svg>
                 <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
-                    <span style={{ ...kicker, color: st.clinicalAlert ? C.accent : C.text4 }}>ALERTA · SÓ VOCÊ VÊ</span>
+                    <span style={{ ...kicker, color: st.clinicalAlert ? C.accent : C.text4 }}>ALERTA, SÓ VOCÊ VÊ</span>
                     {alertLines.length ? alertLines.map((l, i) => <span key={i} style={{ fontSize: 15, lineHeight: 1.4 }}>{l}</span>) : <span style={{ fontSize: 15, color: C.text4 }}>Nenhuma restrição anotada. Toque pra anotar.</span>}
                 </span>
             </button>
@@ -100,7 +100,7 @@ function DadosV3({ student: st, onSave, onPrint, onDelete, archives = [], onArch
                     <button key={l} type="button" disabled={!k} onClick={() => (k === "anam" ? setAnamOpen(true) : open(k))}
                         style={{ minWidth: 0, minHeight: 72, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 6, padding: "12px 14px", borderRadius: 14, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.line}`, color: C.text, textAlign: "left", cursor: k ? "pointer" : "default" }}>
                         <span style={kicker}>{l}</span>
-                        <span style={{ fontSize: 16, fontWeight: 700, fontStretch: "110%", fontVariantNumeric: "tabular-nums", minWidth: 0, overflowWrap: "anywhere", lineHeight: 1.25 }}>{typeof v === "string" ? v.split("/").join("/​") : v}</span>
+                        <span style={{ fontSize: 16, fontWeight: 700, fontStretch: "75%", fontVariantNumeric: "tabular-nums", minWidth: 0, overflowWrap: "anywhere", lineHeight: 1.25 }}>{typeof v === "string" ? v.split("/").join("/​") : v}</span>
                     </button>
                 ))}
             </div>
@@ -115,8 +115,8 @@ function DadosV3({ student: st, onSave, onPrint, onDelete, archives = [], onArch
                 const old = [...archives].sort((a, b) => (a.date < b.date ? 1 : -1));
                 const since = old[0] ? old[0].date : st.startDate;
                 const fmt = (iso) => (iso ? new Date(iso.length === 10 ? iso + "T12:00:00" : iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "");
-                const info = (a) => { const days = Object.values(a.week || {}).filter((l) => Array.isArray(l) && l.length).length; const ex = Object.values(a.week || {}).reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0); return days + (days === 1 ? " dia · " : " dias · ") + ex + (ex === 1 ? " exercício" : " exercícios"); };
-                const items = [{ id: "cur", label: "Fase atual", sub: since ? "desde " + fmt(since) : "a ficha de agora", cur: true }, ...old.map((a) => ({ id: a.id, label: a.label, sub: "guardada em " + fmt(a.date) + " · " + info(a), a }))];
+                const info = (a) => { const days = Object.values(a.week || {}).filter((l) => Array.isArray(l) && l.length).length; const ex = Object.values(a.week || {}).reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0); return days + (days === 1 ? " dia, " : " dias, ") + ex + (ex === 1 ? " exercício" : " exercícios"); };
+                const items = [{ id: "cur", label: "Fase atual", sub: since ? "desde " + fmt(since) : "a ficha de agora", cur: true }, ...old.map((a) => ({ id: a.id, label: a.label, sub: "guardada em " + fmt(a.date) + ", " + info(a), a }))];
                 return (
                     <div style={{ display: "flex", flexDirection: "column" }}>
                         <span style={{ ...kicker, marginBottom: 8 }}>FASES</span>
@@ -131,11 +131,11 @@ function DadosV3({ student: st, onSave, onPrint, onDelete, archives = [], onArch
                                         <span style={{ display: "block", fontSize: 15, fontWeight: it.cur ? 800 : 600 }}>{it.label}</span>
                                         <span style={{ display: "block", fontSize: 13, color: C.text3 }}>{it.sub}</span>
                                     </button>
-                                    {it.cur && <button type="button" onClick={onArchive} style={{ alignSelf: "flex-start", marginTop: 6, minHeight: 44, padding: "0 14px", borderRadius: 999, border: "none", background: "transparent", boxShadow: "inset 0 0 0 1px #3A404C", color: C.text, fontFamily: F.body, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>Arquivar e começar nova fase</button>}
+                                    {it.cur && <button type="button" onClick={onArchive} style={{ alignSelf: "flex-start", marginTop: 6, minHeight: 44, padding: "0 14px", borderRadius: 10, border: "none", background: "transparent", boxShadow: "inset 0 0 0 1px #3A404C", color: C.text, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer" }}>Arquivar e começar nova fase</button>}
                                     {open && (
                                         <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
-                                            <button type="button" onClick={() => { setFaseOpen(null); onRestoreArchive(it.a); }} style={{ minHeight: 44, padding: "0 16px", borderRadius: 999, border: "none", background: C.text, color: C.bg, fontFamily: F.body, fontSize: 13, fontWeight: 800, cursor: "pointer" }}>Restaurar</button>
-                                            <button type="button" onClick={() => { setFaseOpen(null); onDeleteArchive(it.id); }} style={{ minHeight: 44, padding: "0 16px", borderRadius: 999, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.accentLine}`, color: C.accent, fontFamily: F.body, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>Apagar</button>
+                                            <button type="button" onClick={() => { setFaseOpen(null); onRestoreArchive(it.a); }} style={{ minHeight: 44, padding: "0 16px", borderRadius: 10, border: "none", background: C.text, color: C.bg, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer" }}>Restaurar</button>
+                                            <button type="button" onClick={() => { setFaseOpen(null); onDeleteArchive(it.id); }} style={{ minHeight: 44, padding: "0 16px", borderRadius: 10, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.accentLine}`, color: C.accent, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer" }}>Apagar</button>
                                         </div>
                                     )}
                                 </div>
@@ -146,7 +146,7 @@ function DadosV3({ student: st, onSave, onPrint, onDelete, archives = [], onArch
             })()}
 
             {onPrint && (
-                <button type="button" onClick={onPrint} style={{ minHeight: 48, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 10, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text2, fontFamily: F.body, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+                <button type="button" onClick={onPrint} style={{ minHeight: 48, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 10, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text2, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, cursor: "pointer" }}>
                     <svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="18" strokeLinecap="round" strokeLinejoin="round" d="M128 40v128M80 120l48 48 48-48M40 208h176" /></svg>
                     Ficha e anamnese em PDF
                 </button>
@@ -154,7 +154,7 @@ function DadosV3({ student: st, onSave, onPrint, onDelete, archives = [], onArch
 
             {st.assessment && (
                 <div style={{ display: "flex", flexDirection: "column" }}>
-                    <button type="button" onClick={() => setAnamOpen(!anamOpen)} aria-expanded={anamOpen} style={{ minHeight: 44, display: "flex", justifyContent: "space-between", alignItems: "center", padding: 0, border: "none", background: "none", color: C.text, fontFamily: F.body, fontWeight: 700, fontSize: 15, cursor: "pointer" }}>
+                    <button type="button" onClick={() => setAnamOpen(!anamOpen)} aria-expanded={anamOpen} style={{ minHeight: 44, display: "flex", justifyContent: "space-between", alignItems: "center", padding: 0, border: "none", background: "none", color: C.text, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 15, cursor: "pointer" }}>
                         Anamnese e reavaliações<span aria-hidden="true" style={{ color: C.text4, transform: anamOpen ? "rotate(90deg)" : "none" }}>›</span>
                     </button>
                     {anamOpen && <div style={{ marginTop: 8 }}>
@@ -165,7 +165,7 @@ function DadosV3({ student: st, onSave, onPrint, onDelete, archives = [], onArch
             )}
 
             {sheet && (
-                <Sheet title={{ nome: "EDITAR · NOME", alerta: "ALERTA CLÍNICO · SÓ VOCÊ VÊ", goal: "EDITAR · OBJETIVO", freq: "EDITAR · FREQUÊNCIA", inicio: "EDITAR · INÍCIO DA FICHA", obs: "OBSERVAÇÕES · " + (first || "O ALUNO").toUpperCase() + " VÊ" }[sheet]} onClose={() => setSheet(null)} onSave={save}>
+                <Sheet title={{ nome: "EDITAR, NOME", alerta: "ALERTA CLÍNICO, SÓ VOCÊ VÊ", goal: "EDITAR, OBJETIVO", freq: "EDITAR, FREQUÊNCIA", inicio: "EDITAR, INÍCIO DA FICHA", obs: "OBSERVAÇÕES, " + (first || "O ALUNO").toUpperCase() + " VÊ" }[sheet]} onClose={() => setSheet(null)} onSave={save}>
                     {sheet === "nome" && <input autoFocus value={draft.name} onChange={(e) => set({ name: e.target.value })} aria-label="Nome do aluno" style={inp} />}
                     {sheet === "alerta" && <textarea autoFocus rows={3} value={draft.clinicalAlert} onChange={(e) => set({ clinicalAlert: e.target.value })} placeholder="Ex.: dor no ombro direito acima de 90°, condromalácia patelar…" aria-label="Alerta clínico" style={inp} />}
                     {sheet === "obs" && <textarea autoFocus rows={4} value={draft.obs} onChange={(e) => set({ obs: e.target.value })} placeholder="Preferências, histórico. O aluno também vê." aria-label="Observações" style={inp} />}

@@ -12,7 +12,7 @@ import { groupActivation, fmtVol } from "../../utils/volumeCalculator";
 //    observação e link do vídeo. O botão final é "Adicionar ao [dia]".
 
 const CAT = Object.values(exerciseCatalog);
-const groupsLine = (e) => Object.entries(groupActivation(e)).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([g, v]) => g + " " + fmtVol(v)).join(" · ");
+const groupsLine = (e) => Object.entries(groupActivation(e)).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([g, v]) => g + " " + fmtVol(v)).join(", ");
 function similar(name) {
     const a = new Set(tokenize(name)); if (!a.size) return [];
     return CAT.map((e) => { const b = new Set(tokenize(e.nome)); let inter = 0; a.forEach((t) => { if (b.has(t) || [...b].some((x) => x.startsWith(t) || t.startsWith(x))) inter++; }); return { e, sc: inter / (a.size + b.size - inter || 1) }; })
@@ -23,7 +23,7 @@ const mmss = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 function CreateExercise({ initialName = "", dayLabel, onCancel, onAdd }) {
     const [step, setStep] = useState(1);
     const [name, setName] = useState(initialName);
-    const [link, setLink] = useState(undefined); // catalogId · null = "Nenhum desses" · undefined = ainda não escolheu
+    const [link, setLink] = useState(undefined); // catalogId, null = "Nenhum desses", undefined = ainda não escolheu
     const [f, setF] = useState({ sets: 3, reps: 10, rest: 90, note: "", url: "" });
     const sug = similar(name);
     const entry = link ? exerciseCatalog[link] : null;
@@ -55,11 +55,11 @@ function CreateExercise({ initialName = "", dayLabel, onCancel, onAdd }) {
             <div style={{ maxWidth: 620, margin: "0 auto", boxSizing: "border-box", padding: "calc(12px + env(safe-area-inset-top, 0px)) 20px 140px", display: "flex", flexDirection: "column", gap: 12 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <button type="button" onClick={() => (step === 2 ? setStep(1) : onCancel())} aria-label="Voltar" style={{ minHeight: 44, padding: "0 10px 0 0", border: "none", background: "none", color: C.text3, fontSize: 20, cursor: "pointer" }}>‹</button>
-                    <span style={KICKER}>{"Criar do zero · passo " + step + " de 2"}</span>
+                    <span style={KICKER}>{"Criar do zero, passo " + step + " de 2"}</span>
                 </div>
                 {step === 1 ? (
                     <>
-                        <span style={{ fontFamily: F.display, fontSize: 26, fontWeight: 900, fontStretch: "125%" }}>NOVO EXERCÍCIO</span>
+                        <span style={{ fontFamily: F.display, fontSize: 26, fontWeight: 900, fontStretch: "75%" }}>NOVO EXERCÍCIO</span>
                         <span style={KICKER}>Nome</span>
                         <input autoFocus value={name} onChange={(e) => { setName(e.target.value); if (link) setLink(undefined); }} placeholder="Ex.: Remada no cabo" aria-label="Nome do exercício" style={inp} />
                         {name.trim() && (
@@ -72,8 +72,8 @@ function CreateExercise({ initialName = "", dayLabel, onCancel, onAdd }) {
                     </>
                 ) : (
                     <>
-                        <span style={{ fontFamily: F.display, fontSize: 26, fontWeight: 900, fontStretch: "125%", overflowWrap: "anywhere" }}>{name.trim().toUpperCase()}</span>
-                        <span style={{ fontSize: 15, color: entry ? C.text2 : C.accent }}>{entry ? "Conta como " + entry.nome + " · " + groupsLine(entry) : "Fora do volume"}</span>
+                        <span style={{ fontFamily: F.display, fontSize: 26, fontWeight: 900, fontStretch: "75%", overflowWrap: "anywhere" }}>{name.trim().toUpperCase()}</span>
+                        <span style={{ fontSize: 15, color: entry ? C.text2 : C.accent }}>{entry ? "Conta como " + entry.nome + ", " + groupsLine(entry) : "Fora do volume"}</span>
                         <span style={{ ...KICKER, marginTop: 8 }}>Prescrição</span>
                         <div style={{ display: "flex", gap: 8 }}>
                             {stepper("séries", f.sets, () => setF({ ...f, sets: Math.max(1, f.sets - 1) }), () => setF({ ...f, sets: Math.min(10, f.sets + 1) }))}
@@ -88,7 +88,7 @@ function CreateExercise({ initialName = "", dayLabel, onCancel, onAdd }) {
                 )}
             </div>
             <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, padding: "12px 20px calc(16px + env(safe-area-inset-bottom, 0px))", background: `linear-gradient(to top, ${C.bg} 70%, transparent)`, display: "flex", justifyContent: "center" }}>
-                <button type="button" disabled={!canNext} onClick={next} style={{ width: "100%", maxWidth: 580, height: 56, borderRadius: 16, border: "none", background: canNext ? C.text : C.raised, color: canNext ? C.bg : C.text4, fontFamily: F.body, fontWeight: 800, fontSize: 15, cursor: canNext ? "pointer" : "default" }}>{step === 1 ? "Continuar" : "Adicionar " + (dayLabel ? (["Sábado", "Domingo"].includes(dayLabel) ? "no " : "na ") + dayLabel.toLowerCase() : "ao dia")}</button>
+                <button type="button" disabled={!canNext} onClick={next} style={{ width: "100%", maxWidth: 580, height: 56, borderRadius: 16, border: "none", background: canNext ? C.text : C.raised, color: canNext ? C.bg : C.text4, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 15, cursor: canNext ? "pointer" : "default" }}>{step === 1 ? "Continuar" : "Adicionar " + (dayLabel ? (["Sábado", "Domingo"].includes(dayLabel) ? "no " : "na ") + dayLabel.toLowerCase() : "ao dia")}</button>
             </div>
         </div>
     );

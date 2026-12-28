@@ -21,7 +21,7 @@ function PlanVsDone({ ex, plan }) {
     const below = rows.filter((r) => r.load != null && r.miss).length;
     const dLoad = prevS ? daySummary(lastS).load - daySummary(prevS).load : 0;
     const ok = doneCount === rows.length && below === 0;
-    const sum = [doneCount + " de " + rows.length + " s\u00E9ries", below ? below + " abaixo do alvo" : null, dLoad ? (dLoad > 0 ? "+" : "") + String(dLoad).replace(".", ",") + " kg vs. anterior" : null].filter(Boolean).join(" \u00B7 ");
+    const sum = [doneCount + " de " + rows.length + " s\u00E9ries", below ? below + " abaixo do alvo" : null, dLoad ? (dLoad > 0 ? "+" : "") + String(dLoad).replace(".", ",") + " kg vs. anterior" : null].filter(Boolean).join(", ");
     return React.createElement("div", { style: { borderRadius: 16, boxShadow: `inset 0 0 0 1px ${ok ? C.line2 : "rgba(232,121,75,.35)"}`, padding: "12px 14px", marginBottom: 14 } },
         React.createElement("div", { style: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 } },
             React.createElement("div", { style: { fontFamily: F.body, fontWeight: 700, fontSize: 15, color: C.text } }, "Prescrito \u00D7 feito"),

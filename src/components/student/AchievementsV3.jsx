@@ -58,7 +58,7 @@ function AchievementsV3({ tracks }) {
             {tracks.map((t) => (
                 <section key={t.id} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                     <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                        <span style={{ fontFamily: F.display, fontSize: 20, fontWeight: 900, fontStretch: "110%" }}>{t.title}</span>
+                        <span style={{ fontFamily: F.display, fontSize: 20, fontWeight: 900, fontStretch: "75%" }}>{t.title}</span>
                         <span style={{ fontSize: 13, color: C.text3 }}>{t.sub}</span>
                     </div>
                     {t.lines.map((l) => (
@@ -70,7 +70,7 @@ function AchievementsV3({ tracks }) {
                             {l.next && (
                                 <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                                     <div style={{ height: 6, borderRadius: 3, background: C.raised, overflow: "hidden" }}><div style={{ width: Math.min(100, (l.value / l.next.n) * 100) + "%", height: "100%", backgroundImage: PROGRESS }} /></div>
-                                    <span style={{ fontSize: 13, color: C.text3 }}>Próxima: <b style={{ color: C.text }}>{l.next.label}</b>{l.next.n - l.value > 0 ? " · falta" + (l.next.n - l.value === 1 ? " " : "m ") + (l.next.n - l.value) : ""}</span>
+                                    <span style={{ fontSize: 13, color: C.text3 }}>Próxima: <b style={{ color: C.text }}>{l.next.label}</b>{l.next.n - l.value > 0 ? ", falta" + (l.next.n - l.value === 1 ? " " : "m ") + (l.next.n - l.value) : ""}</span>
                                 </div>
                             )}
                             <div style={{ display: "grid", gridTemplateColumns: "repeat(5,minmax(0,1fr))", gap: "12px 6px" }}>

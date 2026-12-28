@@ -16,7 +16,7 @@ function RecordCelebration({ records, sound, onShare, onClose }) {
             React.createElement("img", { src: BALL_URL, alt: "", width: 130, height: 130, style: { width: 130, height: 130, display: "block", animation: reduce ? "none" : "cc-reveal .7s cubic-bezier(.2,.8,.2,1) both" } }),
             React.createElement("div", { style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 8, textAlign: "center" } },
                 React.createElement("span", { style: label }, n === 1 ? "NOVO RECORDE" : `${n} RECORDES HOJE`),
-                React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 34, lineHeight: 1, color: C.text } }, n === 1 ? records[0].name.toUpperCase() : "NOITE DE RECORDE")),
+                React.createElement("span", { style: { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 34, lineHeight: 1, color: C.text } }, n === 1 ? records[0].name.toUpperCase() : "NOITE DE RECORDE")),
             React.createElement("div", { style: { alignSelf: "stretch", display: "flex", flexDirection: "column", marginTop: 6 } },
                 records.map((r, i) => React.createElement("div", { key: r.id, style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "16px 0", borderTop: `1px solid ${C.line}`, animation: reduce ? "none" : `cc-pop .45s ease ${0.25 + i * 0.12}s both` } },
                     React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 3, minWidth: 0 } },

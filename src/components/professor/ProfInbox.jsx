@@ -4,14 +4,15 @@ import { PremiumEmptyState } from "../shared/PremiumEmptyState";
 import { StudentMessages, splitContext } from "../student/StudentMessages";
 import { PersonAvatar } from "../shared/PersonAvatar";
 import { Icon } from "../shared/Icon";
+import { LAB, ACT, H1, H2, BODY, btnPrimary, btnOutline, btnText, field } from "../../styles/a2";
 
 // Recados do professor — design v3 (README · Professor 7 "Recados" e "Conversa"): contador de não
 // lidos, lista de conversas por aluno e a conversa no mesmo padrão de balões do app da aluna.
 
 const when = (iso) => { const d = new Date(iso); const t = new Date(); return d.toDateString() === t.toDateString() ? d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(/\./g, ""); };
 const initials = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("");
-const kicker = KICKER;
-const divider = { background: `linear-gradient(to right,${C.line},${C.line} calc(100% - 48px),transparent) no-repeat bottom/100% 1px` };
+const kicker = LAB;
+const divider = { borderBottom: `1px solid ${C.line}` };
 
 function ProfInbox({ messages, students, onReply, onOpen, initialOpen, onOpenFicha, quickReplies, onPin }) {
     const [pinEdit, setPinEdit] = useState(null); // texto do combinado sendo editado
@@ -26,23 +27,23 @@ function ProfInbox({ messages, students, onReply, onOpen, initialOpen, onOpenFic
     const name = (t) => (t.st ? t.st.name : "Aluno removido");
 
     if (open) return (
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, paddingBottom: 10, boxShadow: `inset 0 -1px 0 ${C.line}` }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14, ...BODY }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, paddingBottom: 12, boxShadow: `inset 0 -1px 0 ${C.line}` }}>
                 <button type="button" onClick={() => setOpenId(null)} aria-label="Voltar" style={{ minHeight: 44, minWidth: 32, padding: 0, border: "none", background: "none", color: C.text3, cursor: "pointer", display: "flex", alignItems: "center" }}><Icon name="caretLeft" size={20} stroke={20} /></button>
-                <PersonAvatar photo={open.st && open.st.photo} name={name(open)} size={36} />
-                <span style={{ flex: 1, minWidth: 0, fontFamily: F.body, fontWeight: 700, fontSize: 15 }}>{name(open)}</span>
-                {open.st && onOpenFicha && <button type="button" onClick={() => onOpenFicha(open.sid)} style={{ minHeight: 44, padding: 0, border: "none", background: "none", color: C.text2, fontFamily: F.body, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Abrir ficha ›</button>}
+                <PersonAvatar photo={open.st && open.st.photo} name={name(open)} size={40} />
+                <span style={{ flex: 1, minWidth: 0, ...H2, fontSize: 24 }}>{name(open)}</span>
+                {open.st && onOpenFicha && <button type="button" onClick={() => onOpenFicha(open.sid)} style={{ ...btnText, flex: "none" }}>Ficha</button>}
             </div>
             {pinEdit !== null && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    <textarea autoFocus value={pinEdit} onChange={(e) => setPinEdit(e.target.value)} rows={3} placeholder="O combinado que fica no topo da conversa" aria-label="Combinado fixado" style={{ boxSizing: "border-box", width: "100%", padding: 12, borderRadius: 12, border: "none", outline: "none", resize: "none", background: C.panel, color: C.text, fontFamily: F.body, fontSize: 15, lineHeight: 1.4 }} />
+                    <textarea autoFocus value={pinEdit} onChange={(e) => setPinEdit(e.target.value)} rows={3} placeholder="O combinado que fica no topo da conversa" aria-label="Combinado fixado" style={{ ...field, height: "auto", width: "100%", padding: 12, resize: "none", lineHeight: 1.4 }} />
                     <div style={{ display: "flex", gap: 8 }}>
-                        <button type="button" onClick={() => { onPin(open.sid, pinEdit.trim() || null); setPinEdit(null); }} style={{ flex: 2, minHeight: 44, borderRadius: 12, border: "none", background: C.text, color: C.bg, fontFamily: F.body, fontSize: 13, fontWeight: 800, cursor: "pointer" }}>{pinEdit.trim() ? "Fixar" : "Tirar o combinado"}</button>
-                        <button type="button" onClick={() => setPinEdit(null)} style={{ flex: 1, minHeight: 44, borderRadius: 12, border: "none", background: C.raised, color: C.text, fontFamily: F.body, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>Cancelar</button>
+                        <button type="button" onClick={() => { onPin(open.sid, pinEdit.trim() || null); setPinEdit(null); }} style={{ ...btnPrimary, flex: 2, height: 48, borderRadius: 10, padding: 0, fontSize: 14 }}>{pinEdit.trim() ? "Fixar" : "Tirar o combinado"}</button>
+                        <button type="button" onClick={() => setPinEdit(null)} style={{ ...btnOutline, flex: 1, height: 48, borderRadius: 10, padding: 0, fontSize: 14 }}>Cancelar</button>
                     </div>
                 </div>
             )}
-            <StudentMessages messages={open.ms} side="prof" pinned={open.st && open.st.pinnedNote ? open.st.pinnedNote.text : null} onEditPin={onPin && pinEdit === null ? () => setPinEdit((open.st && open.st.pinnedNote && open.st.pinnedNote.text) || "") : undefined} quick={(() => { if (!quickReplies) return undefined; const lastIn = [...open.ms].filter((m) => !m.fromProf).sort((a, b) => (a.date < b.date ? -1 : 1)).pop(); return lastIn && splitContext(lastIn.text).link ? quickReplies.serie : quickReplies.geral; })()} onSend={(t) => onReply(t, open.sid)} other={{ name: name(open), photo: open.st && open.st.photo }} placeholder={"Responder " + name(open).split(" ")[0]} emptyText={"Nenhum recado ainda. Escreva pra " + name(open).split(" ")[0] + " — chega na aba Recados do app."} />
+            <StudentMessages messages={open.ms} side="prof" pinned={open.st && open.st.pinnedNote ? open.st.pinnedNote.text : null} onEditPin={onPin && pinEdit === null ? () => setPinEdit((open.st && open.st.pinnedNote && open.st.pinnedNote.text) || "") : undefined} quick={(() => { if (!quickReplies) return undefined; const lastIn = [...open.ms].filter((m) => !m.fromProf).sort((a, b) => (a.date < b.date ? -1 : 1)).pop(); return lastIn && splitContext(lastIn.text).link ? quickReplies.serie : quickReplies.geral; })()} onSend={(t) => onReply(t, open.sid)} other={{ name: name(open), photo: open.st && open.st.photo }} placeholder={"Responder " + name(open).split(" ")[0]} emptyText={"Nenhum recado ainda. Escreva pra " + name(open).split(" ")[0] + ". Chega na aba Recados do app."} />
         </div>
     );
 
@@ -50,20 +51,20 @@ function ProfInbox({ messages, students, onReply, onOpen, initialOpen, onOpenFic
         const qq = q.trim().toLowerCase();
         const list = students.filter((x) => !qq || String(x.name).toLowerCase().includes(qq)).sort((a, b) => String(a.name).localeCompare(String(b.name), "pt-BR"));
         return (
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 14, ...BODY }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <button type="button" onClick={() => { setPicking(false); setQ(""); }} aria-label="Voltar" style={{ minHeight: 44, minWidth: 32, padding: 0, border: "none", background: "none", color: C.text3, cursor: "pointer", display: "flex", alignItems: "center" }}><Icon name="caretLeft" size={20} stroke={20} /></button>
-                    <span style={{ fontFamily: F.display, fontSize: 22, fontWeight: 900, fontStretch: "125%" }}>NOVA CONVERSA</span>
+                    <h1 style={{ ...H1, fontSize: 34 }}>Nova conversa</h1>
                 </div>
                 <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar aluno" aria-label="Buscar aluno"
-                    style={{ boxSizing: "border-box", width: "100%", minHeight: 48, padding: "0 14px", borderRadius: 10, border: "none", outline: "none", background: C.panel, color: C.text, fontFamily: F.body, fontSize: 15 }} />
+                    type="search" style={{ ...field, width: "100%" }} />
                 <div style={{ display: "flex", flexDirection: "column" }}>
                     {list.map((x) => (
                         <button key={x.id} type="button" onClick={() => { setPicking(false); setQ(""); setOpenId(x.id); if (by[x.id] && by[x.id].some((m) => !m.read && !m.fromProf)) onOpen(x.id); }}
-                            style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", border: "none", ...divider, color: C.text, textAlign: "left", cursor: "pointer" }}>
-                            <PersonAvatar photo={x.photo} name={x.name} size={36} />
-                            <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600 }}>{x.name}</span>
-                            <span style={{ fontSize: 13, color: C.text3 }}>{by[x.id] ? "conversa aberta" : ""}</span>
+                            style={{ display: "flex", alignItems: "center", gap: 14, padding: "12px 0", border: "none", background: "none", ...divider, color: C.text, textAlign: "left", cursor: "pointer", ...BODY }}>
+                            <PersonAvatar photo={x.photo} name={x.name} size={40} />
+                            <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 700 }}>{x.name}</span>
+                            <span style={{ ...LAB, fontSize: 11 }}>{by[x.id] ? "Já conversam" : ""}</span>
                         </button>
                     ))}
                     {list.length === 0 && <span style={{ fontSize: 13, color: C.text3, padding: "12px 0" }}>Nenhum aluno com esse nome.</span>}
@@ -74,30 +75,35 @@ function ProfInbox({ messages, students, onReply, onOpen, initialOpen, onOpenFic
 
     const unreadN = threads.reduce((n, t) => n + t.unread, 0);
     return (
-        <div style={{ display: "flex", flexDirection: "column" }}>
-            <span style={kicker}>{unreadN ? unreadN + (unreadN === 1 ? " não lido" : " não lidos") : "Tudo lido"}</span>
-            <div style={{ marginTop: 6, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-                <span style={{ fontFamily: F.display, fontSize: 30, fontWeight: 900, fontStretch: "125%", lineHeight: 1 }}>RECADOS</span>
-                {students.length > 0 && <button type="button" onClick={() => setPicking(true)} style={{ flex: "none", minHeight: 44, padding: "0 14px", borderRadius: 999, border: "none", background: C.text, color: C.bg, fontFamily: F.body, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>+ Nova conversa</button>}
+        <div style={{ display: "flex", flexDirection: "column", ...BODY }}>
+            <span style={{ ...kicker, color: unreadN ? C.text2 : C.text3 }}>{unreadN ? unreadN + (unreadN === 1 ? " não lido" : " não lidos") : "Tudo lido"}</span>
+            <div style={{ marginTop: 6, display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 10 }}>
+                <h1 style={H1}>Recados</h1>
+                {students.length > 0 && <button type="button" onClick={() => setPicking(true)} style={{ ...btnText, flex: "none" }}>Nova conversa</button>}
             </div>
-            {threads.length === 0 && <div style={{ marginTop: 20 }}><PremiumEmptyState icon="message" title="Nenhum recado por aqui." sub="Toque em “+ Nova conversa” pra escrever pra um aluno, ou espere: o recado que ele mandar aparece aqui." /></div>}
-            <div style={{ marginTop: 14, display: "flex", flexDirection: "column" }}>
+            {threads.length === 0 && (
+                <div style={{ marginTop: 26, display: "flex", flexDirection: "column", gap: 8 }}>
+                    <h2 style={H2}>Nenhum recado ainda</h2>
+                    <p style={{ margin: 0, fontSize: 16, lineHeight: 1.45, fontWeight: 500, color: C.text3 }}>Toque em Nova conversa pra escrever pra um aluno. O recado que ele mandar também aparece aqui.</p>
+                </div>
+            )}
+            <div style={{ marginTop: 16, display: "flex", flexDirection: "column", borderTop: threads.length ? `1px solid ${C.line}` : "none" }}>
                 {threads.map((t) => {
                     const { link, body } = splitContext(t.last.text);
                     return (
                         <button key={t.sid} type="button" onClick={() => { setOpenId(t.sid); if (t.unread) onOpen(t.sid); }}
-                            style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 0", border: "none", ...divider, color: C.text, textAlign: "left", cursor: "pointer" }}>
-                            <PersonAvatar photo={t.st && t.st.photo} name={name(t)} size={40} />
-                            <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                            style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 0", border: "none", background: "none", ...divider, color: C.text, textAlign: "left", cursor: "pointer", ...BODY }}>
+                            <PersonAvatar photo={t.st && t.st.photo} name={name(t)} size={44} />
+                            <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
                                 <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-                                    <span style={{ flex: 1, minWidth: 0, fontFamily: F.body, fontSize: 15, fontWeight: t.unread ? 700 : 600 }}>{name(t)}</span>
-                                    <span style={{ fontSize: 11, color: C.text3 }}>{when(t.last.date)}</span>
+                                    <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: t.unread ? 800 : 700 }}>{name(t)}</span>
+                                    <span style={{ ...LAB, fontSize: 11 }}>{when(t.last.date)}</span>
                                 </span>
-                                <span style={{ fontSize: 13, color: t.unread ? C.text : C.text3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                                    {(t.last.fromProf ? "Você: " : "") + (link ? link + " — " : "") + body}
+                                <span style={{ fontSize: 14, fontWeight: 500, color: t.unread ? C.text : C.text3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                    {(t.last.fromProf ? "Você: " : "") + (link ? String(link).split(" · ")[0] + ". " : "") + body}
                                 </span>
                             </span>
-                            {t.unread > 0 && <span aria-label={t.unread + " não lidos"} style={{ width: 8, height: 8, flex: "none", borderRadius: "50%", background: C.text }} />}
+                            {t.unread > 0 && <span aria-label={t.unread + " não lidos"} style={{ width: 10, height: 10, flex: "none", borderRadius: "50%", background: C.accent }} />}
                         </button>
                     );
                 })}

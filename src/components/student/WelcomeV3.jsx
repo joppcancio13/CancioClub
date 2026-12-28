@@ -19,7 +19,7 @@ function WelcomeV3({ student, onShare, onStart }) {
             <div style={{ position: "relative", flex: 1, minHeight: 0, overflowY: "auto", padding: "calc(env(safe-area-inset-top) + 48px) 24px 16px", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
                 <span style={{ ...KICKER, ...anim("cc-fade", 0.05) }}>{hasNo || memberKind(student) !== "Membro" ? memberLine(student) : "Novo membro"}</span>
                 <div style={{ marginTop: 28, ...anim("cc-reveal", 0.15) }}><Seal size={220} color="#C6D2E4" /></div>
-                <div style={{ marginTop: 30, fontFamily: F.display, fontWeight: 900, fontStretch: "125%", fontSize: 34, lineHeight: 1, textTransform: "uppercase", textWrap: "balance", ...anim("cc-fade", 0.55) }}>{first ? first + ", você está no Club" : "Você está no Club"}</div>
+                <div style={{ marginTop: 30, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 34, lineHeight: 1, textTransform: "uppercase", textWrap: "balance", ...anim("cc-fade", 0.55) }}>{first ? first + ", você está no Club" : "Você está no Club"}</div>
                 <div style={{ marginTop: 12, maxWidth: 340, fontSize: 15, lineHeight: 1.5, color: C.text3, ...anim("cc-fade", 0.7) }}>
                     Seu professor recebeu a anamnese e vai montar o seu treino. Membro desde {since}.
                 </div>
