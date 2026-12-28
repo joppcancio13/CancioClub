@@ -5,26 +5,24 @@ import { haptic } from "../../utils/misc";
 import { brl, dayLong, billMoment } from "../../utils/billing";
 
 // Pagamento do aluno (v99): o app lembra no lugar do professor. v100: a contagem de dias
-// pra renovar o plano fica sempre no Hoje; de 3 dias antes em diante ganha destaque, até o professor confirmar. Nada no treino é bloqueado.
+// pra renovar o plano fica sempre no Hoje; v102: longe da data é uma linha discreta; na última semana vira cartão, até o professor confirmar. Nada no treino é bloqueado.
 function BillCard({ bill, onOpen }) {
     const m = billMoment(bill);
     if (!m.show) return null;
     const sub = m.sub.charAt(0).toUpperCase() + m.sub.slice(1);
+    // longe da data: só uma linha discreta, pra quem quiser ver
     if (!m.near) return (
-        <button type="button" className="cc-tap" onClick={onOpen} style={{ width: "100%", minHeight: 52, display: "flex", alignItems: "center", gap: 14, textAlign: "left", padding: "0 0 14px", border: "none", borderBottom: `1px solid ${C.line}`, background: "none", color: C.text, cursor: "pointer", ...BODY }}>
-            <span aria-hidden="true" style={{ ...NUMF, flex: "none", fontSize: 38, lineHeight: 1 }}>{m.days}</span>
-            <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                <span aria-label={m.title} style={{ fontSize: 16, fontWeight: 700 }}>dias pra renovar o plano</span>
-                <span style={{ fontSize: 14, color: C.text3 }}>{sub}</span>
-            </span>
-            <span style={{ flex: "none", ...ACT, color: C.text3 }}>Ver</span>
+        <button type="button" onClick={onOpen} aria-label={m.title} style={{ alignSelf: "flex-start", minHeight: 44, margin: "-12px 0 -8px", padding: 0, border: "none", background: "none", color: C.text3, cursor: "pointer", textAlign: "left", ...BODY, fontSize: 13 }}>
+            Seu plano renova em {m.days} dias
         </button>
     );
+    const count = m.days > 0;
     return (
         <button type="button" className="cc-tap" onClick={onOpen} style={{ position: "relative", width: "100%", minHeight: 64, display: "flex", alignItems: "center", gap: 12, textAlign: "left", padding: "12px 14px", borderRadius: 14, border: "none", background: C.panel, boxShadow: `inset 0 0 0 1px ${C.line}`, color: C.text, cursor: "pointer", ...BODY }}>
-            <span aria-hidden="true" style={{ flex: "none", width: 8, height: 8, borderRadius: "50%", background: m.late ? C.accent : C.silver }} />
+            {count ? <span aria-hidden="true" style={{ ...NUMF, flex: "none", fontSize: 44, lineHeight: 1 }}>{m.days}</span>
+                : <span aria-hidden="true" style={{ flex: "none", width: 8, height: 8, borderRadius: "50%", background: m.late ? C.accent : C.silver }} />}
             <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                <span style={{ fontSize: 17, fontWeight: 800 }}>{m.title}</span>
+                <span aria-label={m.title} style={{ fontSize: 17, fontWeight: 800 }}>{count ? (m.days === 1 ? "dia" : "dias") + " pra renovar o plano" : m.title}</span>
                 <span style={{ fontSize: 14, color: C.text3 }}>{sub}</span>
             </span>
             <span style={{ flex: "none", ...ACT, color: C.silver }}>{bill.claimed || bill.on === false ? "Ver" : "Renovar"}</span>

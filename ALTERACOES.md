@@ -491,3 +491,8 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - O pagante com data combinada vê sempre quantos dias faltam pra renovar, com valor e data. O Lembrete automático liga só a cobrança: chave Pix, "Já paguei", "Renovação em aberto" depois da data e avisos no celular.
   Arquivos: utils/billing.js, student/PagamentoV3.jsx, professor/MensalidadesV3.jsx, App.jsx, supabase/functions/{student,push}/bill.js
 - Cache v101.
+
+## v102 — contagem discreta, com destaque na última semana
+- Longe da data, o Hoje mostra só uma linha discreta ("Seu plano renova em 29 dias"), que abre os detalhes. Faltando 7 dias ou menos vira cartão, com o número grande, valor e data. Os avisos no celular não mudam.
+  Arquivos: utils/billing.js, student/PagamentoV3.jsx, professor/MensalidadesV3.jsx
+- Cache v102.
