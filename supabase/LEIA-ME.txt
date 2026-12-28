@@ -46,3 +46,6 @@ Chaves VAPID:
 
 Testar: no app, Mais › Avisos (professor) ou Perfil › Avisos (aluno) › Ligar › "Mandar um aviso de
 teste". No iPhone, só com o app instalado na tela inicial (iOS 16.4+).
+
+Lembrete de pagamento (v99): bill.js existe IGUAL em functions/student e functions/push (mudou um, copie
+pro outro). Ao publicar a push, mande index.ts e bill.js; a student, index.ts, merge.js, together.js e bill.js.

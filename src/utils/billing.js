@@ -3,6 +3,7 @@ import { isoOf, todayISO } from "./date";
 // Mensalidades (v98) — só do professor. Cada aluno tem `billing` na ficha:
 // { status: "pagante" | "cortesia" | "pausado", value, due, note, at, payments: [{ id, date, value, prevDue, due }] }
 // `due` é a data combinada com aquele aluno (não existe vencimento padrão). Na cortesia, é quando rever.
+// v99: com o lembrete ligado, o aluno pagante recebe só valor, data e Pix (functions/student/bill.js).
 // O servidor tira `billing` do que vai pro celular do aluno (merge.js, publicStudentView).
 const SITS = [["pagante", "Pagante"], ["cortesia", "Cortesia"], ["pausado", "Pausado"]];
 const sitLabel = (k) => (SITS.find((x) => x[0] === k) || [])[1] || "Sem etiqueta";
@@ -27,10 +28,26 @@ function billInfo(student, today = todayISO()) {
     if (b.status === "pausado") return { g: "pausado", line: "Pausado", sub: "Sem cobrança por enquanto" };
     if (b.status !== "pagante") return { g: "sem", line: "Sem etiqueta", sub: "Escolha pagante, cortesia ou pausado" };
     if (!b.due) return { g: "semdata", line: val ? val + ", sem data" : "Sem data", sub: "Falta combinar o dia", alert: true };
+    if (student.billClaim) return { g: "disse", line: (val ? val + ", " : "") + "disse que pagou em " + fmtDay(student.billClaim), sub: "Confira se caiu", alert: true };
     const n = diffDays(b.due, today);
     if (n < 0) return { g: "atrasado", days: -n, line: (val ? val + ", " : "") + "venceu " + inDays(n), sub: "Combinado pra " + fmtDay(b.due), alert: true };
     return { g: n <= 7 ? "logo" : "emdia", days: n, line: (val ? val + ", " : "") + (n === 0 ? "vence hoje" : n <= 7 ? "vence " + inDays(n) : "próximo em " + fmtDay(b.due)), sub: n <= 7 ? "Combinado pra " + fmtDay(b.due) : null };
 }
+// dia em que o aluno avisou que pagou a data em aberto (recado com billPaid); "Não caiu" zera (claimNo)
+function claimDay(student, messages) {
+    const b = (student && student.billing) || {}; if (b.status !== "pagante" || !b.due) return null;
+    const m = (messages || []).filter((x) => x.studentId === student.id && !x.fromProf && x.billPaid === b.due && Date.parse(x.date) > (b.claimNo || 0)).pop();
+    return m ? isoOf(new Date(m.date)) : null;
+}
+const withClaims = (students, messages) => (students || []).map((s) => { const c = claimDay(s, messages); return c ? { ...s, billClaim: c } : s; });
+// o que o aluno vê no Hoje: a partir de 3 dias antes, até o professor confirmar
+function billMoment(bill, today = todayISO()) {
+    if (!bill || !bill.due) return { show: false };
+    const n = diffDays(bill.due, today), v = bill.value ? brl(bill.value) + ". " : "";
+    if (bill.claimed) return { show: true, late: false, title: "Pagamento avisado", sub: "Falta só o professor confirmar." };
+    return { show: n <= 3, late: n < 0, title: n < 0 ? "Pagamento em aberto" : n === 0 ? "Pagamento hoje" : "Pagamento " + inDays(n), sub: v + "Combinado pra " + dayLong(bill.due) + "." };
+}
+const paidText = (bill) => "Já fiz o pagamento" + (bill.value ? " de " + brl(bill.value) : "") + ", combinado pra " + dayLong(bill.due) + ".";
 // grava o pagamento e já deixa a próxima data combinada
 function withPayment(b, { id, date, value, due }) {
     return { ...b, status: "pagante", value: b.value || value || null, due: due || null, at: Date.now(), payments: [...(b.payments || []), { id, date, value: value || null, prevDue: b.due || null, due: due || null }] };
@@ -61,8 +78,8 @@ function remindText(student, today = todayISO()) {
 // linha curta pra tela Mais e pra lista de alunos
 function billSummary(students, today = todayISO()) {
     const n = {}; (students || []).forEach((s) => { const g = billInfo(s, today).g; n[g] = (n[g] || 0) + 1; });
-    const parts = [n.atrasado && n.atrasado + (n.atrasado === 1 ? " atrasado" : " atrasados"), n.logo && n.logo + (n.logo === 1 ? " vence em até 7 dias" : " vencem em até 7 dias"), n.semdata && n.semdata + " sem data", n.rever && n.rever + (n.rever === 1 ? " cortesia pra rever" : " cortesias pra rever")].filter(Boolean);
-    return { n, urgent: parts.join(", "), late: n.atrasado || 0 };
+    const parts = [n.disse && n.disse + (n.disse === 1 ? " disse que pagou" : " disseram que pagaram"), n.atrasado && n.atrasado + (n.atrasado === 1 ? " atrasado" : " atrasados"), n.logo && n.logo + (n.logo === 1 ? " vence em até 7 dias" : " vencem em até 7 dias"), n.semdata && n.semdata + " sem data", n.rever && n.rever + (n.rever === 1 ? " cortesia pra rever" : " cortesias pra rever")].filter(Boolean);
+    return { n, urgent: parts.join(", "), late: (n.atrasado || 0) + (n.disse || 0) };
 }
 
-export { SITS, sitLabel, MOL, fmtDay, brl, parseBrl, addDays, addMonths, diffDays, billInfo, withPayment, withoutPayment, monthMoney, remindText, billSummary };
+export { claimDay, withClaims, billMoment, paidText, dayLong, SITS, sitLabel, MOL, fmtDay, brl, parseBrl, addDays, addMonths, diffDays, billInfo, withPayment, withoutPayment, monthMoney, remindText, billSummary };

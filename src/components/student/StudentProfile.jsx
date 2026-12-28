@@ -67,7 +67,7 @@ function Spark({ pts, h, stroke }) {
 }
 
 const kcalN = (v) => Math.round(v).toLocaleString("pt-BR");
-function StudentProfile({ onOpenTogether, student, week, checkins, freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify, onUpdate, onOpenCard, onOpenSelo, onOpenMyData, onOpenReassess, onMessage, onLogout, onClose, todayDone, diaryView, diaryCount, onOpenWeek, onOpenAvisos, cardioRow, calories, goalCtx, onShareGoal, startView, startGoal, weekly }) {
+function StudentProfile({ onOpenBill, billLine, onOpenTogether, student, week, checkins, freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify, onUpdate, onOpenCard, onOpenSelo, onOpenMyData, onOpenReassess, onMessage, onLogout, onClose, todayDone, diaryView, diaryCount, onOpenWeek, onOpenAvisos, cardioRow, calories, goalCtx, onShareGoal, startView, startGoal, weekly }) {
     const [view, setView] = useState(startView || null);
     const [contact, setContact] = useState(null);
     const [goalForm, setGoalForm] = useState(null);
@@ -177,6 +177,7 @@ function StudentProfile({ onOpenTogether, student, week, checkins, freqTotal, fr
     if (view === "ajustes") return shell("AJUSTES", React.createElement("div", { style: { display: "flex", flexDirection: "column" } },
         row("Contato", [phone, email].filter(Boolean).join(", ") || "Adicionar telefone e e-mail", () => setView("editar")),
         row("Minha anamnese", student.assessmentAt ? "Respondida em " + new Date(student.assessmentAt).toLocaleDateString("pt-BR") + ". Só leitura." : "Ainda não respondida", () => setView("anamnese")),
+        onOpenBill && row("Pagamento", billLine, onOpenBill),
         onOpenAvisos ? row("Avisos", "Recados, ficha, lembrete do treino e horários", onOpenAvisos) : notifPerm !== "unsupported" && row("Notificações", notifPerm === "granted" ? "Ligadas" : notifPerm === "denied" ? "Bloqueadas nos ajustes do celular" : "Ligar recados e lembretes", notifPerm === "default" ? onAskNotify : undefined),
         row("Meus dados", "LGPD. Baixar ou pedir exclusão.", onOpenMyData),
         row("Sair", null, onLogout, C.warn)));

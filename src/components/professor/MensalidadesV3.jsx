@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { sb } from "../../lib/supabaseClient";
 import { C } from "../../styles/tokens";
 import { LAB, ACT, H1, H2, NUMF, BODY, chipA2, btnPrimary, btnOutline, btnText, field } from "../../styles/a2";
 import { PersonAvatar } from "../shared/PersonAvatar";
@@ -9,7 +10,7 @@ import { memberKind, hasFixedTitle } from "../../utils/members";
 import { SITS, MOL, fmtDay, brl, parseBrl, addDays, addMonths, billInfo, withPayment, withoutPayment, monthMoney } from "../../utils/billing";
 
 // Mensalidades (v98) — organização do professor: quem paga, quem é cortesia e a data combinada com cada um.
-// Não existe vencimento padrão: ao receber, o professor escolhe a próxima data. O aluno não vê nada disso.
+// Não existe vencimento padrão: ao receber, o professor escolhe a próxima data. v99: com o lembrete automático ligado, o app cobra no lugar do professor (AutoBill).
 const small = { flex: "none", height: 44, borderRadius: 10, padding: "0 14px", fontSize: 14 };
 const hint = { fontSize: 14, lineHeight: 1.4, color: C.text3 };
 const lab = { ...LAB, display: "block" };
@@ -57,7 +58,7 @@ function BillingSheet({ student, onSave, onClose, onPay }) {
             <div>
                 <span style={lab}>Pagamento</span>
                 <div style={{ display: "flex", gap: 8, marginTop: 8 }}>{SITS.map(([k, l]) => <button key={k} type="button" aria-pressed={st === k} onClick={() => pick(k)} style={{ ...chipA2(st === k), flex: 1, padding: "0 8px" }}>{l}</button>)}</div>
-                <span style={{ ...hint, display: "block", marginTop: 8 }}>{st === "cortesia" ? "Usa o app inteiro e não entra na cobrança." : st === "pausado" ? "Fica fora da cobrança até você mudar." : st === "pagante" ? "O valor e a data são só desse aluno." : "Sem etiqueta, o aluno não entra na cobrança."} Só você vê.</span>
+                <span style={{ ...hint, display: "block", marginTop: 8 }}>{st === "cortesia" ? "Usa o app inteiro e não entra na cobrança." : st === "pausado" ? "Fica fora da cobrança até você mudar." : st === "pagante" ? "O valor e a data são só desse aluno." : "Sem etiqueta, o aluno não entra na cobrança."} O aluno não vê a etiqueta.</span>
             </div>
             {st === "pagante" && (
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 10 }}>
@@ -119,9 +120,59 @@ function BillingFlow({ student, start = "edit", onSave, onClose }) {
     return mode === "pay" ? <PaySheet student={student} onSave={onSave} onClose={onClose} /> : <BillingSheet student={student} onSave={onSave} onClose={onClose} onPay={() => setMode("pay")} />;
 }
 
-const GROUPS = [["atrasado", "Atrasados"], ["semdata", "Falta combinar a data"], ["logo", "Vencem em até 7 dias"], ["emdia", "Em dia"], ["rever", "Cortesias pra rever"], ["sem", "Sem etiqueta"], ["cortesia", "Cortesia"], ["pausado", "Pausados"]];
+// lembrete automático: uma linha só dele na nuvem ("billing"), lida pelas funções student e push
+function AutoBill({ demo, students }) {
+    const [cfg, setCfg] = useState(null); // null = carregando
+    const [open, setOpen] = useState(false);
+    const [pix, setPix] = useState(""), [nome, setNome] = useState("");
+    const [busy, setBusy] = useState(false), [msg, setMsg] = useState("");
+    const load = async () => {
+        setMsg("");
+        try {
+            if (demo) { setCfg({}); return; }
+            const { data, error } = await sb.from("cancio").select("data").eq("id", "billing").maybeSingle();
+            if (error) throw error;
+            const c = (data && data.data) || {}; setCfg(c); setPix(c.pix || ""); setNome(c.pixName || "");
+        } catch (e) { setMsg("Não deu pra ver o lembrete automático. Confira a internet."); }
+    };
+    useEffect(() => { load(); }, []);
+    const save = async (on) => {
+        const next = { on, pix: pix.trim(), pixName: nome.trim(), at: Date.now() };
+        setBusy(true); setMsg("");
+        try {
+            if (!demo) { const { error } = await sb.from("cancio").upsert({ id: "billing", data: next }); if (error) throw error; }
+            haptic("confirm"); setCfg(next); setOpen(false);
+        } catch (e) { setMsg("Não deu pra salvar. Confira a internet e tente de novo."); }
+        setBusy(false);
+    };
+    const on = !!(cfg && cfg.on);
+    const n = students.filter((s) => (s.billing || {}).status === "pagante" && s.billing.due).length;
+    return (
+        <div style={{ marginTop: 12, padding: "14px 16px", borderRadius: 14, background: C.panel, boxShadow: `inset 0 0 0 1px ${C.line}`, display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                    <span style={{ fontSize: 17, fontWeight: 700 }}>Lembrete automático</span>
+                    <span style={{ fontSize: 14, color: C.text3 }}>{!cfg ? (msg ? "Sem conexão" : "Carregando") : on ? "Ligado. " + (n === 0 ? "Nenhum pagante com data ainda." : n === 1 ? "O app lembra 1 aluno." : "O app lembra " + n + " alunos.") : "Desligado. Os alunos não recebem nada."}</span>
+                </span>
+                {cfg ? <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} style={{ ...btnOutline, ...small }}>{open ? "Fechar" : on ? "Ajustar" : "Ligar"}</button> : msg && <button type="button" onClick={load} style={{ ...btnOutline, ...small }}>Tentar</button>}
+            </div>
+            {open && (
+                <>
+                    <span style={hint}>O pagante com data combinada vê o aviso na tela Hoje a partir de 3 dias antes, com o valor e o seu Pix. Quem ligou os avisos também recebe no celular: 3 dias antes, no dia, 2 dias depois e uma vez por semana. Cortesia e pausado não veem nada.</span>
+                    <label><span style={lab}>Sua chave Pix</span><input value={pix} onChange={(e) => setPix(e.target.value)} maxLength={80} autoCapitalize="none" autoCorrect="off" placeholder="CPF, celular, e-mail ou aleatória" style={inp} /></label>
+                    <label><span style={lab}>Nome que aparece no Pix</span><input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={60} style={inp} /></label>
+                    <button type="button" disabled={busy || !pix.trim()} onClick={() => save(true)} style={{ ...btnPrimary, background: pix.trim() ? C.text : C.raised, color: pix.trim() ? C.bg : C.text4 }}>{busy ? "Salvando" : !pix.trim() ? "Coloque a chave Pix" : on ? "Salvar" : "Ligar lembrete"}</button>
+                    {on && <button type="button" disabled={busy} onClick={() => save(false)} style={{ ...btnText, alignSelf: "center", color: C.accent }}>Desligar</button>}
+                </>
+            )}
+            {msg && <span role="status" style={hint}>{msg}</span>}
+        </div>
+    );
+}
 
-function MensalidadesV3({ students, onBack, onOpen, onPay, onRemind }) {
+const GROUPS = [["disse", "Disseram que pagaram"], ["atrasado", "Atrasados"], ["semdata", "Falta combinar a data"], ["logo", "Vencem em até 7 dias"], ["emdia", "Em dia"], ["rever", "Cortesias pra rever"], ["sem", "Sem etiqueta"], ["cortesia", "Cortesia"], ["pausado", "Pausados"]];
+
+function MensalidadesV3({ students, onBack, onOpen, onPay, onRemind, onNotPaid, demo }) {
     const today = todayISO();
     const [ym, setYm] = useState(today.slice(0, 7));
     const [listOpen, setListOpen] = useState(false);
@@ -148,10 +199,11 @@ function MensalidadesV3({ students, onBack, onOpen, onPay, onRemind }) {
                 {m.items.length > 0 && <button type="button" aria-expanded={listOpen} onClick={() => setListOpen(!listOpen)} style={{ ...btnText, marginTop: 6, fontSize: 14 }}>{listOpen ? "Esconder recebidos" : "Ver " + m.items.length + (m.items.length === 1 ? " recebido" : " recebidos")}</button>}
                 {listOpen && m.items.map(({ s, p }) => <div key={p.id} style={{ display: "flex", gap: 10, minHeight: 40, alignItems: "center", borderTop: `1px solid ${C.line}`, fontSize: 15 }}><span style={{ flex: 1, minWidth: 0 }}>{s.name}</span><span style={{ color: C.text3 }}>{fmtDay(p.date)}</span><span style={{ ...NUMF, fontSize: 16 }}>{p.value ? brl(p.value) : "–"}</span></div>)}
             </div>
+            <AutoBill demo={demo} students={students} />
             {GROUPS.map(([g, label]) => {
                 const list = rows.filter((r) => r.i.g === g).sort((a, b) => { const x = (a.s.billing || {}).due || "", z = (b.s.billing || {}).due || ""; return x === z ? a.s.name.localeCompare(b.s.name, "pt-BR") : x < z ? -1 : 1; });
                 if (!list.length) return null;
-                const act = g === "atrasado" || g === "logo" || g === "semdata";
+                const act = g === "disse" || g === "atrasado" || g === "logo" || g === "semdata";
                 return (
                     <section key={g} style={{ marginTop: 26 }}>
                         <span style={{ ...lab, paddingBottom: 8, borderBottom: `1px solid ${C.line}`, color: g === "atrasado" ? C.accent : C.text3 }}>{label} ({list.length})</span>
@@ -171,8 +223,12 @@ function MensalidadesV3({ students, onBack, onOpen, onPay, onRemind }) {
                                 {act && (
                                     <div style={{ display: "flex", gap: 8, marginTop: 8, paddingLeft: 52 }}>
                                         <button type="button" onClick={() => onPay(s.id)} style={{ ...btnPrimary, ...small }}>Recebi</button>
-                                        <button type="button" onClick={() => onOpen(s.id)} style={{ ...btnOutline, ...small }}>Mudar data</button>
-                                        <button type="button" onClick={() => onRemind(s.id)} style={{ ...btnOutline, ...small }}>Lembrar</button>
+                                        {g === "disse" ? <button type="button" onClick={() => onNotPaid(s.id)} style={{ ...btnOutline, ...small }}>Não caiu</button> : (
+                                            <>
+                                                <button type="button" onClick={() => onOpen(s.id)} style={{ ...btnOutline, ...small }}>Mudar data</button>
+                                                <button type="button" onClick={() => onRemind(s.id)} style={{ ...btnOutline, ...small }}>Lembrar</button>
+                                            </>
+                                        )}
                                     </div>
                                 )}
                             </div>
@@ -180,7 +236,7 @@ function MensalidadesV3({ students, onBack, onOpen, onPay, onRemind }) {
                     </section>
                 );
             })}
-            <span style={{ ...hint, marginTop: 22 }}>O aluno não vê nada desta tela. O lembrete abre a conversa com o texto pronto, e só vai quando você enviar.</span>
+            <span style={{ ...hint, marginTop: 22 }}>Suas anotações e o histórico de pagamentos ficam só com você. O botão Lembrar abre a conversa com o texto pronto, e só vai quando você enviar.</span>
         </div>
     );
 }

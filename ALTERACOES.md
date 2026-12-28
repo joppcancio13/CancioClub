@@ -470,3 +470,12 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - **Servidor:** a função student não manda `billing` pro celular do aluno, e o aluno não consegue alterar.
   Arquivos: utils/billing.js (novo), professor/MensalidadesV3.jsx (novo), utils/members.js, utils/demoData.js, professor/{AlunosV3,MaisV3,ProfInbox}.jsx, student/StudentMessages.jsx, App.jsx, supabase/functions/student/merge.js
 - Cache v98.
+
+## v99 — o app lembra do pagamento no lugar do professor
+- **Lembrete automático (Mensalidades):** o professor coloca a chave Pix e liga uma vez. Começa desligado.
+- **Aluno pagante com data combinada:** aviso na tela Hoje a partir de 3 dias antes, com valor, chave Pix pra copiar, "Já paguei" e "Preciso mudar a data" (abre a conversa com o texto começado). Também em Perfil, Ajustes. Nada do treino é bloqueado. Cortesia, pausado e sem etiqueta não veem nada.
+- **Professor:** quem tocou em "Já paguei" vai pro grupo "Disseram que pagaram", com Recebi e Não caiu. O lembrete para até o professor responder.
+- **Celular:** a função push avisa às 09:00, 3 dias antes, no dia, 2 dias depois e uma vez por semana até 4 semanas, sem o valor no texto. Só pra quem ligou os avisos.
+- **Servidor:** ação `bill` na função student (só leitura); configuração na linha `billing` da tabela cancio. Anotação e histórico continuam só com o professor.
+  Arquivos: utils/billing.js, student/PagamentoV3.jsx (novo), professor/MensalidadesV3.jsx, shared/AvisosV3.jsx, student/StudentProfile.jsx, App.jsx, supabase/functions/student/{index.ts, bill.js}, supabase/functions/push/{index.ts, bill.js}
+- Cache v99.

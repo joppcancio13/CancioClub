@@ -17,7 +17,8 @@ function Toggle({ on }) {
     return <span aria-hidden="true" style={{ flex: "none", width: 46, height: 28, borderRadius: 999, background: on ? C.text : C.raised, position: "relative", transition: "background .15s" }}><span style={{ position: "absolute", top: 3, left: on ? 21 : 3, width: 22, height: 22, borderRadius: "50%", background: on ? C.bg : C.text3, transition: "left .15s" }} /></span>;
 }
 
-function AvisosV3({ kind, auth, onBack, backLabel }) {
+function AvisosV3({ kind, auth, onBack, backLabel, billing }) {
+    const types = billing ? [...TYPES[kind], ["pagamento", "Lembrete de pagamento", "Perto da data combinada, às 09:00"]] : TYPES[kind];
     const [state, setState] = useState("loading"); // loading, off, on, unsupported, ios
     const [prefs, setPrefs] = useState(() => ({ ...defaults(kind), ...(loadPrefs(kind) || {}) }));
     const [busy, setBusy] = useState(false);
@@ -53,7 +54,7 @@ function AvisosV3({ kind, auth, onBack, backLabel }) {
                 <>
                     <span style={{ ...KICKER, marginTop: 22 }}>{kind === "prof" ? "Alunos" : "O que avisar"}</span>
                     <div style={{ ...group, marginTop: 8, opacity: state === "on" ? 1 : 0.5 }}>
-                        {TYPES[kind].map(([k, t, s]) => (
+                        {types.map(([k, t, s]) => (
                             <button key={k} type="button" role="switch" aria-checked={prefs[k] !== false} disabled={state !== "on"} onClick={() => change({ [k]: prefs[k] === false })}
                                 style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 64, padding: "10px 14px", border: "none", background: C.panel, color: C.text, textAlign: "left", cursor: state === "on" ? "pointer" : "default", fontFamily: F.body }}>
                                 <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}><span style={{ fontSize: 15, fontWeight: 600 }}>{t}</span><span style={{ fontSize: 13, color: C.text3 }}>{s}</span></span>

@@ -33,7 +33,8 @@ import { buildDemo } from "./utils/demoData";
 import { rendSummary } from "./utils/rendimento";
 import { StudentMessages, ChatHead } from "./components/student/StudentMessages";
 import { Reassessment, ReassessmentHistory, reassessDue, nextReassess, reassessInfo } from "./components/student/Reassessment";
-import { billInfo, billSummary, remindText } from "./utils/billing";
+import { billInfo, billSummary, remindText, withClaims, billMoment, paidText } from "./utils/billing";
+import { BillCard, BillPaySheet } from "./components/student/PagamentoV3";
 import { assignMemberNumbers, fmtSince, memberKind, MEMBER_REV } from "./utils/members";
 import { ccConfirm, ccAlert } from "./utils/confirm";
 import { restrictionFor } from "./utils/restrictions";
@@ -819,6 +820,7 @@ function CancioClub() {
             deepLinkRef.current = null; setProfileOpen(false);
             if (dl.abrir === "recados") setAlunoTab("recados");
             else if (dl.abrir === "treino") { if (dl.dia) setDay(dl.dia); setAlunoTab("treino"); }
+            else if (dl.abrir === "pagamento") { setAlunoTab("hoje"); setPayOpen(true); }
             else if (dl.abrir === "semana") { setAlunoTab("hoje"); setWeekOpen(true); }
             else setAlunoTab("hoje");
         } else if (role === "prof" && profUnlocked) {
@@ -1065,8 +1067,8 @@ function CancioClub() {
     const submitFeedback = (sid, text) => setData((p) => { const sess = { ...(p.sessions || {}) }; sess[focusId] = (sess[focusId] || []).map((s) => (s.id === sid ? { ...s, feedback: text } : s)); const next = { ...p, sessions: sess }; syncStudentToCloud(next, focusId); return next; });
     // aluno manda recado → aviso pro professor ("Sentiu dor" toca mesmo no silêncio)
     const notifyStudentMsg = (text) => { if (role !== "aluno" || !alunoStudent) return; pushEvent("student", { code: alunoStudent.code, type: /senti dor|\bdor\b|doeu|doendo/i.test(text) ? "dor" : "recado", text }); };
-    const sendMessage = (text, sid) => { notifyStudentMsg(text); return sendMessageRaw(text, sid); };
-    const sendMessageRaw = (text, sid) => setData((p) => { const next = { ...p, messages: [...(p.messages || []), { id: uid(), studentId: sid || focusId, text, date: new Date().toISOString(), read: false }] }; syncStudentToCloud(next, sid || focusId); return next; });
+    const sendMessage = (text, sid, extra) => { notifyStudentMsg(text); return sendMessageRaw(text, sid, extra); };
+    const sendMessageRaw = (text, sid, extra) => setData((p) => { const next = { ...p, messages: [...(p.messages || []), { ...(extra || {}), id: uid(), studentId: sid || focusId, text, date: new Date().toISOString(), read: false }] }; syncStudentToCloud(next, sid || focusId); return next; });
     const replyMessage = (text, sid, extra) => { if (!demoRealRef.current) pushEvent("prof", { type: "resposta", studentId: sid, text }); return replyMessageRaw(text, sid, extra); };
     const replyMessageRaw = (text, sid, extra) => setData((p) => { const next = { ...p, messages: [...(p.messages || []), { ...(extra || {}), id: uid(), studentId: sid, fromProf: true, text, date: new Date().toISOString(), read: false }] }; syncStudentToCloud(next, sid); return next; });
     const markThreadRead = (sid) => setData((p) => { const next = { ...p, messages: (p.messages || []).map((m) => (m.studentId === sid && !m.fromProf ? { ...m, read: true } : m)) }; syncStudentToCloud(next, sid); return next; });
@@ -1459,6 +1461,21 @@ function CancioClub() {
         setProfUnlocked(false); setRole(r); try { localStorage.setItem("cancio:lastRole", r); } catch (e) { } setExpanded(null); setAdding(false); setPickTpl(false); setSavingTpl(false); };
     const profStudent = students.find((s) => s.id === profId);
     const alunoStudent = students.find((s) => s.id === alunoId);
+    // pagamento (v99): o servidor diz se há algo a pagar (só pagante, com o lembrete do professor ligado).
+    // Pergunta ao entrar e ao voltar pro app; sem internet, não mostra nada.
+    const [billRaw, setBillRaw] = useState(null);
+    const [payOpen, setPayOpen] = useState(false);
+    const [alunoDraft, setAlunoDraft] = useState(null);
+    const billCode = role === "aluno" && alunoStudent && !(data && data.isSeed) && !demoRealRef.current ? alunoStudent.code : null;
+    useEffect(() => {
+        if (!billCode) return;
+        let live = true;
+        const ask = () => { if (document.visibilityState === "visible") callStudentApi("bill", { code: billCode }).then((r) => { if (live) setBillRaw((r && r.bill) || null); }).catch(() => { }); };
+        ask();
+        document.addEventListener("visibilitychange", ask);
+        return () => { live = false; document.removeEventListener("visibilitychange", ask); setBillRaw(null); setPayOpen(false); setAlunoDraft(null); };
+    }, [billCode]);
+    const myBill = billRaw && { ...billRaw, claimed: billRaw.claimed || ((data && data.messages) || []).some((m) => m.studentId === alunoId && !m.fromProf && m.billPaid === billRaw.due && Date.parse(m.date) > (billRaw.claimNo || 0)) };
     const alunoObs = alunoStudent && alunoStudent.obs ? alunoStudent.obs.split(/\n{2,}/).filter((p) => !/\(relatado pelo aluno\)/i.test(p)).join("\n\n").trim() : "";
     // número de membro por ordem de entrada: o professor numera quem ainda não tem e sincroniza com a ficha do aluno
     const numberedRef = React.useRef(false);
@@ -1777,6 +1794,9 @@ function CancioClub() {
         null,
         null,
         null,
+        role === "aluno" && alunoStudent && payOpen && myBill && React.createElement(BillPaySheet, { bill: myBill, onClose: () => setPayOpen(false),
+            onPaid: () => sendMessage(paidText(myBill), alunoId, { billPaid: myBill.due }),
+            onTalk: () => { setPayOpen(false); setProfileOpen(false); setAlunoDraft(myBill.claimed ? null : "Oi prof, preciso mudar a data do pagamento. Pode ser dia "); setAlunoTab("recados"); window.scrollTo(0, 0); } }),
         role === "aluno" && alunoStudent && togetherOpen && React.createElement(TogetherV3, { me: { name: alunoStudent.name, photo: alunoStudent.photo }, together: alunoTogether, people: alunoStudent.togetherPeople || {}, choices: juntoChoices, builtPlan: juntoBuilt, onBuildPlan: () => setBuild({ key: null, mode: "junto" }), onStart: startJunto, onStatus: (since) => juntoApi("juntoStatus", { since }), onJoin: joinTogether, onGot: gotTogether, onTrain: (k) => { setTogetherOpen(false); goTrain(k); }, onClose: () => setTogetherOpen(false) }),
         role === "aluno" && alunoStudent && myOpen && React.createElement(MyWorkouts, { items: myItems, todayKey: hojeKey, onTrain: (k) => { setMyOpen(false); goTrain(k); }, onEdit: (k) => setBuild({ key: k, mode: "save" }), onNew: () => setBuild({ key: null, mode: "save" }), onClose: () => setMyOpen(false) }),
         role === "aluno" && alunoStudent && build && (() => { const wk = (data.workouts || {})[alunoId] || {}; const k = build.key; const it = k && myItems.find((o) => o.key === k); return React.createElement(OwnWorkoutBuilder, { key: (k || "novo") + build.mode, mode: build.mode, initialName: k ? ((data.dayNames || {})[alunoId] || {})[k] || "" : "", initialList: (k && wk[k]) || [], week: wk, suggested: it && it.sug ? "Você já sugeriu este treino como modelo pro professor." : null, onSave: saveOwnWorkout, onDelete: k ? deleteOwnWorkout : null, onClose: () => setBuild(null) }); })(),
@@ -1856,10 +1876,10 @@ function CancioClub() {
         role === "aluno" && alunoStudent && goalCel && React.createElement(GoalCelebrate, { ev: goalCel.ev, level: goalCel.level, onClose: () => setGoalCel(null), onShare: (ev) => { setGoalCel(null); shareGoal(ev); } }),
         role === "aluno" && alunoStudent && cardioLive && React.createElement(CardioLive, { kg: (bodyOf(alunoStudent) || {}).kg, onHistory: cardioLive.fromPlan ? null : () => { setCardioLive(null); setCardioHistOpen(true); }, initialType: cardioLive.type, planned: cardioLive.planned && typeof cardioLive.planned === "object" ? cardioLive.planned : null, onClose: () => setCardioLive(null), onSave: saveCardioLive }),
         shareCard && React.createElement(React.Suspense, { fallback: React.createElement("div", { className: "cc-fade-in", style: { position: "fixed", inset: 0, zIndex: 100, background: "rgba(5,6,10,.92)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: F.mono, fontSize: 13, color: C.muted } }, "carregando…") }, React.createElement(ShareCard, { data: shareCardData, onClose: () => setShareCard(null) })),
-        role === "aluno" && alunoStudent && avisosOpen && React.createElement("div", { role: "dialog", "aria-modal": "true", "aria-label": "Avisos", style: { position: "fixed", inset: 0, zIndex: 130, background: C.bg, overflowY: "auto" } }, React.createElement("div", { style: { maxWidth: 620, margin: "0 auto", padding: "calc(16px + env(safe-area-inset-top, 0px)) 20px 40px" } }, React.createElement(AvisosV3, { kind: "student", auth: { code: alunoStudent.code }, backLabel: "Perfil", onBack: () => setAvisosOpen(false) }))),
+        role === "aluno" && alunoStudent && avisosOpen && React.createElement("div", { role: "dialog", "aria-modal": "true", "aria-label": "Avisos", style: { position: "fixed", inset: 0, zIndex: 130, background: C.bg, overflowY: "auto" } }, React.createElement("div", { style: { maxWidth: 620, margin: "0 auto", padding: "calc(16px + env(safe-area-inset-top, 0px)) 20px 40px" } }, React.createElement(AvisosV3, { kind: "student", billing: !!myBill, auth: { code: alunoStudent.code }, backLabel: "Perfil", onBack: () => setAvisosOpen(false) }))),
         role === "aluno" && alunoStudent && monthOpen && React.createElement(MonthRecap, { studentName: alunoStudent.name, week, sessions: (data.sessions || {})[alunoId] || [], year: monthOpen.year, month: monthOpen.month, onClose: () => setMonthOpen(null) }),
         role === "aluno" && alunoStudent && weekOpen && React.createElement(WeekSummary, { studentName: alunoStudent.name, week, sessions: (data.sessions || {})[alunoId] || [], weeklyTarget, onClose: () => setWeekOpen(false) }),
-        role === "aluno" && alunoStudent && profileOpen && React.createElement(StudentProfile, { key: "perfil-" + profileKey, onOpenTogether: () => setTogetherOpen(true), student: alunoForProfile, onOpenWeek: () => setWeekOpen(true), onOpenAvisos: () => setAvisosOpen(true),  diaryCount: (diary || []).length, calories: kcalSummary(diary, bodyOf(alunoStudent), todayISO()), goalCtx: goalCtxAluno, onShareGoal: shareGoal, weekly: weeklyAluno, startView: profileStart && profileStart.view, startGoal: profileStart && profileStart.goal, cardioRow: (() => { const cl = cardioList(data, alunoId); if (!cl.length) return { sub: "Corrida, caminhada e bike com GPS", onOpen: () => setCardioHistOpen(true) }; const m = cardioTotals(cl, todayISO()).month; return { sub: (m.count ? m.count + (m.count === 1 ? " atividade" : " atividades") + " neste mês, " + (m.sec >= 3600 ? Math.floor(m.sec / 3600) + "h" + String(Math.round((m.sec % 3600) / 60)).padStart(2, "0") : Math.round(m.sec / 60) + " min") : cl.length + (cl.length === 1 ? " atividade" : " atividades") + " no histórico"), onOpen: () => setCardioHistOpen(true) }; })(), diaryView: React.createElement(DiaryCalendar, { diary: diary, records: records, month: diaryMonth, onMonthChange: changeDiaryMonth, onShare: role === "aluno" ? shareSession : null }), week: (data.workouts || {})[alunoId] || emptyWeek(), checkins: (data.checkins || {})[alunoId] || [], freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify: async () => setNotifPerm(await askNotify()), onUpdate: (patch) => updateStudent(alunoId, patch), onOpenCard: () => setMemberCardOpen(true), onOpenSelo: () => setLogoCard(true), onOpenMyData: () => setMyDataOpen(true), onOpenReassess: () => setReassessOpen(true), onMessage: () => { setProfileOpen(false); setAlunoTab("recados"); window.scrollTo(0, 0); }, onLogout: () => { setProfileOpen(false); logout(); }, onClose: () => setProfileOpen(false),
+        role === "aluno" && alunoStudent && profileOpen && React.createElement(StudentProfile, { key: "perfil-" + profileKey, onOpenBill: myBill ? () => setPayOpen(true) : undefined, billLine: myBill ? billMoment(myBill).sub : null, onOpenTogether: () => setTogetherOpen(true), student: alunoForProfile, onOpenWeek: () => setWeekOpen(true), onOpenAvisos: () => setAvisosOpen(true),  diaryCount: (diary || []).length, calories: kcalSummary(diary, bodyOf(alunoStudent), todayISO()), goalCtx: goalCtxAluno, onShareGoal: shareGoal, weekly: weeklyAluno, startView: profileStart && profileStart.view, startGoal: profileStart && profileStart.goal, cardioRow: (() => { const cl = cardioList(data, alunoId); if (!cl.length) return { sub: "Corrida, caminhada e bike com GPS", onOpen: () => setCardioHistOpen(true) }; const m = cardioTotals(cl, todayISO()).month; return { sub: (m.count ? m.count + (m.count === 1 ? " atividade" : " atividades") + " neste mês, " + (m.sec >= 3600 ? Math.floor(m.sec / 3600) + "h" + String(Math.round((m.sec % 3600) / 60)).padStart(2, "0") : Math.round(m.sec / 60) + " min") : cl.length + (cl.length === 1 ? " atividade" : " atividades") + " no histórico"), onOpen: () => setCardioHistOpen(true) }; })(), diaryView: React.createElement(DiaryCalendar, { diary: diary, records: records, month: diaryMonth, onMonthChange: changeDiaryMonth, onShare: role === "aluno" ? shareSession : null }), week: (data.workouts || {})[alunoId] || emptyWeek(), checkins: (data.checkins || {})[alunoId] || [], freqTotal, freqWeek, weeklyTarget, bestStreak, notifPerm, onAskNotify: async () => setNotifPerm(await askNotify()), onUpdate: (patch) => updateStudent(alunoId, patch), onOpenCard: () => setMemberCardOpen(true), onOpenSelo: () => setLogoCard(true), onOpenMyData: () => setMyDataOpen(true), onOpenReassess: () => setReassessOpen(true), onMessage: () => { setProfileOpen(false); setAlunoTab("recados"); window.scrollTo(0, 0); }, onLogout: () => { setProfileOpen(false); logout(); }, onClose: () => setProfileOpen(false),
             todayDone: todaySessionAluno ? { name: ((data.dayNames || {})[alunoId] || {})[todaySessionAluno.day] || "Treino", onView: () => { setDay(todaySessionAluno.day); setAlunoTab("treino"); setProfileOpen(false); window.scrollTo(0, 0); } } : null }),
         // abas (20/nov): no nível de cima, pra continuarem à mostra com o Perfil aberto. Só depois do termo e da anamnese.
         role === "aluno" && alunoStudent && alunoStudent.ackAt && alunoStudent.consentAt && alunoStudent.assessmentAt && !assessmentJustDone && React.createElement(TabBarV3, {
@@ -1964,7 +1984,7 @@ function CancioClub() {
                             const list = rows.filter((r) => r.s.name.toLowerCase().includes(q)).sort((a, b) => a.order - b.order || a.s.name.localeCompare(b.s.name));
                             // design v3 (fase 4a): AlunosV3 — na pista, precisa de atenção com ação na linha, treinam hoje, outros e Ao vivo
                             return React.createElement(React.Fragment, null,
-                                React.createElement(AlunosV3, { billing: (() => { const b = billSummary(students); return b.late ? { line: b.urgent, onOpen: () => { setProfTab("mensalidades"); window.scrollTo(0, 0); } } : null; })(), onIgnore: demo ? undefined : (sid, k) => setData((p) => { const next = { ...p, attnIgnored: { ...(p.attnIgnored || {}), [sid]: { k, until: Date.now() + 7 * 864e5 } } }; syncGlobalToCloud(next); return next; }), rows, data, now: liveNow, search: studentSearch, onSearch: setStudentSearch, onAdd: () => setAddStudentOpen(true), onOpen: (s) => { setLiveStudentId(null); open(s); },
+                                React.createElement(AlunosV3, { billing: (() => { const b = billSummary(withClaims(students, messages)); return b.late ? { line: b.urgent, onOpen: () => { setProfTab("mensalidades"); window.scrollTo(0, 0); } } : null; })(), onIgnore: demo ? undefined : (sid, k) => setData((p) => { const next = { ...p, attnIgnored: { ...(p.attnIgnored || {}), [sid]: { k, until: Date.now() + 7 * 864e5 } } }; syncGlobalToCloud(next); return next; }), rows, data, now: liveNow, search: studentSearch, onSearch: setStudentSearch, onAdd: () => setAddStudentOpen(true), onOpen: (s) => { setLiveStudentId(null); open(s); },
                                     onAttn: (r) => { if (r.alert.k === "RECADO" || r.alert.k === "SUMIDO") { setInboxFocus(r.s.id); setProfTab("recados"); markThreadRead(r.s.id); } else open(r.s); },
                                     onReav: (sid, act) => { const st = students.find((x) => x.id === sid); if (!st) return; const patch = act === "done" ? { reassessDoneAt: new Date().toISOString(), reassessSnoozeUntil: undefined } : { reassessSnoozeUntil: new Date(Date.now() + 7 * 864e5).toISOString() }; const nx = nextReassess({ ...st, ...patch }); const lbl = "Próxima em " + new Date(nx).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(/\./g, ""); withUndo(lbl, [sid], false, () => updateStudent(sid, patch)); },
                                     onBatch: runBatch, templates,
@@ -2020,7 +2040,7 @@ function CancioClub() {
                                 onOpenVol: () => { setFichaTab("volume"); window.scrollTo(0, 0); },
                                 onLive: () => { setLiveStudentId(ps.id); setProfView("home"); setRendEx(null); setExpanded(null); window.scrollTo(0, 0); },
                                 blocks: [(() => {
-                                    const bi = billInfo(ps);
+                                    const bi = billInfo(withClaims([ps], messages)[0]);
                                     return { kicker: "Mensalidade, " + memberKind(ps).toLowerCase(), line: bi.line, alert: bi.g === "atrasado", sub: bi.sub, onOpen: () => setBillSheet({ id: ps.id, start: "edit" }) };
                                 })(), (() => {
                                     const ri = reassessInfo(ps);
@@ -2143,13 +2163,15 @@ function CancioClub() {
                         notifButton,
                         React.createElement(ProfInbox, { key: (inboxFocus || "inbox") + (inboxDraft ? inboxDraft.at : ""), initialOpen: inboxFocus, draft: inboxDraft && inboxDraft.id === inboxFocus ? inboxDraft.text : undefined, messages, students, onReply: replyMessage, onOpen: markThreadRead, quickReplies: repliesOf(data), onPin: (sid, text) => updateStudent(sid, { pinnedNote: text ? { text, at: new Date().toISOString() } : undefined }),
                             onOpenFicha: (sid) => { setActive(sid); setProfTab("alunos"); setProfView("aluno"); setFichaTab("resumo"); setRendEx(null); setExpanded(null); window.scrollTo(0, 0); } })))),
-                profTab === "mensalidades" && React.createElement(MensalidadesV3, { students, onBack: () => setProfTab("painel"), onOpen: (id) => setBillSheet({ id, start: "edit" }), onPay: (id) => setBillSheet({ id, start: "pay" }),
+                profTab === "mensalidades" && React.createElement(MensalidadesV3, { students: withClaims(students, messages), demo,
+                    onNotPaid: (id) => { const st = students.find((x) => x.id === id); if (!st) return; updateStudent(id, { billing: { ...st.billing, claimNo: Date.now(), at: Date.now() } }); setInboxDraft({ id, text: "Oi " + String(st.name || "").trim().split(/\s+/)[0] + ", tudo bem? Olhei aqui e o pagamento ainda não caiu. Consegue conferir pra mim?", at: Date.now() }); setInboxFocus(id); setProfTab("recados"); markThreadRead(id); window.scrollTo(0, 0); },
+                    onBack: () => setProfTab("painel"), onOpen: (id) => setBillSheet({ id, start: "edit" }), onPay: (id) => setBillSheet({ id, start: "pay" }),
                     onRemind: (id) => { const st = students.find((x) => x.id === id); if (!st) return; setInboxDraft({ id, text: remindText(st), at: Date.now() }); setInboxFocus(id); setProfTab("recados"); markThreadRead(id); window.scrollTo(0, 0); } }),
                 profTab === "avisos" && React.createElement(AvisosV3, { kind: "prof", auth: null, backLabel: "Mais", onBack: () => setProfTab("painel") }),
                 profTab === "respostas" && React.createElement(QuickRepliesV3, { replies: repliesOf(data), onBack: () => setProfTab("painel"), onChange: (q) => setData((p) => { const next = { ...p, quickReplies: q }; syncGlobalToCloud(next); return next; }) }),
                 profTab === "painel" && (React.createElement(React.Fragment, null,
                     // design v4: Mais reorganizado — Respostas rápidas, demonstração, selo, backup e Sair da conta
-                    React.createElement(MaisV3, { onBilling: () => { setProfTab("mensalidades"); window.scrollTo(0, 0); }, billingLine: billSummary(students).urgent || "Quem paga, cortesias e datas combinadas", repliesCount: repliesOf(data).serie.length + repliesOf(data).geral.length, demo, advOpen,
+                    React.createElement(MaisV3, { onBilling: () => { setProfTab("mensalidades"); window.scrollTo(0, 0); }, billingLine: billSummary(withClaims(students, messages)).urgent || "Quem paga, cortesias e datas combinadas", repliesCount: repliesOf(data).serie.length + repliesOf(data).geral.length, demo, advOpen,
                         onAvisos: () => setProfTab("avisos"), onReplies: () => setProfTab("respostas"), onDemo: enterDemo, onSelo: () => setLogoCard(true), onBackup: () => setAdvOpen((v) => !v), onLogout: lockProf,
                         profPhoto: data.profPhoto, onProfPhoto: demo ? undefined : (ph) => setData((p) => { const next = { ...p, profPhoto: ph }; syncGlobalToCloud(next); return next; }) },
                     React.createElement(React.Fragment, null,
@@ -2214,6 +2236,7 @@ function CancioClub() {
                     onOpenRecados: () => setAlunoTab("recados"),
                     onOpenPerfil: () => { setProfileStart(null); setProfileOpen(true); },
                     banners: React.createElement(React.Fragment, null,
+                        myBill && React.createElement(BillCard, { key: "pagamento", bill: myBill, onOpen: () => setPayOpen(true) }),
                         // domingo (47b): "Sua semana fechou" abre o Resumo da semana
                         todayKey === "dom" && (() => { const ws = weekSummary({ week, sessions: (data.sessions || {})[alunoId] || [], weeklyTarget }); if (!ws.done) return null; return React.createElement("button", { key: "semana", type: "button", onClick: () => setWeekOpen(true), style: { position: "relative", width: "100%", padding: "12px 14px", borderRadius: 14, border: "none", background: "rgba(46,51,61,0.82)", display: "flex", gap: 12, alignItems: "flex-start", textAlign: "left", cursor: "pointer", color: C.text, fontFamily: F.body } },
                             React.createElement("span", { style: { flex: "none", width: 38, height: 38, borderRadius: 10, background: C.bg, display: "flex", alignItems: "center", justifyContent: "center" } }, React.createElement("img", { src: SIL_URL, alt: "", style: { width: 30, height: 30 } })),
@@ -2243,7 +2266,7 @@ function CancioClub() {
                             React.createElement("div", { style: { fontFamily: F.display, fontSize: 13, fontWeight: 800, fontStretch: "75%", letterSpacing: "0.06em", textTransform: "uppercase", color: C.text3 } }, "Conversa com o Prof. Cancio"),
                             React.createElement("h1", { style: { margin: 0, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: 40, lineHeight: 1 } }, "RECADOS")),
                         React.createElement(PersonAvatar, { photo: data.profPhoto, name: "Prof Cancio", size: 48 })),
-                    React.createElement(StudentMessages, { other: { name: "Prof Cancio", photo: data.profPhoto }, pinned: alunoStudent.pinnedNote ? alunoStudent.pinnedNote.text : null, messages: messages.filter((m) => m.studentId === alunoId), onSend: (t) => { markProfRead(alunoId); sendMessage(t); },
+                    React.createElement(StudentMessages, { key: "chat-" + (alunoDraft || ""), draft: alunoDraft || undefined, other: { name: "Prof Cancio", photo: data.profPhoto }, pinned: alunoStudent.pinnedNote ? alunoStudent.pinnedNote.text : null, messages: messages.filter((m) => m.studentId === alunoId), onSend: (t) => { markProfRead(alunoId); sendMessage(t); setAlunoDraft(null); },
                         extra: (m) => { if (!m.goalSuggest) return null; const have = (alunoStudent.goals || []).some((g) => g.id === m.goalSuggest.id);
                             return React.createElement("button", { type: "button", disabled: have, onClick: () => acceptGoal(m.goalSuggest), style: { minHeight: 44, padding: "0 16px", borderRadius: 12, border: "none", background: have ? "transparent" : C.text, boxShadow: have ? "inset 0 0 0 1px " + C.line : "none", color: have ? C.text3 : C.bg, fontFamily: F.body, fontSize: 14, fontWeight: 700, cursor: have ? "default" : "pointer" } }, have ? "★ Está nas suas metas" : "Aceitar meta: " + titleOf(m.goalSuggest)); } })),
                 alunoTab === "treino" && (React.createElement(React.Fragment, null,

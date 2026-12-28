@@ -14,6 +14,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { mergeStudentRow, publicStudentView } from "./merge.js";
+import { studentBill } from "./bill.js";
 import { cleanPlan, isoDate, PIN_TTL_MS, randomPin, normPin, activePin, makePair, withEntry, joinedSince, verifiedEntries } from "./together.js";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -146,6 +147,13 @@ Deno.serve(async (req: Request) => {
       prof = { photo: (g && typeof g.photo === "string" && g.photo) ? g.photo : null };
     } catch (_) { /* sem a foto, o login segue normal */ }
     return json({ data: publicStudentView(row.data), prof });
+  }
+
+  // v99: lembrete de pagamento. Só leitura: valor, data e Pix do próprio aluno, e só se for pagante
+  if (action === "bill") {
+    const { data: c, error } = await admin.from("cancio").select("data").eq("id", "billing").maybeSingle();
+    if (error) return json({ error: "erro ao buscar" }, 500);
+    return json({ bill: studentBill(row.data, c && c.data) });
   }
 
   if (action === "sync") {

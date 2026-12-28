@@ -6,13 +6,15 @@
 // - event: um acontecimento que vira aviso. Do aluno (pelo código): "dor", "recado", "fim" → vão pro
 //   professor. Do professor (pelo login): "resposta", "ficha" → vão pro aluno.
 // - cron: chamada a cada 15 min pelo pg_cron (confere o segredo guardado no Vault): lembrete do treino
-//   (07:30 por padrão), reavaliação vencida (08:00, professor) e resumo de domingo (18:00, aluno).
+//   (07:30 por padrão), reavaliação vencida (08:00, professor) e resumo de domingo (18:00, aluno)
+//   e lembrete de pagamento (09:00, aluno pagante, se o professor ligou em Mensalidades).
 //
 // Silêncio (padrão 22:00–07:00): nada toca, a não ser "Sentiu dor". Cada tipo tem seu interruptor.
 // Segredos (Supabase › Edge Functions › Secrets): VAPID_PRIVATE_KEY. A chave pública vai no app.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
+import { studentBill, billPush } from "./bill.js";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -30,7 +32,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 // preferências: tudo ligado por padrão; silêncio 22–07; lembrete 07:30
 const PROF_TYPES = ["dor", "recado", "fim", "reav"];
-const STUDENT_TYPES = ["resposta", "ficha", "lembrete", "semana"];
+const STUDENT_TYPES = ["resposta", "ficha", "lembrete", "semana", "pagamento"];
 const defaults = (kind: string) => ({ ...(Object.fromEntries((kind === "prof" ? PROF_TYPES : STUDENT_TYPES).map((t) => [t, true]))), silencioDe: "22:00", silencioAte: "07:00", lembreteHora: "07:30" });
 const prefsOf = (row: any) => ({ ...defaults(row.owner_kind), ...(row.prefs || {}) });
 
@@ -49,9 +51,9 @@ function inQuiet(prefs: any, tz: string) {
 }
 const KEYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sab"];
 
-async function send(admin: any, row: any, payload: Record<string, unknown>) {
+async function send(admin: any, row: any, payload: Record<string, unknown>, ttl = 3600) {
   try {
-    await webpush.sendNotification({ endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } }, JSON.stringify(payload), { TTL: 3600 });
+    await webpush.sendNotification({ endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } }, JSON.stringify(payload), { TTL: ttl });
     return true;
   } catch (e: any) {
     const code = e && e.statusCode;
@@ -110,6 +112,8 @@ function reassessDue(st: any) {
 }
 async function runCron(admin: any) {
   const { data: subs } = await admin.from("push_subscriptions").select("*");
+  const { data: billRow } = await admin.from("cancio").select("data").eq("id", "billing").maybeSingle();
+  const billCfg = billRow && billRow.data;
   let sent = 0;
   const window = (lp: any, hm: string) => lp.min >= toMin(hm) && lp.min < toMin(hm) + 15;
   const mark = async (row: any, key: string, date: string) => { await admin.from("push_subscriptions").update({ last_sent: { ...(row.last_sent || {}), [key]: date } }).eq("id", row.id); };
@@ -125,6 +129,14 @@ async function runCron(admin: any) {
           const name = ((st.dayNames || {})[k]) || (list.length ? "Treino" : "Cardio");
           if (await send(admin, row, { type: "lembrete", title: "Hoje é dia de " + String(name).split("·")[0].trim(), body: list.length ? list.length + " exercícios te esperando." : "Dia de cardio.", url: APP_URL + "?abrir=hoje" })) sent++;
           await mark(row, "lembrete", lp.date);
+        }
+      }
+      // 09:00: lembrete de pagamento (as datas estão em bill.js)
+      if (pr.pagamento !== false && window(lp, "09:00") && !inQuiet(pr, row.tz) && (row.last_sent || {}).pagamento !== lp.date) {
+        const p = billPush(studentBill(st, billCfg), lp.date);
+        if (p) {
+          if (await send(admin, row, { type: "pagamento", ...p, url: APP_URL + "?abrir=pagamento" }, 36000)) sent++;
+          await mark(row, "pagamento", lp.date);
         }
       }
       // domingo 18:00: resumo da semana
