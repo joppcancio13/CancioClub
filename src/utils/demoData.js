@@ -62,6 +62,9 @@ function buildDemo() {
         const st = { id, name, code: String(1000 + i * 1111).slice(0, 4), goal: ["Hipertrofia", "Força", "Condicionamento"][i % 3], freqWeekly: "3x na semana", targetDuration: "60 min", startDate: ago(70), ackAt: ago(70), consentAt: ago(70) };
         if (kind === "reav") { st.assessment = { idade: 34 }; st.assessmentAt = new Date(Date.now() - 50 * 864e5).toISOString(); st.reassessEvery = 6; }
         if (i === 0) st.clinicalAlert = "Dor no joelho direito em agachamento profundo.";
+        // mensalidades (v98): um exemplo de cada situação
+        const inD = (n) => isoOf(new Date(Date.now() + n * 864e5));
+        st.billing = [{ status: "pagante", value: 150, due: inD(4), payments: [{ id: uid(), date: today, value: 150, prevDue: today, due: inD(4) }] }, { status: "pagante", value: 120, due: inD(-6), note: "Paga por Pix quando recebe" }, { status: "pagante", value: 150, due: null }, { status: "cortesia", note: "Da família" }, { status: "pagante", value: 200, due: inD(21) }, undefined][i];
         students.push(st);
         if (kind === "msg") messages.push({ id: uid(), studentId: id, text: "Posso trocar o leg press hoje? A máquina está ocupada.", date: new Date(Date.now() - 40 * 60000).toISOString(), read: false });
         if (kind === "live") messages.push({ id: uid(), studentId: id, fromProf: true, text: "Boa, segue assim.", date: new Date(Date.now() - 864e5).toISOString(), read: true });

@@ -460,3 +460,13 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - **Reavaliação:** linha própria no Perfil, com a data da próxima; formulário com os valores anteriores; o professor registra pela ficha do aluno.
   Arquivos: App.jsx, student/{TogetherV3,HojeV3,FocusMode,WorkoutInline,Reassessment,StudentProfile,StudentMessages,ProfileGlyph,WeekSummary,EvolutionV3}.jsx, professor/{ProfInbox,FichaV3,ExercisePageV3,TemplateEditorV3}.jsx, utils/{volumeCalculator,catalogMatch}.js, supabase/functions/student/{index.ts, merge.js, together.js}
 - Cache v97.
+
+## v98 — etiquetas e mensalidades (só o professor)
+- **Etiquetas na ficha do aluno:** título (Membro fundador ou Membro, aparece na carteirinha) e pagamento (Pagante, Cortesia ou Pausado, só o professor vê). Uma coisa não depende da outra: dá pra ser fundador e cortesia.
+- Sem etiqueta de título, vale o número: 0001 a 0005 são fundadores, só pra quem entrou até 31/12/2026. Fundador e Primeira-dama seguem fixos.
+- **Mensalidades (em Mais):** valor e data combinada por aluno, sem vencimento padrão. Grupos: atrasados, falta combinar a data, vencem em até 7 dias, em dia, cortesia, pausados. Recebido e a receber por mês.
+- "Recebi" registra o pagamento e pede a próxima data (15 dias, 1 mês, 3 meses, outra ou sem data). Dá pra apagar um lançamento errado. "Lembrar" abre a conversa com o texto pronto; só vai se o professor enviar.
+- Aviso na tela Alunos só quando tem alguém atrasado.
+- **Servidor:** a função student não manda `billing` pro celular do aluno, e o aluno não consegue alterar.
+  Arquivos: utils/billing.js (novo), professor/MensalidadesV3.jsx (novo), utils/members.js, utils/demoData.js, professor/{AlunosV3,MaisV3,ProfInbox}.jsx, student/StudentMessages.jsx, App.jsx, supabase/functions/student/merge.js
+- Cache v98.

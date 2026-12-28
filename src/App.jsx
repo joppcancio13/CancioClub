@@ -33,6 +33,7 @@ import { buildDemo } from "./utils/demoData";
 import { rendSummary } from "./utils/rendimento";
 import { StudentMessages, ChatHead } from "./components/student/StudentMessages";
 import { Reassessment, ReassessmentHistory, reassessDue, nextReassess, reassessInfo } from "./components/student/Reassessment";
+import { billInfo, billSummary, remindText } from "./utils/billing";
 import { assignMemberNumbers, fmtSince, memberKind, MEMBER_REV } from "./utils/members";
 import { ccConfirm, ccAlert } from "./utils/confirm";
 import { restrictionFor } from "./utils/restrictions";
@@ -92,6 +93,9 @@ const L_EditExerciseList = () => import("./components/professor/EditExerciseList
 const EditExerciseList = lazyNamed(L_EditExerciseList, "EditExerciseList");
 const L_AulaRestV3 = () => import("./components/professor/AulaRestV3");
 const AulaRestV3 = lazyNamed(L_AulaRestV3, "AulaRestV3");
+const L_MensV3 = () => import("./components/professor/MensalidadesV3");
+const MensalidadesV3 = lazyNamed(L_MensV3, "MensalidadesV3");
+const BillingFlow = lazyNamed(L_MensV3, "BillingFlow");
 const L_MaisV3 = () => import("./components/professor/MaisV3");
 const MaisV3 = lazyNamed(L_MaisV3, "MaisV3");
 const L_DayToolsV3 = () => import("./components/professor/DayToolsV3");
@@ -128,7 +132,7 @@ const TogetherV3 = lazyNamed(() => import("./components/student/TogetherV3"), "T
 const togetherDays = (list) => [...new Set((list || []).map((e) => e.date))].sort();
 const L_DiaryCalendar = () => import("./components/student/DiaryCalendar");
 const DiaryCalendar = lazyNamed(L_DiaryCalendar, "DiaryCalendar");
-const PROF_SCREENS = [CardioSection, DadosV3, RecoverySection, BibliotecaV3, BulkLinkSheet, VolumeDashboard, SerieExport, CatalogPicker, ExerciseCard, AlunosV3, FichaV3, EditVolumeBlock, ExerciseSheet, CreateExercise, ExercisePageV3, EditExerciseList, AulaRestV3, MaisV3, DayToolsV3, VolumeFold, RendimentoV3, AulaV3, ProfInbox];
+const PROF_SCREENS = [MensalidadesV3, CardioSection, DadosV3, RecoverySection, BibliotecaV3, BulkLinkSheet, VolumeDashboard, SerieExport, CatalogPicker, ExerciseCard, AlunosV3, FichaV3, EditVolumeBlock, ExerciseSheet, CreateExercise, ExercisePageV3, EditExerciseList, AulaRestV3, MaisV3, DayToolsV3, VolumeFold, RendimentoV3, AulaV3, ProfInbox];
 const L_CardioHistory = () => import("./components/cardio/CardioHistory");
 const CardioHistory = lazyNamed(L_CardioHistory, "CardioHistory");
 const L_GoalsV3 = () => import("./components/student/GoalsV3");
@@ -456,6 +460,9 @@ function CancioClub() {
     // cardio com GPS (15/dez): { type, planned, fromPlan } — reabre sozinho se havia atividade gravando
     const [cardioLive, setCardioLive] = useState(() => { try { const v = JSON.parse(localStorage.getItem("cancio:cardioLive") || "null"); return v ? { type: v.type, resume: true } : null; } catch (e) { return null; } });
     const [cardioHistOpen, setCardioHistOpen] = useState(false); // área de cardio (etapa 2)
+    const [billSheet, setBillSheet] = useState(null); // mensalidade (v98): { id, start: "edit" | "pay" }
+    const [inboxDraft, setInboxDraft] = useState(null); // { id, text }: lembrete pronto na conversa
+    useEffect(() => { if (profTab !== "recados") setInboxDraft(null); }, [profTab]);
     const [profReavOpen, setProfReavOpen] = useState(false); // reavaliação feita pelo professor (v97)
     const [profGoalsOpen, setProfGoalsOpen] = useState(false); // metas do aluno vistas pelo professor (16/dez)
     const [profCardioOpen, setProfCardioOpen] = useState(false); // cardio do aluno visto pelo professor (etapa 3)
@@ -1202,7 +1209,7 @@ function CancioClub() {
         // fazendo o gate reabrir. Em vez de manter essa lista à mão, espalha tudo e só tira de propósito
         // o que não pode ir pro aparelho do aluno (clinicalAlert, privado) e as coleções agregadas
         // (que já são tratadas nas linhas abaixo, com formato próprio).
-        const { checkins, bestStreak, archives, sessions, dayNames, cardio, cardioLog, recoveryLog, freezes, workouts, messages, updatedAt, clinicalAlert, ...studentFields } = found;
+        const { checkins, bestStreak, archives, sessions, dayNames, cardio, cardioLog, recoveryLog, freezes, workouts, messages, updatedAt, clinicalAlert, billing, ...studentFields } = found;
         // v93: treino junto — o que já está no aparelho (vindo do servidor, assinado) soma com a nuvem
         const mineSt = (p.students || []).find((x) => x.id === found.id);
         if (mineSt && Array.isArray(mineSt.together) && mineSt.together.length) {
@@ -1354,6 +1361,12 @@ function CancioClub() {
                         const cloudSt = cloud.students.find((x) => x.id === s.id);
                         if (cloudSt && JSON.stringify(cloudSt.removedSessions || {}) !== JSON.stringify(tomb)) needsCloudSync.push(s.id);
                         return { ...s, removedSessions: tomb };
+                    });
+                    // mensalidade (v98): só o professor grava — entre este aparelho e a nuvem, vale a mudança mais nova
+                    merged.students = merged.students.map((s) => {
+                        const lb = ((local.students || []).find((x) => x.id === s.id) || {}).billing;
+                        if (!lb || (lb.at || 0) <= ((s.billing || {}).at || 0)) return s;
+                        needsCloudSync.push(s.id); return { ...s, billing: lb };
                     });
                     // cardio apagado pelo aluno: mesma ideia — soma as marcas e tira a atividade da lista
                     merged.students = merged.students.map((s) => {
@@ -1634,7 +1647,7 @@ function CancioClub() {
     // transição entre abas (21/dez): o conteúdo entra deslizando do lado pra onde se foi; o que é fixo (abas, barras) não se mexe
     const tabRef = React.useRef({});
     useEffect(() => {
-        const ORDER = { aluno: ["hoje", "diario", "treino", "recados"], prof: ["alunos", "modelos", "biblioteca", "recados", "painel", "avisos", "respostas"] };
+        const ORDER = { aluno: ["hoje", "diario", "treino", "recados"], prof: ["alunos", "modelos", "biblioteca", "recados", "painel", "avisos", "respostas", "mensalidades"] };
         const key = role === "prof" ? profTab + (profTab === "alunos" ? ":" + profView : "") : alunoTab;
         const prev = tabRef.current[role]; tabRef.current[role] = key;
         if (!prev || prev === key) return;
@@ -1812,6 +1825,7 @@ function CancioClub() {
                 setShareCard(sd); }, onSkip: () => { const sd = feedbackModal.shareData; setFeedbackModal(null); if (sd)
                 setShareCard(sd); } }),
         // v97: o professor também registra a reavaliação (na aula, com o aluno na frente) e vê o histórico no mesmo lugar
+        role === "prof" && profUnlocked && billSheet && React.createElement(BillingFlow, { key: "bill-" + billSheet.id + billSheet.start, student: students.find((x) => x.id === billSheet.id), start: billSheet.start, onSave: (patch) => updateStudent(billSheet.id, patch), onClose: () => setBillSheet(null) }),
         role === "prof" && profUnlocked && profStudent && profReavOpen && React.createElement(Reassessment, { key: "reav-" + profId, prof: true, student: profStudent, onClose: () => setProfReavOpen(false), onSubmit: (entry) => { updateStudent(profId, { reassessments: [...(profStudent.reassessments || []), entry], reassessSnoozeUntil: undefined }); setProfReavOpen(false); } },
             React.createElement(ReassessmentHistory, { student: profStudent, onSave: (patch) => updateStudent(profId, patch) })),
         role === "prof" && profUnlocked && profStudent && profGoalsOpen && React.createElement(ProfGoals, {
@@ -1904,7 +1918,7 @@ function CancioClub() {
                             ["recados", React.createElement(React.Fragment, { key: "r" }, "Recados", unread > 0 && React.createElement("span", { style: { display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 16, height: 16, marginLeft: 6, borderRadius: 999, background: C.warn, color: C.ink, fontFamily: F.display, fontStretch: "75%", fontSize: 12, fontWeight: 900, padding: "0 4px" } }, unread)), () => { setProfTab("recados"); setExpanded(null); }],
                             ["mais", "Mais", () => { setProfTab("painel"); setExpanded(null); }],
                         ].map(([key, label, onClick]) => {
-                            const active = key === "mais" ? (profTab === "painel" || profTab === "respostas" || profTab === "avisos") : key === "modelos" ? (profTab === "modelos" || profTab === "biblioteca") : profTab === key;
+                            const active = key === "mais" ? (profTab === "painel" || profTab === "respostas" || profTab === "avisos" || profTab === "mensalidades") : key === "modelos" ? (profTab === "modelos" || profTab === "biblioteca") : profTab === key;
                             return React.createElement("button", { key: key, className: "cc-tap", onClick, style: { minHeight: 48, flex: 1, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 14, padding: "0 2px", borderRadius: 12, border: "none", cursor: "pointer", color: active ? C.ink : C.muted, background: active ? C.text : "transparent" } }, label);
                         }))),
                 profTab === "alunos" && (React.createElement(React.Fragment, null,
@@ -1950,7 +1964,7 @@ function CancioClub() {
                             const list = rows.filter((r) => r.s.name.toLowerCase().includes(q)).sort((a, b) => a.order - b.order || a.s.name.localeCompare(b.s.name));
                             // design v3 (fase 4a): AlunosV3 — na pista, precisa de atenção com ação na linha, treinam hoje, outros e Ao vivo
                             return React.createElement(React.Fragment, null,
-                                React.createElement(AlunosV3, { onIgnore: demo ? undefined : (sid, k) => setData((p) => { const next = { ...p, attnIgnored: { ...(p.attnIgnored || {}), [sid]: { k, until: Date.now() + 7 * 864e5 } } }; syncGlobalToCloud(next); return next; }), rows, data, now: liveNow, search: studentSearch, onSearch: setStudentSearch, onAdd: () => setAddStudentOpen(true), onOpen: (s) => { setLiveStudentId(null); open(s); },
+                                React.createElement(AlunosV3, { billing: (() => { const b = billSummary(students); return b.late ? { line: b.urgent, onOpen: () => { setProfTab("mensalidades"); window.scrollTo(0, 0); } } : null; })(), onIgnore: demo ? undefined : (sid, k) => setData((p) => { const next = { ...p, attnIgnored: { ...(p.attnIgnored || {}), [sid]: { k, until: Date.now() + 7 * 864e5 } } }; syncGlobalToCloud(next); return next; }), rows, data, now: liveNow, search: studentSearch, onSearch: setStudentSearch, onAdd: () => setAddStudentOpen(true), onOpen: (s) => { setLiveStudentId(null); open(s); },
                                     onAttn: (r) => { if (r.alert.k === "RECADO" || r.alert.k === "SUMIDO") { setInboxFocus(r.s.id); setProfTab("recados"); markThreadRead(r.s.id); } else open(r.s); },
                                     onReav: (sid, act) => { const st = students.find((x) => x.id === sid); if (!st) return; const patch = act === "done" ? { reassessDoneAt: new Date().toISOString(), reassessSnoozeUntil: undefined } : { reassessSnoozeUntil: new Date(Date.now() + 7 * 864e5).toISOString() }; const nx = nextReassess({ ...st, ...patch }); const lbl = "Próxima em " + new Date(nx).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(/\./g, ""); withUndo(lbl, [sid], false, () => updateStudent(sid, patch)); },
                                     onBatch: runBatch, templates,
@@ -2006,6 +2020,9 @@ function CancioClub() {
                                 onOpenVol: () => { setFichaTab("volume"); window.scrollTo(0, 0); },
                                 onLive: () => { setLiveStudentId(ps.id); setProfView("home"); setRendEx(null); setExpanded(null); window.scrollTo(0, 0); },
                                 blocks: [(() => {
+                                    const bi = billInfo(ps);
+                                    return { kicker: "Mensalidade, " + memberKind(ps).toLowerCase(), line: bi.line, alert: bi.g === "atrasado", sub: bi.sub, onOpen: () => setBillSheet({ id: ps.id, start: "edit" }) };
+                                })(), (() => {
                                     const ri = reassessInfo(ps);
                                     return { kicker: "Reavaliação", line: ri.line, alert: ri.due, sub: ri.last ? "Última em " + new Date(ri.last.date).toLocaleDateString("pt-BR") + (ri.last.peso ? ", " + String(ri.last.peso).replace(".", ",") + " kg" : "") : ps.assessmentAt ? "Só a anamnese, de " + new Date(ps.assessmentAt).toLocaleDateString("pt-BR") : "Nenhuma ainda", onOpen: () => setProfReavOpen(true) };
                                 })(), (() => {
@@ -2124,13 +2141,15 @@ function CancioClub() {
                     // design v3: o título (não lidos + RECADOS) agora vem do próprio ProfInbox
                     React.createElement("div", { style: { marginBottom: 26 } },
                         notifButton,
-                        React.createElement(ProfInbox, { key: inboxFocus || "inbox", initialOpen: inboxFocus, messages, students, onReply: replyMessage, onOpen: markThreadRead, quickReplies: repliesOf(data), onPin: (sid, text) => updateStudent(sid, { pinnedNote: text ? { text, at: new Date().toISOString() } : undefined }),
+                        React.createElement(ProfInbox, { key: (inboxFocus || "inbox") + (inboxDraft ? inboxDraft.at : ""), initialOpen: inboxFocus, draft: inboxDraft && inboxDraft.id === inboxFocus ? inboxDraft.text : undefined, messages, students, onReply: replyMessage, onOpen: markThreadRead, quickReplies: repliesOf(data), onPin: (sid, text) => updateStudent(sid, { pinnedNote: text ? { text, at: new Date().toISOString() } : undefined }),
                             onOpenFicha: (sid) => { setActive(sid); setProfTab("alunos"); setProfView("aluno"); setFichaTab("resumo"); setRendEx(null); setExpanded(null); window.scrollTo(0, 0); } })))),
+                profTab === "mensalidades" && React.createElement(MensalidadesV3, { students, onBack: () => setProfTab("painel"), onOpen: (id) => setBillSheet({ id, start: "edit" }), onPay: (id) => setBillSheet({ id, start: "pay" }),
+                    onRemind: (id) => { const st = students.find((x) => x.id === id); if (!st) return; setInboxDraft({ id, text: remindText(st), at: Date.now() }); setInboxFocus(id); setProfTab("recados"); markThreadRead(id); window.scrollTo(0, 0); } }),
                 profTab === "avisos" && React.createElement(AvisosV3, { kind: "prof", auth: null, backLabel: "Mais", onBack: () => setProfTab("painel") }),
                 profTab === "respostas" && React.createElement(QuickRepliesV3, { replies: repliesOf(data), onBack: () => setProfTab("painel"), onChange: (q) => setData((p) => { const next = { ...p, quickReplies: q }; syncGlobalToCloud(next); return next; }) }),
                 profTab === "painel" && (React.createElement(React.Fragment, null,
                     // design v4: Mais reorganizado — Respostas rápidas, demonstração, selo, backup e Sair da conta
-                    React.createElement(MaisV3, { repliesCount: repliesOf(data).serie.length + repliesOf(data).geral.length, demo, advOpen,
+                    React.createElement(MaisV3, { onBilling: () => { setProfTab("mensalidades"); window.scrollTo(0, 0); }, billingLine: billSummary(students).urgent || "Quem paga, cortesias e datas combinadas", repliesCount: repliesOf(data).serie.length + repliesOf(data).geral.length, demo, advOpen,
                         onAvisos: () => setProfTab("avisos"), onReplies: () => setProfTab("respostas"), onDemo: enterDemo, onSelo: () => setLogoCard(true), onBackup: () => setAdvOpen((v) => !v), onLogout: lockProf,
                         profPhoto: data.profPhoto, onProfPhoto: demo ? undefined : (ph) => setData((p) => { const next = { ...p, profPhoto: ph }; syncGlobalToCloud(next); return next; }) },
                     React.createElement(React.Fragment, null,

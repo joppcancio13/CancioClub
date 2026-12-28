@@ -186,7 +186,7 @@ function mergeStudentRow(cloud, incoming) {
 
 // o que vai pro celular do aluno no login: tudo, menos o que é só do professor
 function publicStudentView(row) {
-    const { clinicalAlert, ...rest } = row || {};
+    const { clinicalAlert, billing, ...rest } = row || {}; // v98: pagamento (billing) é só do professor
     return rest;
 }
 

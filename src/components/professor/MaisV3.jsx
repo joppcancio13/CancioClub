@@ -19,7 +19,7 @@ function Row({ title, sub, onClick, open }) {
 }
 const group = { display: "flex", flexDirection: "column", borderTop: `1px solid ${C.line}` };
 
-function MaisV3({ repliesCount, demo, advOpen, onAvisos, onReplies, onDemo, onSelo, onBackup, onLogout, profPhoto, onProfPhoto, children }) {
+function MaisV3({ onBilling, billingLine, repliesCount, demo, advOpen, onAvisos, onReplies, onDemo, onSelo, onBackup, onLogout, profPhoto, onProfPhoto, children }) {
     const pick = async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f || !onProfPhoto) return; try { onProfPhoto(await avatarFromFile(f)); } catch (err) { } };
     return (
         <div style={{ display: "flex", flexDirection: "column", color: C.text, ...BODY }}>
@@ -37,6 +37,7 @@ function MaisV3({ repliesCount, demo, advOpen, onAvisos, onReplies, onDemo, onSe
                 </label>
             )}
             <div style={{ ...group, marginTop: onProfPhoto ? 0 : 18 }}>
+                {onBilling && <Row title="Mensalidades" sub={billingLine} onClick={onBilling} />}
                 {onAvisos && <Row title="Avisos" sub="Dor, recados, fim de treino e reavaliação no celular" onClick={onAvisos} />}
                 <Row title="Respostas rápidas" sub={repliesCount + " respostas que aparecem na conversa"} onClick={onReplies} />
                 {!demo && <Row title="Ver demonstração" sub="Alunos fictícios pra testar ou mostrar o app. Nada é salvo." onClick={onDemo} />}

@@ -38,10 +38,15 @@ function assignMemberNumbers(students) {
     return out;
 }
 
-// "Fundador" | "Primeira-dama" | "Membro fundador" | "Membro"
+// quem entra depois desta data só é fundador se o professor puser a etiqueta (v98)
+const FOUNDER_UNTIL = "2026-12-31";
+const hasFixedTitle = (s) => !!TITLES[norm(s && s.name)];
+// "Fundador" | "Primeira-dama" | "Membro fundador" | "Membro". A etiqueta do professor (memberTitle) manda no número.
 function memberKind(s) {
     const t = TITLES[norm(s && s.name)];
     if (t) return t;
+    if (s && s.memberTitle) return s.memberTitle === "fundador" ? "Membro fundador" : "Membro";
+    if (s && String(s.memberSince || "").slice(0, 10) > FOUNDER_UNTIL) return "Membro";
     const n = s && s.memberNo;
     return Number.isInteger(n) && n >= FOUNDER_MIN && n <= FOUNDER_MAX ? "Membro fundador" : "Membro";
 }
@@ -55,4 +60,4 @@ function memberLine(s) {
 const MO = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const fmtSince = (iso) => { if (!iso) return "—"; const [y, m] = String(iso).slice(0, 10).split("-").map(Number); return y && m ? `${MO[m - 1]} ${y}` : "—"; };
 
-export { assignMemberNumbers, fmtMemberNo, fmtSince, memberKind, memberLine, REV as MEMBER_REV };
+export { assignMemberNumbers, fmtMemberNo, fmtSince, hasFixedTitle, memberKind, memberLine, REV as MEMBER_REV };

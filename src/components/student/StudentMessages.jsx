@@ -31,8 +31,8 @@ function ChatHead({ children, style }) {
 
 // other: { name, photo } de quem está do outro lado · docked: campo de digitar preso embaixo da tela
 // (acima das abas), como em qualquer app de conversa — antes ele descia junto com as mensagens
-function StudentMessages({ messages, onSend, side = "aluno", placeholder, emptyText, events = [], quick, pinned, onEditPin, other, docked = true, extra }) {
-    const [text, setText] = useState("");
+function StudentMessages({ messages, onSend, side = "aluno", placeholder, emptyText, events = [], quick, pinned, onEditPin, other, docked = true, extra, draft }) {
+    const [text, setText] = useState(draft || ""); // draft: texto pronto (lembrete de mensalidade), só vai se enviar
     const dockRef = useRef(null);
     const [dockH, setDockH] = useState(140);
     useLayoutEffect(() => { if (!docked || !dockRef.current || typeof ResizeObserver === "undefined") return; const ro = new ResizeObserver(() => setDockH(dockRef.current ? dockRef.current.offsetHeight : 140)); ro.observe(dockRef.current); return () => ro.disconnect(); }, [docked]);

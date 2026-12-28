@@ -43,7 +43,7 @@ function Ring({ pct, label }) {
     );
 }
 
-function AlunosV3({ rows, data, now, search, onSearch, onAdd, onOpen, onAttn, onReav, onBatch, templates = [], liveId, onLive, onMessage, onIgnore }) {
+function AlunosV3({ billing, rows, data, now, search, onSearch, onAdd, onOpen, onAttn, onReav, onBatch, templates = [], liveId, onLive, onMessage, onIgnore }) {
     const [view, setView] = useState("lista"); // Lista | Semana (51a)
     const [sel, setSel] = useState(null); // seleção em lote (49a): null = desligada; senão os ids marcados
     const [batch, setBatch] = useState(null); // gaveta do lote: { kind: "model" | "copy", pick, mode, dayKey }
@@ -166,6 +166,12 @@ function AlunosV3({ rows, data, now, search, onSearch, onAdd, onOpen, onAttn, on
                 </>
             )}
 
+            {/* v98: só aparece quando tem alguém atrasado */}
+            {billing && !q && !sel && (
+                <button type="button" onClick={billing.onOpen} style={{ width: "100%", minHeight: 52, marginTop: 18, padding: "0 14px", display: "flex", alignItems: "center", gap: 10, borderRadius: 10, border: "none", background: "transparent", boxShadow: "inset 0 0 0 1px " + C.line, color: C.text, textAlign: "left", cursor: "pointer", ...BODY }}>
+                    <span style={{ flex: 1, minWidth: 0, fontSize: 15 }}><b>Mensalidades</b>, {billing.line}</span><span aria-hidden="true" style={{ color: C.text3 }}>›</span>
+                </button>
+            )}
             {attn.length > 0 && !q && (() => {
                 // arrumação (21/dez): o que pede ação agora aparece um por um; os sumidos viram uma linha só que abre a lista
                 const urgent = attn.filter((r) => r.alert.k !== "SUMIDO");

@@ -14,9 +14,10 @@ const initials = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).m
 const kicker = LAB;
 const divider = { borderBottom: `1px solid ${C.line}` };
 
-function ProfInbox({ messages, students, onReply, onOpen, initialOpen, onOpenFicha, quickReplies, onPin }) {
+function ProfInbox({ messages, students, onReply, onOpen, initialOpen, draft, onOpenFicha, quickReplies, onPin }) {
     const [pinEdit, setPinEdit] = useState(null); // texto do combinado sendo editado
     const [openId, setOpenId] = useState(initialOpen || null);
+    const [ready, setReady] = useState(draft); // lembrete pronto: some depois que a conversa fecha
     const [picking, setPicking] = useState(false); // "+ Nova conversa": escolher o aluno
     const [q, setQ] = useState("");
     const by = {};
@@ -29,7 +30,7 @@ function ProfInbox({ messages, students, onReply, onOpen, initialOpen, onOpenFic
     if (open) return (
         <div style={{ display: "flex", flexDirection: "column", gap: 14, ...BODY }}>
             <ChatHead>
-                <button type="button" onClick={() => setOpenId(null)} aria-label="Voltar" style={{ minHeight: 44, minWidth: 32, padding: 0, border: "none", background: "none", color: C.text3, cursor: "pointer", display: "flex", alignItems: "center" }}><Icon name="caretLeft" size={20} stroke={20} /></button>
+                <button type="button" onClick={() => { setOpenId(null); setReady(undefined); }} aria-label="Voltar" style={{ minHeight: 44, minWidth: 32, padding: 0, border: "none", background: "none", color: C.text3, cursor: "pointer", display: "flex", alignItems: "center" }}><Icon name="caretLeft" size={20} stroke={20} /></button>
                 <PersonAvatar photo={open.st && open.st.photo} name={name(open)} size={40} />
                 <span style={{ flex: 1, minWidth: 0, ...H2, fontSize: 24 }}>{name(open)}</span>
                 {open.st && onOpenFicha && <button type="button" onClick={() => onOpenFicha(open.sid)} style={{ ...btnText, flex: "none" }}>Ficha</button>}
@@ -43,7 +44,7 @@ function ProfInbox({ messages, students, onReply, onOpen, initialOpen, onOpenFic
                     </div>
                 </div>
             )}
-            <StudentMessages messages={open.ms} side="prof" pinned={open.st && open.st.pinnedNote ? open.st.pinnedNote.text : null} onEditPin={onPin && pinEdit === null ? () => setPinEdit((open.st && open.st.pinnedNote && open.st.pinnedNote.text) || "") : undefined} quick={(() => { if (!quickReplies) return undefined; const lastIn = [...open.ms].filter((m) => !m.fromProf).sort((a, b) => (a.date < b.date ? -1 : 1)).pop(); return lastIn && splitContext(lastIn.text).link ? quickReplies.serie : quickReplies.geral; })()} onSend={(t) => onReply(t, open.sid)} other={{ name: name(open), photo: open.st && open.st.photo }} placeholder={"Responder " + name(open).split(" ")[0]} emptyText={"Nenhum recado ainda. Escreva pra " + name(open).split(" ")[0] + ". Chega na aba Recados do app."} />
+            <StudentMessages key={open.sid} draft={open.sid === initialOpen ? ready : undefined} messages={open.ms} side="prof" pinned={open.st && open.st.pinnedNote ? open.st.pinnedNote.text : null} onEditPin={onPin && pinEdit === null ? () => setPinEdit((open.st && open.st.pinnedNote && open.st.pinnedNote.text) || "") : undefined} quick={(() => { if (!quickReplies) return undefined; const lastIn = [...open.ms].filter((m) => !m.fromProf).sort((a, b) => (a.date < b.date ? -1 : 1)).pop(); return lastIn && splitContext(lastIn.text).link ? quickReplies.serie : quickReplies.geral; })()} onSend={(t) => onReply(t, open.sid)} other={{ name: name(open), photo: open.st && open.st.photo }} placeholder={"Responder " + name(open).split(" ")[0]} emptyText={"Nenhum recado ainda. Escreva pra " + name(open).split(" ")[0] + ". Chega na aba Recados do app."} />
         </div>
     );
 
