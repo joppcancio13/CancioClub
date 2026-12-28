@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { C, F, PILL_V3 } from "../../styles/tokens";
+import { C, F } from "../../styles/tokens";
 import { IconCheck, VideoPreview } from "./WorkoutV3";
 
 // Modo tela cheia do treino (21/dez): um exercício e uma série por vez, números grandes, descanso
@@ -12,38 +12,39 @@ const NUMF = { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontV
 const br = (v) => (v == null || v === "" ? "–" : String(Math.round(Number(v) * 10) / 10).replace(".", ","));
 const mmss = (sec) => { const s = Math.max(0, Math.ceil(sec)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 const toNum = (t) => { const v = parseFloat(String(t).replace(",", ".")); return isNaN(v) ? null : v; };
-const pill = (kind, done) => (done ? (kind === "warmup" ? PILL_V3.warmup : kind === "recon" ? PILL_V3.recon : PILL_V3.working) : PILL_V3.off);
 const KIND = { warmup: "Aquecimento", recon: "Reconhecimento" };
 
 const ghost = { height: 48, padding: "0 16px", borderRadius: 12, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, cursor: "pointer", ...ACT, fontSize: 15 };
+const mainBtn = { height: 68, borderRadius: 16, border: "none", background: C.text, color: C.bg, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10, ...ACT, fontSize: 24 };
 const textBtn = { minHeight: 44, padding: "0 4px", border: "none", background: "none", color: C.text3, cursor: "pointer", ...ACT, fontSize: 15 };
 
-// número grande com − e +; tocar no número deixa digitar
-function Stepper({ label, value, decimal, step, onChange }) {
+// v97: kg e reps lado a lado — número grande em cima (tocar deixa digitar), − e + embaixo dele
+function Stepper({ label, value, decimal, step, onChange, short }) {
     const [txt, setTxt] = useState(br(value));
     const [editing, setEditing] = useState(false);
     useEffect(() => { if (!editing) setTxt(br(value)); }, [value, editing]);
     const bump = (d) => { const v = Math.max(0, Math.round(((Number(value) || 0) + d) * 10) / 10); onChange(v); try { navigator.vibrate && navigator.vibrate(8); } catch (e) { } };
-    const sq = { width: 56, height: 56, flex: "none", borderRadius: 14, border: "none", background: C.panel, boxShadow: `inset 0 0 0 1px ${C.line2}`, color: C.text, cursor: "pointer", fontFamily: F.display, fontSize: 30, fontWeight: 700, lineHeight: 1, display: "flex", alignItems: "center", justifyContent: "center" };
+    const half = { flex: 1, height: short ? 46 : 52, border: "none", background: "none", color: C.text, cursor: "pointer", fontFamily: F.display, fontSize: 28, fontWeight: 700, lineHeight: 1 };
     return (
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, flex: 1, minWidth: 0 }}>
-            <span style={LAB}>{label}</span>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, width: "100%", justifyContent: "center" }}>
-                <button type="button" aria-label={"Menos " + label} onClick={() => bump(-step)} style={sq}>−</button>
-                <input aria-label={label} inputMode={decimal ? "decimal" : "numeric"} value={txt}
-                    onFocus={(e) => { setEditing(true); e.target.select(); }}
-                    onChange={(e) => setTxt(e.target.value.replace(/[^0-9.,]/g, ""))}
-                    onBlur={() => { setEditing(false); const v = toNum(txt); if (v != null) onChange(decimal ? v : Math.round(v)); else setTxt(br(value)); }}
-                    onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
-                    style={{ width: "100%", minWidth: 0, flex: 1, background: "none", border: "none", outline: "none", textAlign: "center", color: C.text, padding: 0, ...NUMF, fontSize: 64, lineHeight: 1 }} />
-                <button type="button" aria-label={"Mais " + label} onClick={() => bump(step)} style={sq}>+</button>
+        <div style={{ flex: 1, minWidth: 0, borderRadius: 14, background: C.panel, display: "flex", flexDirection: "column" }}>
+            <span style={{ ...LAB, textAlign: "center", paddingTop: short ? 8 : 10 }}>{label}</span>
+            <input aria-label={label} inputMode={decimal ? "decimal" : "numeric"} value={txt}
+                onFocus={(e) => { setEditing(true); e.target.select(); }}
+                onChange={(e) => { const t = e.target.value.replace(/[^0-9.,]/g, ""); setTxt(t); const v = toNum(t); if (v != null) onChange(decimal ? v : Math.round(v)); }}
+                onBlur={() => { setEditing(false); if (toNum(txt) == null) setTxt(br(value)); }}
+                onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+                style={{ width: "100%", boxSizing: "border-box", background: "none", border: "none", outline: "none", textAlign: "center", color: C.text, padding: short ? "0 6px 4px" : "2px 6px 6px", ...NUMF, fontSize: short ? 48 : 60, lineHeight: 1 }} />
+            <div style={{ display: "flex", borderTop: "1px solid " + C.line }}>
+                <button type="button" aria-label={"Menos " + label} onClick={() => bump(-step)} style={{ ...half, borderRight: "1px solid " + C.line }}>−</button>
+                <button type="button" aria-label={"Mais " + label} onClick={() => bump(step)} style={half}>+</button>
             </div>
         </div>
     );
 }
 
-function FocusMode({ rows, openId, setOpenId, skipped, pendingOf, valueOf, setDraft, check, skipSet, rest, setRest, now, clock, doneSets, allSets, pct, anyLeft, canFinalize, dayDone, onFinalize, onRecado, restrictionOf, title, onClose, offlineNote }) {
+function FocusMode({ rows, openId, setOpenId, skipped, pendingOf, valueOf, setDraft, check, fix, skipSet, rest, setRest, now, clock, doneSets, allSets, pct, anyLeft, canFinalize, dayDone, onFinalize, onRecado, restrictionOf, title, onClose, offlineNote }) {
     const [vid, setVid] = useState(null);
+    const [edit, setEdit] = useState(null); // corrigindo uma série já feita: { exId, setId, load, reps }
     // exercício na tela: o aberto, ou o primeiro com série por fazer
     const idx = Math.max(0, rows.findIndex((r) => r.ex.id === openId));
     const firstOpen = rows.findIndex((r) => pendingOf(r));
@@ -52,7 +53,9 @@ function FocusMode({ rows, openId, setOpenId, skipped, pendingOf, valueOf, setDr
     const cur = r ? pendingOf(r) : null;
     const v = r && cur ? valueOf(r, cur) : null;
     const restr = r ? restrictionOf(r.ex.name) : null;
-    const go = (d) => { const n = rows[i + d]; if (n) { setOpenId(n.ex.id); try { navigator.vibrate && navigator.vibrate(8); } catch (e) { } } };
+    const editing = r && edit && edit.exId === r.ex.id ? r.sets.find((x) => x.id === edit.setId && x.done) : null;
+    const nextEx = r && rows.slice(i + 1).concat(rows.slice(0, i)).find((x) => pendingOf(x));
+    const go = (d) => { const n = rows[i + d]; if (n) { setEdit(null); setOpenId(n.ex.id); try { navigator.vibrate && navigator.vibrate(8); } catch (e) { } } };
 
     // deslizar pro lado troca de exercício
     const touch = useRef(null);
@@ -74,7 +77,8 @@ function FocusMode({ rows, openId, setOpenId, skipped, pendingOf, valueOf, setDr
     useEffect(() => { const o = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = o; }; }, []);
 
     const shell = { position: "fixed", inset: 0, zIndex: 110, background: C.bg, color: C.text, display: "flex", flexDirection: "column", fontFamily: F.body, fontStretch: "87.5%", animation: "cc-fadein .2s ease-out", overflow: "hidden" };
-    const inner = { width: "100%", maxWidth: 560, margin: "0 auto", boxSizing: "border-box", padding: "calc(12px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px))", flex: 1, display: "flex", flexDirection: "column", minHeight: 0 };
+    const short = window.innerHeight < 720; // celular baixo: aperta um pouco pra caber sem rolar
+    const inner = { width: "100%", maxWidth: 560, margin: "0 auto", boxSizing: "border-box", padding: "calc(12px + env(safe-area-inset-top, 0px)) 20px calc(" + (short ? 8 : 20) + "px + env(safe-area-inset-bottom, 0px))", flex: 1, display: "flex", flexDirection: "column", minHeight: 0 };
     const top = (
         <>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, minHeight: 44 }}>
@@ -135,54 +139,78 @@ function FocusMode({ rows, openId, setOpenId, skipped, pendingOf, valueOf, setDr
     }
 
     // ---------- uma série por vez ----------
+    // v97, de cima pra baixo: qual exercício (com as setas do lado), as séries dele, os números, Feito e as
+    // ações da série. Antes as setas e as ações dividiam uma linha só e não dava pra ver o que já foi feito.
     const isSkipped = r && skipped.has(r.ex.id);
+    const act = editing || cur; // a série que está nos números
+    const val = editing ? edit : v;
+    const alvo = (t) => String(t).trim().replace(/\s*[-–]\s*/, " a ");
+    const setName = (x) => KIND[x.kind] || "Série " + x.n + " de " + r.sets.filter((y) => y.working).length;
+    const change = (patch) => (editing ? setEdit((e) => ({ ...e, ...patch })) : setDraft(r, cur, patch));
+    const arrow = (d, off) => <button type="button" disabled={off} aria-label={d < 0 ? "Exercício anterior" : "Próximo exercício"} onClick={() => go(d)} style={{ width: 44, height: 44, flex: "none", borderRadius: 12, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, cursor: off ? "default" : "pointer", opacity: off ? 0.3 : 1, fontFamily: F.display, fontSize: 24, lineHeight: 1 }}>{d < 0 ? "‹" : "›"}</button>;
+    const small = { flex: 1, minHeight: 44, padding: "0 4px", border: "none", background: "none", color: C.text2, cursor: "pointer", ...ACT, fontSize: 15 };
+    const longName = String(r.ex.name).length;
     return (
         <div role="dialog" aria-modal="true" aria-label="Treino em tela cheia" style={shell} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
             <div style={inner}>
                 {top}
-                <div key={r.ex.id} style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", paddingTop: 18, animation: "cc-fade .22s ease-out" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-                        <span style={LAB}>Exercício {i + 1} de {rows.length}</span>
-                        <span style={{ display: "flex", gap: 4 }}>{r.sets.map((s) => <span key={s.id} style={{ width: 14, height: 14, borderRadius: 4, ...pill(s.kind, s.done), boxShadow: cur && cur.id === s.id ? `0 0 0 2px ${C.bg}, 0 0 0 3.5px ${C.text}` : pill(s.kind, s.done).boxShadow }} />)}</span>
+                <div key={r.ex.id} style={{ flex: 1, minHeight: 0, overflowY: "auto", scrollbarWidth: "none", display: "flex", flexDirection: "column", paddingTop: short ? 8 : 12, animation: "cc-fade .22s ease-out" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        {arrow(-1, i === 0)}
+                        <span style={{ ...LAB, flex: 1, textAlign: "center" }}>Exercício {i + 1} de {rows.length}</span>
+                        {arrow(1, i === rows.length - 1)}
                     </div>
-                    <h1 style={{ margin: "8px 0 0", fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: String(r.ex.name).length > 26 ? 38 : 48, lineHeight: 0.95, textTransform: "uppercase", overflowWrap: "anywhere", color: r.allDone || isSkipped ? C.text3 : C.text }}>{r.ex.name}</h1>
-                    {r.ex.note && <div style={{ marginTop: 10, padding: "2px 0 2px 12px", boxShadow: `inset 2px 0 0 ${C.text2}`, fontSize: 15, lineHeight: 1.4, color: C.text2 }}>Prof.: {r.ex.note}</div>}
+                    <h1 style={{ margin: (short ? 10 : 14) + "px 0 0", fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: (longName > 34 ? 30 : longName > 18 ? 36 : 44) - (short ? 6 : 0), lineHeight: 0.95, textTransform: "uppercase", overflowWrap: "anywhere", color: r.allDone || isSkipped ? C.text3 : C.text }}>{r.ex.name}</h1>
+                    {r.ex.note && <div style={{ marginTop: 10, padding: "2px 0 2px 12px", boxShadow: `inset 2px 0 0 ${C.text2}`, fontSize: 15, lineHeight: 1.35, color: C.text2 }}>Prof.: {r.ex.note}</div>}
                     {restr && <div style={{ marginTop: 8, fontSize: 15, color: C.accent }}>● {restr.text}</div>}
                     {r.ex.url && vid === r.ex.id && <div style={{ marginTop: 12 }}><VideoPreview url={r.ex.url} /></div>}
 
-                    {cur ? (
-                        <>
-                            <div style={{ marginTop: "auto", paddingTop: 22, display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-                                <span style={{ ...LAB, fontSize: 15, color: C.text }}>{KIND[cur.kind] || "Série " + cur.n + " de " + r.sets.filter((x) => x.working).length}</span>
-                                <span style={{ fontSize: 15, color: C.text3 }}>{KIND[cur.kind] ? "Não conta no volume" : "Válida"}</span>
+                    {/* as séries do exercício: o que já foi, a de agora e o que falta; tocar numa feita corrige */}
+                    <div style={{ marginTop: short ? 12 : 16, display: "grid", gridTemplateColumns: `repeat(${Math.min(5, Math.max(3, r.sets.length))}, minmax(0, 1fr))`, gap: 6 }}>
+                        {r.sets.map((x) => {
+                            const on = act && act.id === x.id, w = valueOf(r, x);
+                            const canFix = x.done && fix;
+                            return (
+                                <button key={x.id} type="button" disabled={!canFix && !(editing && cur && cur.id === x.id)} aria-label={setName(x) + (x.done ? ", feita, " + br(w.load) + " kg por " + w.reps + ". Tocar pra corrigir" : on ? ", agora" : x.skip ? ", pulada" : ", falta")}
+                                    onClick={() => setEdit(x.done && !on ? { exId: r.ex.id, setId: x.id, load: w.load, reps: w.reps } : null)}
+                                    style={{ minWidth: 0, height: 48, padding: 0, borderRadius: 10, border: "none", cursor: canFix ? "pointer" : "default", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, background: x.done ? C.raised : "transparent", boxShadow: on ? `inset 0 0 0 2px ${C.text}` : x.done ? "none" : `inset 0 0 0 1px ${C.line2}`, opacity: x.skip ? 0.5 : 1 }}>
+                                    <span style={{ ...LAB, fontSize: 12, lineHeight: 1, color: on || x.done ? C.text2 : C.text4 }}>{x.kind === "warmup" ? "Aquec." : x.kind === "recon" ? "Recon." : x.n + "ª"}</span>
+                                    <span style={{ ...NUMF, fontSize: 16, lineHeight: 1, color: x.done ? C.text : on ? C.text : C.text4, whiteSpace: "nowrap" }}>{x.done ? br(w.load) + "×" + w.reps : x.skip ? "pulada" : on ? "agora" : "–"}</span>
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    {act ? (
+                        <div style={{ marginTop: "auto", paddingTop: short ? 12 : 16 }}>
+                            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
+                                <span style={{ ...ACT, fontSize: 20 }}>{editing ? "Corrigir " + setName(act).replace(/ de \d+$/, "").toLowerCase() : setName(act)}</span>
+                                {act.target && <span style={{ ...LAB, fontSize: 15, color: C.text2, textAlign: "right" }}>Alvo {alvo(act.target)} reps</span>}
                             </div>
-                            <div style={{ marginTop: 18, display: "flex", gap: 10 }}>
-                                <Stepper label="kg" value={v.load} decimal step={1} onChange={(x) => setDraft(r, cur, { load: x })} />
+                            <div style={{ marginTop: 10, display: "flex", gap: 10 }}>
+                                <Stepper short={short} key={"kg" + act.id} label="kg" value={val.load} decimal step={1} onChange={(x) => change({ load: x })} />
+                                <Stepper short={short} key={"rp" + act.id} label="Reps" value={val.reps} step={1} onChange={(x) => change({ reps: x })} />
                             </div>
-                            <div style={{ marginTop: 14, display: "flex", gap: 10 }}>
-                                <Stepper label="Reps" value={v.reps} step={1} onChange={(x) => setDraft(r, cur, { reps: x })} />
-                            </div>
-                            {cur.target && <span style={{ marginTop: 6, textAlign: "center", ...LAB, fontSize: 16, color: C.text }}>Alvo {String(cur.target).trim().replace(/\s*[-–]\s*/, " a ")} reps</span>}
-                            <span style={{ marginTop: 10, textAlign: "center", fontSize: 14, color: C.text4 }}>{r.ultima !== "—" ? "Já vem do seu último treino." : "Primeira vez aqui. Ajuste a carga."}</span>
-                        </>
+                            <span style={{ display: "block", marginTop: 8, textAlign: "center", fontSize: 14, color: C.text3 }}>{editing ? "Mude o que precisar e salve." : KIND[act.kind] ? "Não conta no volume." : r.ultima !== "—" ? "Último treino: " + r.ultima.replace(" × ", " kg × ") + "." : "Primeira vez aqui. Ajuste a carga."}</span>
+                        </div>
                     ) : (
                         <div style={{ marginTop: "auto", paddingTop: 22, display: "flex", flexDirection: "column", gap: 6 }}>
-                            <span style={{ ...LAB, color: C.text2 }}>{isSkipped ? "Exercício pulado" : "Exercício feito"}</span>
-                            <span style={{ fontSize: 16, color: C.text3 }}>Deslize ou toque em Próximo.</span>
+                            <span style={{ ...ACT, fontSize: 20 }}>{isSkipped ? "Exercício pulado" : "Exercício feito"}</span>
+                            {nextEx && <span style={{ fontSize: 16, color: C.text3 }}>Falta: {nextEx.ex.name}.</span>}
                         </div>
                     )}
                 </div>
 
-                <div style={{ paddingTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
-                    {cur && <button type="button" onClick={() => check(r, cur)} style={{ height: 72, borderRadius: 16, border: "none", background: C.text, color: C.bg, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10, ...ACT, fontSize: 24 }}><IconCheck size={22} />Feito</button>}
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
-                        <button type="button" disabled={i === 0} onClick={() => go(-1)} style={{ ...textBtn, opacity: i === 0 ? 0.35 : 1 }}>‹ Anterior</button>
-                        <span style={{ display: "flex", gap: 2 }}>
-                            {cur && skipSet && <button type="button" onClick={() => skipSet(r)} style={textBtn}>Pular série</button>}
-                            {r.ex.url && <button type="button" onClick={() => setVid(vid === r.ex.id ? null : r.ex.id)} style={{ ...textBtn, color: vid === r.ex.id ? C.text : C.text3 }}>Vídeo</button>}
-                            <button type="button" onClick={() => onRecado(r, cur)} style={textBtn}>Recado</button>
-                        </span>
-                        <button type="button" disabled={i === rows.length - 1} onClick={() => go(1)} style={{ ...textBtn, color: C.text, opacity: i === rows.length - 1 ? 0.35 : 1 }}>Próximo ›</button>
+                <div style={{ paddingTop: short ? 8 : 12, display: "flex", flexDirection: "column", gap: 4 }}>
+                    {editing ? <button type="button" onClick={() => { fix(r, editing, { load: edit.load, reps: edit.reps }); setEdit(null); }} style={{ ...mainBtn, height: short ? 60 : 68 }}>Salvar correção</button>
+                        : cur ? <button type="button" onClick={() => check(r, cur)} style={{ ...mainBtn, height: short ? 60 : 68 }}><IconCheck size={22} />Feito</button>
+                        : nextEx ? <button type="button" onClick={() => setOpenId(nextEx.ex.id)} style={{ ...mainBtn, height: short ? 60 : 68 }}>Próximo exercício</button> : null}
+                    <div style={{ display: "flex", alignItems: "center" }}>
+                        {editing ? <button type="button" onClick={() => setEdit(null)} style={small}>Cancelar</button> : <>
+                            {cur && skipSet && <button type="button" onClick={() => skipSet(r)} style={small}>Pular série</button>}
+                            {r.ex.url && <button type="button" onClick={() => setVid(vid === r.ex.id ? null : r.ex.id)} style={small}>{vid === r.ex.id ? "Fechar vídeo" : "Ver vídeo"}</button>}
+                            <button type="button" onClick={() => onRecado(r, cur)} style={small}>Recado</button>
+                        </>}
                     </div>
                 </div>
             </div>

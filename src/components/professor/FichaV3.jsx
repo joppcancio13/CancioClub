@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { C, DAYS, F, NON_COUNTING_KINDS, KICKER, PROGRESS } from "../../styles/tokens";
-import { GROUP_ORDER, fmtVol, plannedGroupVolume, calculateWeeklyVolume } from "../../utils/volumeCalculator";
+import { GROUP_ORDER, fmtVol, plannedGroupVolume, calculateWeeklyVolume, allWeekExercises } from "../../utils/volumeCalculator";
 import { repsCeiling, parseReps } from "../../utils/workout";
 import { describe } from "../student/WorkoutV3";
 import { liveOf } from "./AlunosV3";
@@ -48,7 +48,7 @@ function FichaV3({ student, week, dayNames, sessions, todayKey, cardio, rend, on
 
     // volume (design v4, 37a): o FEITO na semana (barra prata) sobre o PRESCRITO (contorno), nos 11 grupos
     const vol = useMemo(() => plannedGroupVolume(week), [week]);
-    const done = useMemo(() => { const all = []; DAYS.forEach((d) => (week[d.key] || []).forEach((e) => all.push({ ...e, _day: d.key }))); return calculateWeeklyVolume(all, 0); }, [week]);
+    const done = useMemo(() => { return calculateWeeklyVolume(allWeekExercises(week), 0); }, [week]);
     const volRows = GROUP_ORDER.map((g) => ({ g, p: vol.values[g] || 0, d: Math.round((done.groupTotals[g] || 0) * 10) / 10 }));
     const vmax = Math.max(1, ...volRows.map((x) => Math.max(x.p, x.d)));
     const rangeLabel = (() => { const a = new Date(done.startISO + "T12:00:00"), b = new Date(done.endISO + "T12:00:00"); return a.getDate() + "–" + b.getDate() + " " + MO[b.getMonth()]; })();
@@ -212,7 +212,7 @@ function FichaV3({ student, week, dayNames, sessions, todayKey, cardio, rend, on
                     </div>
                 ))}
             </div>
-            <span style={{ display: "block", marginTop: 10, fontSize: 13, lineHeight: 1.4, color: C.text3 }}>Séries por grupo, contadas pela maior ativação do grupo em cada exercício.</span>
+            <span style={{ display: "block", marginTop: 10, fontSize: 13, lineHeight: 1.4, color: C.text3 }}>Cada série vale 1 no músculo principal e meia nos que ajudam. O feito inclui os treinos que o aluno montou.</span>
         </div>
     );
 }
@@ -226,7 +226,7 @@ function EditVolumeBlock({ week, baseline }) {
     const vmax = Math.max(1, ...GROUP_ORDER.map((g) => vol[g] || 0));
     return (
         <div style={{ marginBottom: 14, padding: "12px 0", borderTop: `1px solid ${C.line}`, borderBottom: `1px solid ${C.line}`, display: "flex", flexDirection: "column", gap: 10 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><span style={kicker}>Séries na semana</span><span style={{ fontSize: 11, color: C.text3 }}>todas as fichas, pela ativação</span></div>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><span style={kicker}>Séries na semana</span><span style={{ fontSize: 11, color: C.text3 }}>1 no principal, meia no que ajuda</span></div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: "10px 16px" }}>
                 {GROUP_ORDER.map((g) => {
                     const v = vol[g] || 0, d = Math.round((v - (base[g] || 0)) * 10) / 10, on = v > 0;

@@ -301,7 +301,7 @@ function WorkoutInline({ list, dayDate, title, workoutStart, save, dayDone, canF
 
             {focus && (
                 <FocusMode rows={rows} openId={openId} setOpenId={setOpenId} skipped={skipped} pendingOf={pendingOf} valueOf={valueOf} setDraft={setDraft}
-                    check={check} skipSet={onSkipSet ? skipSet : null} rest={rest} setRest={setRest} now={now} clock={clock} doneSets={doneSets} allSets={allSets} pct={pct}
+                    check={check} fix={fix} skipSet={onSkipSet ? skipSet : null} rest={rest} setRest={setRest} now={now} clock={clock} doneSets={doneSets} allSets={allSets} pct={pct}
                     anyLeft={anyLeft} canFinalize={canFinalize} dayDone={dayDone} onFinalize={onFinalize} restrictionOf={restrictionOf} title={title} onClose={() => setFocus(false)}
                     offlineNote={pendingN > 0 ? (save && save.online ? "Ainda não chegou na nuvem. " : "Sem internet. ") + pendingN + (pendingN === 1 ? " série salva quando voltar." : " séries salvam quando voltar.") : null}
                     onRecado={(r, cur) => { const s = cur || [...r.sets].reverse().find((y) => y.done) || r.sets[0]; const v = valueOf(r, s); setSheet({ context: r.ex.name + " · " + s.label.charAt(0) + s.label.slice(1).toLowerCase() + " · " + br(v.load) + " kg × " + v.reps }); }} />

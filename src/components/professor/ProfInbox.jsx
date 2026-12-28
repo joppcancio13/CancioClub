@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { C, F, KICKER } from "../../styles/tokens";
 import { PremiumEmptyState } from "../shared/PremiumEmptyState";
-import { StudentMessages, splitContext } from "../student/StudentMessages";
+import { StudentMessages, ChatHead, splitContext } from "../student/StudentMessages";
 import { PersonAvatar } from "../shared/PersonAvatar";
 import { Icon } from "../shared/Icon";
 import { LAB, ACT, H1, H2, BODY, btnPrimary, btnOutline, btnText, field } from "../../styles/a2";
@@ -28,12 +28,12 @@ function ProfInbox({ messages, students, onReply, onOpen, initialOpen, onOpenFic
 
     if (open) return (
         <div style={{ display: "flex", flexDirection: "column", gap: 14, ...BODY }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, paddingBottom: 12, boxShadow: `inset 0 -1px 0 ${C.line}` }}>
+            <ChatHead>
                 <button type="button" onClick={() => setOpenId(null)} aria-label="Voltar" style={{ minHeight: 44, minWidth: 32, padding: 0, border: "none", background: "none", color: C.text3, cursor: "pointer", display: "flex", alignItems: "center" }}><Icon name="caretLeft" size={20} stroke={20} /></button>
                 <PersonAvatar photo={open.st && open.st.photo} name={name(open)} size={40} />
                 <span style={{ flex: 1, minWidth: 0, ...H2, fontSize: 24 }}>{name(open)}</span>
                 {open.st && onOpenFicha && <button type="button" onClick={() => onOpenFicha(open.sid)} style={{ ...btnText, flex: "none" }}>Ficha</button>}
-            </div>
+            </ChatHead>
             {pinEdit !== null && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     <textarea autoFocus value={pinEdit} onChange={(e) => setPinEdit(e.target.value)} rows={3} placeholder="O combinado que fica no topo da conversa" aria-label="Combinado fixado" style={{ ...field, height: "auto", width: "100%", padding: 12, resize: "none", lineHeight: 1.4 }} />

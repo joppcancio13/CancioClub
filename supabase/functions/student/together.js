@@ -58,23 +58,36 @@ function cleanPlan(pl) {
 function activePin(data, now) { const j = data && data.juntoCode; return j && typeof j.pin === "string" && j.exp > now ? j : null; }
 
 // monta os dois registros (um pra cada ficha) de um treino junto
-async function makePair(secret, joiner, shower, { date, workout, now }) {
+// v97: quem digita o código vai fazer o treino do código (o nome dele é o do plano). Se a dupla já treinou
+// junto nesse dia (`prior`, o registro de quem digitou), é o MESMO registro, com os nomes dos dois treinos.
+const joinNames = (a, b) => (!a ? b : !b || a.split(" + ").includes(b) ? a : cleanText(a + " + " + b, 80));
+async function makePair(secret, joiner, shower, { date, workout, now, prior }) {
     const d = isoDate(date);
     const id = "tj_" + d + "_" + [joiner.id, shower.id].sort().join("_");
-    const showerWorkout = cleanText((shower.juntoCode || {}).workout);
-    const joinerWorkout = cleanText(workout);
-    const forJoiner = await signEntry(secret, joiner.id, { id, date: d, at: now, withId: shower.id, withName: firstName(shower.name), workout: joinerWorkout, withWorkout: showerWorkout });
-    const forShower = await signEntry(secret, shower.id, { id, date: d, at: now, withId: joiner.id, withName: firstName(joiner.name), workout: showerWorkout, withWorkout: joinerWorkout });
+    const code = shower.juntoCode || {}, planName = cleanText((code.plan || {}).name);
+    const showerWorkout = joinNames(prior ? prior.withWorkout : "", planName || cleanText(code.workout));
+    const joinerWorkout = joinNames(prior ? prior.workout : "", planName || cleanText(workout));
+    const at = (prior && prior.at) || now;
+    const forJoiner = await signEntry(secret, joiner.id, { id, date: d, at, withId: shower.id, withName: firstName(shower.name), workout: joinerWorkout, withWorkout: showerWorkout });
+    const forShower = await signEntry(secret, shower.id, { id, date: d, at, withId: joiner.id, withName: firstName(joiner.name), workout: showerWorkout, withWorkout: joinerWorkout });
     return { forJoiner, forShower, personOfShower: { name: firstName(shower.name), photo: cleanPhoto(shower.photo) }, personOfJoiner: { name: firstName(joiner.name), photo: cleanPhoto(joiner.photo) } };
 }
 
-// grava um registro numa ficha (sem duplicar: mesmo par no mesmo dia = o mesmo treino junto)
-function withEntry(data, entry, personId, person, { clearPin } = {}) {
+// grava um registro numa ficha (sem duplicar: mesmo par no mesmo dia = o mesmo treino junto, atualizado).
+// `markPin`: na ficha de quem mostrou o código, anota quem entrou NESTE código — é por aí que o celular dele
+// fica sabendo (antes ia pela hora do registro, e o segundo treino do dia com o mesmo parceiro nunca aparecia)
+function withEntry(data, entry, personId, person, { markPin } = {}) {
     const list = Array.isArray(data.together) ? data.together : [];
     const has = list.some((e) => e && e.id === entry.id);
-    const out = { ...data, together: has ? list : [...list, entry], togetherPeople: { ...(data.togetherPeople || {}), [personId]: person } };
-    if (clearPin) delete out.juntoCode;
+    const out = { ...data, together: has ? list.map((e) => (e && e.id === entry.id ? entry : e)) : [...list, entry], togetherPeople: { ...(data.togetherPeople || {}), [personId]: person } };
+    if (markPin && data.juntoCode) out.juntoCode = { ...data.juntoCode, joined: [...new Set([...(data.juntoCode.joined || []), entry.id])] };
     return out;
 }
 
-export { cleanPlan, isoDate, PIN_TTL_MS, randomPin, normPin, activePin, makePair, withEntry, verifiedEntries, signEntry, firstName, cleanPhoto };
+// quem já entrou desde `since` (a criação do código): registros novos + os marcados neste código
+function joinedSince(data, since) {
+    const j = data.juntoCode || {}, ids = new Set((j.since || 0) >= since - 1000 ? j.joined || [] : []);
+    return (Array.isArray(data.together) ? data.together : []).filter((e) => e && (e.at >= since || ids.has(e.id)));
+}
+
+export { cleanPlan, isoDate, PIN_TTL_MS, randomPin, normPin, activePin, makePair, withEntry, joinedSince, verifiedEntries, signEntry, firstName, cleanPhoto };

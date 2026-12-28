@@ -141,7 +141,15 @@ function TogetherV3({ me, together, people, choices, builtPlan, onBuildPlan, onS
                 {joined.map((j) => <PartnerRow key={j.entry.id} person={j.person} sub={plan ? "Entrou, vai fazer " + plan.name : "Entrou"} />)}
             </div>
         </>,
-        joined.length ? <button type="button" style={btnMain} onClick={() => setView("done")}>Pronto</button> : left <= 0 && pin ? <button type="button" style={btnSec} onClick={() => { setView("home"); setTimeout(() => setView("show"), 0); }}>Gerar outro código</button> : null
+        // v97: dá pra começar a qualquer momento — antes, se o aviso de que o parceiro entrou não chegasse, a tela travava aqui
+        <>
+            {joined.length ? <button type="button" style={btnMain} onClick={() => setView("done")}>Pronto</button> : null}
+            {!joined.length && left <= 0 && pin ? <button type="button" style={btnMain} onClick={() => { setView("home"); setTimeout(() => setView("show"), 0); }}>Gerar outro código</button> : null}
+            {!joined.length && plan && onTrain && (pin || err) ? <>
+                <button type="button" style={btnSec} onClick={() => onTrain(plan.key)}>Começar o treino</button>
+                {pin && left > 0 && <span style={{ textAlign: "center", fontSize: 13, color: C.text3 }}>O código continua valendo se você sair daqui.</span>}
+            </> : null}
+        </>
     );
 
     if (view === "enter") return shell(

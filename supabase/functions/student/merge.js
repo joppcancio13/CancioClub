@@ -131,6 +131,9 @@ function mergeStudentRow(cloud, incoming) {
     const out = { ...c };
 
     STUDENT_PROFILE_FIELDS.forEach((k) => { if (has(i, k)) out[k] = i[k]; });
+    // v97: o professor também registra reavaliação — a cópia do celular soma com a da nuvem (por data), não troca
+    const reav = new Map([...(c.reassessments || []), ...(i.reassessments || [])].filter((r) => r && r.date).map((r) => [r.date, r]));
+    if (reav.size) out.reassessments = [...reav.values()].sort(byDate);
     // anamnese nova (assessmentAt diferente do da nuvem): os campos que ela preenche entram, e o
     // alerta clínico que o aluno relatou é SOMADO ao do professor — o celular do aluno não tem o
     // alerta antigo, então o que vem dele é só a parte nova

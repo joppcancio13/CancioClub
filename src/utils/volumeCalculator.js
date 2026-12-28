@@ -1,5 +1,7 @@
 import { exerciseCatalog } from "../data/exerciseCatalog";
 import { isoOf } from "./date";
+import { resolveCatalog } from "./catalogMatch";
+import { isOwnKey } from "./ownWorkouts";
 
 // Casa de cada músculo fino (como aparece em `ativacao`) com sua porção muscular ampla — é aqui,
 // não por categoria de exercício, que o volume se agrupa: gluteo_maximo sempre entra em "Glúteos"
@@ -13,12 +15,13 @@ const MUSCLE_TO_GROUP = {
     peitoral_esternocostal: "Peitoral", peitoral_clavicular: "Peitoral", peitoral_menor: "Peitoral",
     deltoide_anterior: "Ombros", deltoide_lateral: "Ombros", deltoide_posterior: "Ombros",
     triceps_longa: "Tríceps", triceps_lateral: "Tríceps", triceps_medial: "Tríceps", triceps: "Tríceps",
-    vasto_lateral: "Quadríceps", vasto_medial: "Quadríceps", vasto_intermedio: "Quadríceps", reto_femoral: "Quadríceps", iliopsoas: "Quadríceps",
+    vasto_lateral: "Quadríceps", vasto_medial: "Quadríceps", vasto_intermedio: "Quadríceps", reto_femoral: "Quadríceps",
     isquiotibiais: "Isquiotibiais",
     gluteo_maximo: "Glúteos", gluteo_medio: "Glúteos", gluteo_minimo: "Glúteos",
     adutores: "Adutores",
     gastrocnemio: "Panturrilha", soleo: "Panturrilha",
     reto_abdominal: "Abdômen", transverso: "Abdômen", obliquos: "Abdômen", core: "Abdômen",
+    // iliopsoas: fora (v97) — abdominal não é série de quadríceps
     // eretores_espinha: fora de propósito — não entram em nenhum grupo (design/v3/DECISOES.md · 1)
 };
 
@@ -76,21 +79,29 @@ function countLoggedWorkingSetsInRange(ex, startISO, endISO) {
 //   um agachamento ativa vasto lateral + medial + intermédio + reto femoral juntos, mas é uma
 //   série só de Quadríceps, não quatro. Sem isso o total do grupo multiplicava pelo nº de cabeças
 //   que o exercício lista, inflando o volume e tornando o contador inútil pra esse fim.
-// ativação de cada GRUPO num exercício do catálogo = a maior entre os músculos daquele grupo
-// (eretores e qualquer músculo sem grupo ficam de fora)
-function groupActivation(entry) {
+// v97: quanto uma série vale pra cada GRUPO. Principal do exercício = 1; grupo que ajuda de verdade (ativação
+// de 0,5 pra cima no catálogo) = 0,5; abaixo disso não conta. Antes valia a fração crua (até 1,0 no auxiliar)
+// e Ombros, Bíceps e Glúteos cresciam só por carona nos exercícios dos outros.
+const HELPER_MIN = 0.5, HELPER_VALUE = 0.5;
+function rawActivation(entry) {
     const g = {};
     Object.entries((entry && entry.ativacao) || {}).forEach(([m, a]) => { const k = MUSCLE_TO_GROUP[m]; if (k) g[k] = Math.max(g[k] || 0, a); });
     return g;
 }
+function groupActivation(entry) {
+    const raw = rawActivation(entry), g = {};
+    Object.keys(raw).forEach((k) => { if (k === entry.grupo) g[k] = 1; else if (raw[k] >= HELPER_MIN) g[k] = HELPER_VALUE; });
+    return g;
+}
 // séries de trabalho PRESCRITAS de um exercício (plano), sem aquecimento/reconhecimento
 const plannedWorkingSets = (ex) => (Array.isArray(ex.setPlan) && ex.setPlan.length ? ex.setPlan.filter((s) => !NON_COUNTING_KINDS.has(s.kind)).length : (parseInt(ex.sets) || 0));
+// v97: só os dias da ficha — treino montado pelo aluno, cópia de treino junto e treino apagado não são prescrição
 // volume PLANEJADO da semana por grupo (todas as fichas): Σ ativação do grupo × séries prescritas.
 // É o bloco "SÉRIES NA SEMANA" da ficha e da edição (design v3 · 28a).
 function plannedGroupVolume(week, catalog = exerciseCatalog) {
     const values = {}; let unmatched = 0;
-    Object.values(week || {}).forEach((list) => (Array.isArray(list) ? list : []).forEach((ex) => {
-        const entry = ex && ex.catalogId ? catalog[ex.catalogId] : null;
+    Object.keys(week || {}).filter((k) => !isOwnKey(k)).forEach((k) => (Array.isArray(week[k]) ? week[k] : []).forEach((ex) => {
+        const entry = resolveCatalog(ex, catalog);
         if (!entry) { if (ex && ex.name && !ex.excludeFromVolume && plannedWorkingSets(ex) > 0) unmatched += 1; return; }
         const n = plannedWorkingSets(ex), ga = groupActivation(entry);
         Object.keys(ga).forEach((k) => { values[k] = (values[k] || 0) + ga[k] * n; });
@@ -98,6 +109,8 @@ function plannedGroupVolume(week, catalog = exerciseCatalog) {
     Object.keys(values).forEach((k) => { values[k] = Math.round(values[k] * 10) / 10; });
     return { values, unmatched };
 }
+// tudo que foi FEITO conta: dias da ficha + treinos do aluno (montados, juntos e os que ele apagou depois)
+const allWeekExercises = (week) => Object.keys(week || {}).flatMap((k) => (Array.isArray(week[k]) ? week[k] : []).map((e) => ({ ...e, _day: k })));
 const fmtVol = (v) => String(Math.round((v || 0) * 10) / 10).replace(".", ",");
 function calculateWeeklyVolume(allExercises, weekOffset = 0, catalog = exerciseCatalog) {
     const { startISO, endISO } = getWeekRange(weekOffset);
@@ -107,18 +120,19 @@ function calculateWeeklyVolume(allExercises, weekOffset = 0, catalog = exerciseC
 
     (allExercises || []).forEach((ex) => {
         if (!ex) return;
-        const entry = ex.catalogId ? catalog[ex.catalogId] : null;
+        const entry = resolveCatalog(ex, catalog);
         if (!entry) {
+            // dos treinos do aluno, só interessa vincular o que ele fez de fato
+            if (isOwnKey(ex._day) && !countLoggedWorkingSetsInRange(ex, startISO, endISO)) return;
             const hasWorkingPlan = Array.isArray(ex.setPlan) ? ex.setPlan.some((s) => !NON_COUNTING_KINDS.has(s.kind)) : !!(ex.sets && ex.sets > 0);
             if (ex.name && hasWorkingPlan && !ex.excludeFromVolume) unmatched.push({ id: ex.id, name: ex.name, day: ex._day });
             return;
         }
         const sets = countLoggedWorkingSetsInRange(ex, startISO, endISO);
         if (!sets) return;
-        // design v3 (DECISOES.md · 1): volume PELA ATIVAÇÃO — cada série soma a fração de ativação
-        // (músculo fino: a do próprio músculo; grupo: a maior entre os músculos daquele grupo)
-        Object.entries(entry.ativacao || {}).forEach(([musculo, a]) => { if (MUSCLE_TO_GROUP[musculo]) totals[musculo] = (totals[musculo] || 0) + sets * a; });
-        const ga = groupActivation(entry);
+        // grupo: 1 no principal, meia no que ajuda; músculo fino: a parte dele dentro do que o grupo ganhou
+        const ga = groupActivation(entry), raw = rawActivation(entry);
+        Object.entries(entry.ativacao || {}).forEach(([musculo, a]) => { const g = MUSCLE_TO_GROUP[musculo]; if (g && ga[g] && a) totals[musculo] = (totals[musculo] || 0) + sets * ga[g] * (a / raw[g]); });
         Object.keys(ga).forEach((g) => { groupTotals[g] = (groupTotals[g] || 0) + sets * ga[g]; });
     });
 
@@ -156,4 +170,4 @@ function buildWeeklyVolumeReport(allExercises, weekOffset = 0, catalog = exercis
     return { groups, unmatched, totalSets, startISO, endISO };
 }
 
-export { calculateWeeklyVolume, buildWeeklyVolumeReport, countLoggedWorkingSetsInRange, getWeekRange, MUSCLE_TO_GROUP, GROUP_ORDER, groupActivation, plannedGroupVolume, plannedWorkingSets, fmtVol };
+export { calculateWeeklyVolume, buildWeeklyVolumeReport, countLoggedWorkingSetsInRange, getWeekRange, MUSCLE_TO_GROUP, GROUP_ORDER, groupActivation, plannedGroupVolume, allWeekExercises, plannedWorkingSets, fmtVol };

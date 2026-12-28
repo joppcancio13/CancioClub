@@ -16,6 +16,19 @@ const ACT = { fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letter
 // "Exercício · Série 1 · 40 kg × 9" vira duas linhas: o exercício e o resto separado por vírgula
 const linkParts = (link) => { const p = String(link).split(" · "); return { ex: p[0], rest: p.slice(1).join(", ") }; };
 
+// v97: cabeçalho da conversa, preso no topo dos dois lados. Com o teclado aberto o iPhone empurra a página
+// pra cima sem avisar o "sticky": o visualViewport diz quanto, e o cabeçalho desce o mesmo tanto.
+function ChatHead({ children, style }) {
+    const [off, setOff] = useState(0);
+    useEffect(() => {
+        const vv = window.visualViewport; if (!vv) return;
+        const f = () => setOff(vv.scale > 1.05 ? 0 : Math.max(0, Math.round(vv.offsetTop)));
+        vv.addEventListener("resize", f); vv.addEventListener("scroll", f);
+        return () => { vv.removeEventListener("resize", f); vv.removeEventListener("scroll", f); };
+    }, []);
+    return <div data-chat-head="" style={{ position: "sticky", top: off, zIndex: 60, display: "flex", alignItems: "center", gap: 10, margin: "0 -20px", padding: "calc(env(safe-area-inset-top, 0px) + 12px) 20px 12px", background: C.bg, boxShadow: "inset 0 -1px 0 " + C.line, ...style }}>{children}</div>;
+}
+
 // other: { name, photo } de quem está do outro lado · docked: campo de digitar preso embaixo da tela
 // (acima das abas), como em qualquer app de conversa — antes ele descia junto com as mensagens
 function StudentMessages({ messages, onSend, side = "aluno", placeholder, emptyText, events = [], quick, pinned, onEditPin, other, docked = true, extra }) {
@@ -93,4 +106,4 @@ function StudentMessages({ messages, onSend, side = "aluno", placeholder, emptyT
     );
 }
 
-export { StudentMessages, splitContext };
+export { StudentMessages, ChatHead, splitContext };

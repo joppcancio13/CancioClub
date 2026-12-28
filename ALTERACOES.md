@@ -450,3 +450,13 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 ## v96 — cards da v95 junto com o visual novo (A2)
 - A v95 foi publicada a partir de uma cópia sem o visual A2 (PRs 2 a 11, de 21/dez) e tirou esse visual do ar por alguns minutos em 28/dez. Esta versão junta os dois.
 - Cache v96.
+
+## v97 — correções: treinar junto, conversa, volume, tela cheia e reavaliação
+- **Treinar junto:** o segundo treino do dia com o mesmo parceiro não avisava quem mostrou o código e a tela travava em "Esperando o parceiro". Agora avisa, dá pra começar sem esperar e o código continua valendo depois de sair da tela. A cópia de hoje aparece em Trocar treino e a tela Hoje aceita outro treino depois do primeiro ("Fazer outro").
+- **Servidor:** duas gravações quase juntas na mesma ficha não se apagam mais; as reavaliações dos dois lados são somadas.
+- **Conversa:** cabeçalho preso no topo também no lado do professor (e com o teclado do iPhone aberto).
+- **Volume:** cada série vale 1 no músculo principal e 0,5 nos que ajudam. Prescrito = só a ficha; feito = tudo que o aluno registrou. Vínculo claramente errado pelo nome (Flexão plantar, Pull down) é corrigido na conta, sem mexer na ficha.
+- **Tela cheia:** setas ao lado do exercício, séries feitas à vista (tocar corrige), kg e reps lado a lado, ações da série numa linha só. Cabe sem rolar em celular baixo.
+- **Reavaliação:** linha própria no Perfil, com a data da próxima; formulário com os valores anteriores; o professor registra pela ficha do aluno.
+  Arquivos: App.jsx, student/{TogetherV3,HojeV3,FocusMode,WorkoutInline,Reassessment,StudentProfile,StudentMessages,ProfileGlyph,WeekSummary,EvolutionV3}.jsx, professor/{ProfInbox,FichaV3,ExercisePageV3,TemplateEditorV3}.jsx, utils/{volumeCalculator,catalogMatch}.js, supabase/functions/student/{index.ts, merge.js, together.js}
+- Cache v97.

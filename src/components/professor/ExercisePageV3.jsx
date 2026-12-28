@@ -4,6 +4,7 @@ import { haptic, uidShort } from "../../utils/misc";
 import { ccConfirm } from "../../utils/confirm";
 import { exerciseCatalog } from "../../data/exerciseCatalog";
 import { groupActivation, fmtVol } from "../../utils/volumeCalculator";
+import { resolveCatalog } from "../../utils/catalogMatch";
 import { daySummary, sortedHistory } from "../../utils/workout";
 import { describe } from "../student/WorkoutV3";
 import { CatalogPicker } from "../shared/CatalogPicker";
@@ -24,7 +25,7 @@ function ExercisePageV3({ ex, idx, total, dayShort, onBack, onUpdate, onSwap, on
     const [video, setVideo] = useState(null); // rascunho do link do vídeo
     const [name, setName] = useState(null); // rascunho do nome
     const [note, setNote] = useState(ex.note || "");
-    const entry = ex.catalogId ? exerciseCatalog[ex.catalogId] : null;
+    const entry = resolveCatalog(ex, exerciseCatalog);
     const act = entry ? Object.entries(groupActivation(entry)).sort((a, b) => b[1] - a[1]).map(([g, v]) => g + " " + fmtVol(v)).join(", ") : "Fora da conta de volume";
     const plan = Array.isArray(ex.setPlan) && ex.setPlan.length ? ex.setPlan : [];
     const sug = describe(ex, "9999-12-31").sets; // carga sugerida de cada série (a da última sessão)

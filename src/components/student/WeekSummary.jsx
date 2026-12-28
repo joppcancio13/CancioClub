@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { C, F, KICKER, DAYS } from "../../styles/tokens";
 import { haptic } from "../../utils/misc";
 import { computeDayRecords, fmtKg } from "../../utils/records";
-import { countLoggedWorkingSetsInRange, calculateWeeklyVolume, fmtVol } from "../../utils/volumeCalculator";
+import { countLoggedWorkingSetsInRange, calculateWeeklyVolume, fmtVol, allWeekExercises } from "../../utils/volumeCalculator";
 
 // Resumo da semana — design v4 (47b): tela cheia com "SEMANA 11–17 NOV", "4 DE 5 TREINOS", a grade dos
 // 7 dias (feito em prata), os recordes, as séries contra a semana anterior e o grupo mais treinado.
@@ -21,7 +21,7 @@ function weekSummary({ week, sessions, weeklyTarget, ref = new Date() }) {
     const sess = (sessions || []).filter((x) => x.date >= dates[0] && x.date <= dates[6] && x.effort !== "descanso");
     const doneDates = new Set(sess.map((x) => x.date));
     const planned = weeklyTarget || DAYS.filter((d) => (week[d.key] || []).length).length || 0;
-    const all = []; DAYS.forEach((d) => (week[d.key] || []).forEach((e) => all.push({ ...e, _day: d.key })));
+    const all = allWeekExercises(week);
     const records = []; dates.forEach((dt) => computeDayRecords(all, dt).forEach((r) => { if (!records.some((x) => x.id === r.id)) records.push(r); }));
     const sets = all.reduce((n, e) => n + countLoggedWorkingSetsInRange(e, dates[0], dates[6]), 0);
     const prevSets = all.reduce((n, e) => n + countLoggedWorkingSetsInRange(e, prevStart, prevEnd), 0);

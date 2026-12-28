@@ -13,6 +13,10 @@ Onde este arquivo e o README discordarem, vale este arquivo.
 - O número grande "séries de trabalho na semana" continua contando **cada série uma vez** (v52).
 - Atenção: o README dizia que essa era "a mesma regra do app". Não era: até a v52 o app contava a série inteira em cada músculo com qualquer ativação (`utils/volumeCalculator.js`). Mudar o cálculo faz parte da implementação.
 
+**Atualizado na v97 (28/dez/2026):** o João achou a conta desequilibrada. Agora cada série vale **1 no grupo principal**
+do exercício e **0,5 nos que ajudam** (ativação de 0,5 pra cima no catálogo); abaixo disso não conta. Prescrito = só os
+dias da ficha; feito = tudo que o aluno registrou, inclusive treinos montados e juntos. Iliopsoas também fica de fora.
+
 ### 2. "Na pista" / Ao vivo: atualizar a cada 30 s
 - Enquanto a tela de Alunos ou Ao vivo do professor está aberta e visível, busca os alunos de novo a cada 30 s.
 - Para quando a aba fica em segundo plano (`visibilitychange`) e volta ao reabrir.

@@ -14,7 +14,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { mergeStudentRow, publicStudentView } from "./merge.js";
-import { cleanPlan, isoDate, PIN_TTL_MS, randomPin, normPin, activePin, makePair, withEntry, verifiedEntries } from "./together.js";
+import { cleanPlan, isoDate, PIN_TTL_MS, randomPin, normPin, activePin, makePair, withEntry, joinedSince, verifiedEntries } from "./together.js";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -75,6 +75,23 @@ async function recordLoginSuccess(admin: ReturnType<typeof createClient>, ip: st
   } catch {
     // limpeza só
   }
+}
+
+// v97: grava a ficha só se ninguém gravou nela no meio tempo (compara o updatedAt); se gravaram, lê de novo e
+// refaz. Antes duas gravações quase juntas (sincronizar uma série e entrar num treino junto) se apagavam.
+async function mutateRow(admin: any, id: string, fn: (data: any) => any) {
+  for (let t = 0; t < 8; t++) {
+    const { data: cur, error } = await admin.from("cancio").select("data").eq("id", id).maybeSingle();
+    if (error || !cur) throw new Error("erro ao buscar");
+    const prev = cur.data?.updatedAt;
+    const next = { ...fn(cur.data), updatedAt: Math.max(Date.now(), (Number(prev) || 0) + 1) };
+    const q = admin.from("cancio").update({ data: next }).eq("id", id);
+    const { data: done, error: upErr } = await (prev == null ? q.is("data->>updatedAt", null) : q.eq("data->>updatedAt", String(prev))).select("id");
+    if (upErr) throw new Error("erro ao gravar");
+    if (done && done.length) return next;
+    await new Promise((r) => setTimeout(r, 40 + Math.random() * 120));
+  }
+  throw new Error("erro ao gravar");
 }
 
 Deno.serve(async (req: Request) => {
@@ -140,12 +157,7 @@ Deno.serve(async (req: Request) => {
     }
     // v93: treino junto — só volta pra ficha o registro que este servidor assinou (ver together.js)
     incoming.together = await verifiedEntries(SERVICE_ROLE_KEY, row.data.id, incoming.together);
-    const merged = mergeStudentRow(row.data, incoming);
-    const { error: upErr } = await admin
-      .from("cancio")
-      .update({ data: { ...merged, updatedAt: Date.now() } })
-      .eq("id", row.id);
-    if (upErr) return json({ error: "erro ao gravar" }, 500);
+    try { await mutateRow(admin, row.id, (d) => mergeStudentRow(d, incoming)); } catch (_) { return json({ error: "erro ao gravar" }, 500); }
     return json({ ok: true });
   }
 
@@ -187,8 +199,7 @@ Deno.serve(async (req: Request) => {
       pin = randomPin();
     }
     const juntoCode = { pin, date: day, exp: Date.now() + PIN_TTL_MS, workout: typeof body?.workout === "string" ? body.workout.slice(0, 40) : "", since: Date.now(), plan: cleanPlan(body?.plan) };
-    const { error: upErr } = await admin.from("cancio").update({ data: { ...row.data, juntoCode } }).eq("id", row.id);
-    if (upErr) return json({ error: "erro ao gravar" }, 500);
+    try { await mutateRow(admin, row.id, (d) => ({ ...d, juntoCode })); } catch (_) { return json({ error: "erro ao gravar" }, 500); }
     return json({ pin, exp: juntoCode.exp });
   }
 
@@ -203,23 +214,24 @@ Deno.serve(async (req: Request) => {
       await recordLoginFailure(admin, ip);
       return json({ error: "Código não encontrado ou vencido. Peça um novo." }, 404);
     }
-    const pair = await makePair(SERVICE_ROLE_KEY, row.data, other.data, { date: body?.date, workout: body?.workout, now });
-    const already = (Array.isArray(row.data.together) ? row.data.together : []).find((e) => e && e.id === pair.forJoiner.id);
-    const mine = withEntry(row.data, pair.forJoiner, other.data.id, pair.personOfShower);
-    const theirs = withEntry(other.data, pair.forShower, row.data.id, pair.personOfJoiner); // o código segue valendo: grupo de 3+ também conta
-    const [a, b] = await Promise.all([
-      admin.from("cancio").update({ data: { ...mine, updatedAt: now } }).eq("id", row.id),
-      admin.from("cancio").update({ data: { ...theirs, updatedAt: now } }).eq("id", other.id),
-    ]);
-    if (a.error || b.error) return json({ error: "erro ao gravar" }, 500);
-    return json({ entry: already || pair.forJoiner, personId: other.data.id, person: pair.personOfShower, plan: (activePin(other.data, now) || {}).plan || null });
+    const day = isoDate(body?.date);
+    const prior = (Array.isArray(row.data.together) ? row.data.together : []).find((e) => e && e.date === day && e.withId === other.data.id);
+    const pair = await makePair(SERVICE_ROLE_KEY, row.data, other.data, { date: day, workout: body?.workout, now, prior });
+    try {
+      // o código segue valendo: grupo de 3+ também conta
+      await Promise.all([
+        mutateRow(admin, row.id, (d) => withEntry(d, pair.forJoiner, other.data.id, pair.personOfShower)),
+        mutateRow(admin, other.id, (d) => withEntry(d, pair.forShower, row.data.id, pair.personOfJoiner, { markPin: true })),
+      ]);
+    } catch (_) { return json({ error: "erro ao gravar" }, 500); }
+    return json({ entry: pair.forJoiner, personId: other.data.id, person: pair.personOfShower, plan: (activePin(other.data, now) || {}).plan || null });
   }
 
   if (action === "juntoStatus") {
     // since vem do próprio servidor (exp do código − 10 min): sem depender do relógio do celular
     const since = Number(body?.since) || 0;
     const ppl = row.data.togetherPeople || {};
-    const list = (Array.isArray(row.data.together) ? row.data.together : []).filter((e) => e && e.at >= since);
+    const list = joinedSince(row.data, since);
     const j = activePin(row.data, Date.now());
     return json({ entries: list.map((e) => ({ entry: e, personId: e.withId, person: ppl[e.withId] || { name: e.withName, photo: null } })), waiting: !!j, exp: j ? j.exp : 0 });
   }

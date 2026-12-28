@@ -3,12 +3,12 @@ import { createPortal } from "react-dom";
 import { C, F, KICKER } from "../../styles/tokens";
 import { daySummary, sortedHistory } from "../../utils/workout";
 import { exerciseCatalog } from "../../data/exerciseCatalog";
-import { suggestCatalogMatch } from "../../utils/catalogMatch";
+import { suggestCatalogMatch, resolveCatalog } from "../../utils/catalogMatch";
 import { Icon } from "../shared/Icon";
 
 // grupo muscular de um exercício: o vínculo do catálogo; sem vínculo, o palpite pelo nome; senão "Outros"
 const GROUP_ORDER = ["Peitoral", "Costas", "Ombros", "Bíceps", "Tríceps", "Quadríceps", "Isquiotibiais", "Glúteos", "Adutores", "Panturrilha", "Abdômen", "Outros"];
-const groupOf = (ex) => { const c = ex.catalogId && exerciseCatalog[ex.catalogId]; if (c && c.grupo) return c.grupo; const m = suggestCatalogMatch(ex.name, exerciseCatalog); return (m && m.grupo) || (m && m.id && exerciseCatalog[m.id] && exerciseCatalog[m.id].grupo) || "Outros"; };
+const groupOf = (ex) => { const c = resolveCatalog(ex, exerciseCatalog); if (c && c.grupo) return c.grupo; const m = suggestCatalogMatch(ex.name, exerciseCatalog); return (m && m.grupo) || (m && m.id && exerciseCatalog[m.id] && exerciseCatalog[m.id].grupo) || "Outros"; };
 
 // Evolução (18/nov, pedido do professor: "muito feia e nada prática"). Antes: a maior carga do dia
 // (inclusive aquecimento) numa linha esticada do mínimo ao máximo — 60 → 62,5 kg virava um pico.

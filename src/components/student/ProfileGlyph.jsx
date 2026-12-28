@@ -12,6 +12,8 @@ const G = {
     target: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="0.8" fill="currentColor" /></>,
     // corpo: balança (peso e medidas)
     camera: <><rect x="3.5" y="3.5" width="17" height="17" rx="4" /><path d="M6.8 12a5.2 5.2 0 0 1 10.4 0" /><path d="M12 12l2.2-3" /></>,
+    // reavaliação: fita métrica
+    body: <><rect x="2.5" y="8" width="19" height="8" rx="2" /><path d="M6.5 8v3.2M10.2 8v4.4M13.8 8v3.2M17.5 8v4.4" /></>,
     // desafios e selos: medalha com fita
     medal: <><path d="M8 3l3 6.2M16 3l-3 6.2" /><circle cx="12" cy="15" r="5.5" /><circle cx="12" cy="15" r="2" /></>,
     // conquistas: estrela

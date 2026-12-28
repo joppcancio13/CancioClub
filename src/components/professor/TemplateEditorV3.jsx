@@ -4,6 +4,8 @@ import { haptic } from "../../utils/misc";
 import { planSummary } from "../../utils/workout";
 import { ExerciseSheet } from "./ExerciseSheet";
 import { CreateExercise } from "./CreateExercise";
+import { exerciseCatalog } from "../../data/exerciseCatalog";
+import { resolveCatalog } from "../../utils/catalogMatch";
 
 // Editor de modelo — design v4 (41d): nome, Para quem (Iniciante / Intermediário / Avançado), o aviso
 // "Aplicado em N alunos. Mudar aqui não muda as fichas deles.", a lista com o tempo estimado e
@@ -48,7 +50,7 @@ function TemplateEditorV3({ initial, inUse = 0, library, isNew, onSave, onCancel
                         <span style={{ width: 22, flex: "none", fontSize: 13, color: C.text3, fontVariantNumeric: "tabular-nums" }}>{String(i + 1).padStart(2, "0")}</span>
                         <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                             <span style={{ fontFamily: F.display, fontSize: 16, fontWeight: 700, fontStretch: "75%", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{e.name}</span>
-                            <span style={{ fontSize: 13, color: C.text3 }}>{planSummary(e) + (e.catalogId ? "" : ", fora do volume")}</span>
+                            <span style={{ fontSize: 13, color: C.text3 }}>{planSummary(e) + (resolveCatalog(e, exerciseCatalog) ? "" : ", fora do volume")}</span>
                         </span>
                         <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={"Subir " + e.name} style={{ ...small, opacity: i === 0 ? 0.3 : 1 }}>↑</button>
                         <button type="button" onClick={() => move(i, 1)} disabled={i === exs.length - 1} aria-label={"Descer " + e.name} style={{ ...small, opacity: i === exs.length - 1 ? 0.3 : 1 }}>↓</button>

@@ -33,7 +33,7 @@ function estimateMinutes(rows, targetDuration) {
 }
 
 function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDate, week, dayNames, cardio, dayDone, inProgress, lastProfMsg, unreadFromProf,
-    sessions, recovery, onToggleRecovery, onCloseRest, onSwapDay, onStart, onShare, onOpenRecados, onCardio, banners, goalHint, feel, onFeel, onTellProf, weekly, onOpenBadges, onBuild, myItems, onTogether, togetherCount, onOpenPerfil }) {
+    sessions, recovery, onToggleRecovery, onCloseRest, onSwapDay, onStart, onShare, onOpenRecados, onCardio, banners, goalHint, feel, onFeel, onTellProf, weekly, onOpenBadges, onBuild, myItems, juntoItems, onTogether, togetherCount, onOpenPerfil }) {
     // dayKey: o dia da ficha que o aluno vai treinar hoje (o da semana, ou o que ele trocou em "Treinar outro dia")
     const k = dayKey || todayKey;
     const [swapOpen, setSwapOpen] = useState(false);
@@ -47,8 +47,8 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
     const state = !hasAnyWorkout ? "empty" : dayDone ? "done" : list.length ? "train" : cardio && cardio[k] ? "train" : "rest";
     const recN = recovery ? REC.filter(([key]) => recovery[key]).length : 0;
     const nameOf = (key) => String((dayNames && dayNames[key]) || ((week[key] || []).length ? "Treino" : "Cardio")).split("·")[0].trim();
-    // v94: "Meus treinos" (vários); a cópia de um treino junto aparece na troca só quando é a escolhida
-    const own = (myItems || []).concat(k && String(k).indexOf("o_") === 0 && !(myItems || []).some((o) => o.key === k) && (week[k] || []).length ? [{ key: k, name: nameOf(k), n: week[k].length, tmp: true }] : []);
+    // v94: "Meus treinos" (vários) · v97: mais as cópias de treino junto de hoje
+    const own = (juntoItems || []).concat(myItems || []);
     const mon = mondayOf(dayDate);
     const statusOf = (key) => { const ss = (sessions || []).filter((x) => x.day === key && x.date >= mon && x.date <= dayDate).sort((a, b) => (a.date < b.date ? 1 : -1)); if (!ss.length) return "ainda não fez essa semana"; const d = new Date(ss[0].date + "T12:00:00"); return "feito " + WD[d.getDay()] + " " + d.getDate() + "/" + MO[d.getMonth()]; };
     const firstName = String(student.name || "").split(" ")[0].toUpperCase();
@@ -58,7 +58,7 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
     const cta = state === "train" ? { label: inProgress ? "Continuar treino" : list.length ? "Começar treino" : "Começar cardio", onClick: onStart }
         : state === "done" ? { label: "Ver e compartilhar", onClick: onShare }
         : state === "rest" && onCloseRest ? { label: "Fechar o dia, " + recN + " de " + REC.length, onClick: () => { haptic("confirm"); onCloseRest(); } } : null;
-    const canSwap = state === "train" && !inProgress && (fichaDays.length > 1 || own.length) && onSwapDay;
+    const canSwap = (state === "train" && !inProgress || state === "done") && (fichaDays.length > 1 || own.length) && onSwapDay;
 
     // A2 (21/dez): tudo na Archivo estreita, sem brilhos de fundo, sem card dentro de card,
     // botão principal dentro da seção do treino e check-in recolhido numa linha
@@ -118,7 +118,7 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
             <section aria-label={label} style={{ display: "flex", flexDirection: "column", paddingTop: 8 }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 44 }}>
                     <span style={LAB}>{label}</span>
-                    {canSwap && <button type="button" onClick={() => { haptic("tick"); setSwapOpen(true); }} style={textBtn}>Trocar</button>}
+                    {canSwap && <button type="button" onClick={() => { haptic("tick"); setSwapOpen(true); }} style={textBtn}>{state === "done" ? "Fazer outro" : "Trocar"}</button>}
                 </div>
                 <h2 style={{ margin: 0, fontFamily: F.display, fontSize: bigTitle.length > 22 ? 36 : 44, lineHeight: 0.95, fontWeight: 900, fontStretch: "75%", textWrap: "balance" }}>{bigTitle}</h2>
 
@@ -204,9 +204,9 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
                             <span style={{ fontFamily: F.display, fontSize: 24, fontWeight: 900, fontStretch: "75%", lineHeight: 1 }}>TROCAR TREINO</span>
                             <button type="button" onClick={() => setSwapOpen(false)} style={{ minHeight: 44, padding: 0, border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 15, cursor: "pointer" }}>Fechar</button>
                         </div>
-                        <span style={{ fontSize: 14, color: C.text3, marginBottom: 8 }}>{"Hoje é dia de " + nameOf(todayKey) + ". Escolha outro da sua ficha:"}</span>
+                        <span style={{ fontSize: 14, color: C.text3, marginBottom: 8 }}>{state === "done" ? "Já fez um hoje. Escolha o próximo:" : "Hoje é dia de " + nameOf(todayKey) + ". Escolha outro da sua ficha:"}</span>
                         {fichaDays.map((dd) => {
-                            const cur = dd.key === k; const st = dd.key === todayKey && !cur ? "o de hoje" : cur ? "escolhido pra hoje" : statusOf(dd.key);
+                            const cur = dd.key === k; const st = dd.key === todayKey && !cur && !(sessions || []).some((x) => x.day === dd.key && x.date === dayDate) ? "o de hoje" : cur ? (state === "done" ? "feito hoje" : "escolhido pra hoje") : statusOf(dd.key);
                             const pending = st.indexOf("ainda") === 0, done = st.indexOf("feito") === 0;
                             return (
                                 <button key={dd.key} type="button" onClick={() => { haptic("confirm"); setSwapOpen(false); if (!cur) onSwapDay(dd.key); }}
@@ -226,7 +226,7 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
                                 <ProfileGlyph name={o.tmp ? "together" : "build"} />
                                 <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
                                     <span style={{ fontFamily: F.display, fontSize: 17, fontWeight: 900, fontStretch: "75%", textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{o.name}</span>
-                                    <span style={{ fontSize: 13, color: C.text3 }}>{cur ? "escolhido pra hoje" : o.tmp ? "treino junto" : "montado por você"}</span>
+                                    <span style={{ fontSize: 13, color: C.text3 }}>{cur ? (state === "done" ? "feito hoje" : "escolhido pra hoje") : o.tmp ? (o.from ? "treino junto com " + o.from : "treino junto") : "montado por você"}</span>
                                 </span>
                                 {cur ? <Icon name="check" size={18} color={C.text} /> : <Caret />}
                             </button>); })}
