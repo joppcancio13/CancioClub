@@ -177,7 +177,7 @@ function StudentProfile({ onOpenBill, billLine, onOpenTogether, student, week, c
     if (view === "ajustes") return shell("AJUSTES", React.createElement("div", { style: { display: "flex", flexDirection: "column" } },
         row("Contato", [phone, email].filter(Boolean).join(", ") || "Adicionar telefone e e-mail", () => setView("editar")),
         row("Minha anamnese", student.assessmentAt ? "Respondida em " + new Date(student.assessmentAt).toLocaleDateString("pt-BR") + ". Só leitura." : "Ainda não respondida", () => setView("anamnese")),
-        onOpenBill && row("Pagamento", billLine, onOpenBill),
+        onOpenBill && row("Renovar o plano", billLine, onOpenBill),
         onOpenAvisos ? row("Avisos", "Recados, ficha, lembrete do treino e horários", onOpenAvisos) : notifPerm !== "unsupported" && row("Notificações", notifPerm === "granted" ? "Ligadas" : notifPerm === "denied" ? "Bloqueadas nos ajustes do celular" : "Ligar recados e lembretes", notifPerm === "default" ? onAskNotify : undefined),
         row("Meus dados", "LGPD. Baixar ou pedir exclusão.", onOpenMyData),
         row("Sair", null, onLogout, C.warn)));

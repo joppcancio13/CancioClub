@@ -158,7 +158,7 @@ function AutoBill({ demo, students }) {
             </div>
             {open && (
                 <>
-                    <span style={hint}>O pagante com data combinada vê o aviso na tela Hoje a partir de 3 dias antes, com o valor e o seu Pix. Quem ligou os avisos também recebe no celular: 3 dias antes, no dia, 2 dias depois e uma vez por semana. Cortesia e pausado não veem nada.</span>
+                    <span style={hint}>O pagante com data combinada vê na tela Hoje quantos dias faltam pra renovar o plano, com o valor e o seu Pix. Nos 3 últimos dias isso ganha destaque. Quem ligou os avisos também recebe no celular: 3 dias antes, no dia, 2 dias depois e uma vez por semana. Cortesia e pausado não veem nada.</span>
                     <label><span style={lab}>Sua chave Pix</span><input value={pix} onChange={(e) => setPix(e.target.value)} maxLength={80} autoCapitalize="none" autoCorrect="off" placeholder="CPF, celular, e-mail ou aleatória" style={inp} /></label>
                     <label><span style={lab}>Nome que aparece no Pix</span><input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={60} style={inp} /></label>
                     <button type="button" disabled={busy || !pix.trim()} onClick={() => save(true)} style={{ ...btnPrimary, background: pix.trim() ? C.text : C.raised, color: pix.trim() ? C.bg : C.text4 }}>{busy ? "Salvando" : !pix.trim() ? "Coloque a chave Pix" : on ? "Salvar" : "Ligar lembrete"}</button>

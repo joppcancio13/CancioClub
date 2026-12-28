@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { C, F, KICKER } from "../../styles/tokens";
 import { haptic } from "../../utils/misc";
 import { BackButton } from "./BackButton";
-import { pushSupported, isIOS, isStandalone, currentSubscription, subscribePush, updatePushPrefs, unsubscribePush, sendTestPush, loadPrefs } from "../../utils/push";
+import { pushSupported, isIOS, isStandalone, deviceOn, subscribePush, updatePushPrefs, unsubscribePush, sendTestPush, loadPrefs } from "../../utils/push";
 
 // Avisos — design v4 (34a): um interruptor por tipo, horário do lembrete (aluno) e silêncio.
 // Professor: Mais › Avisos. Aluno: Perfil › Avisos. "Sentiu dor" toca mesmo no silêncio.
@@ -18,14 +18,14 @@ function Toggle({ on }) {
 }
 
 function AvisosV3({ kind, auth, onBack, backLabel, billing }) {
-    const types = billing ? [...TYPES[kind], ["pagamento", "Lembrete de pagamento", "Perto da data combinada, às 09:00"]] : TYPES[kind];
+    const types = billing ? [...TYPES[kind], ["pagamento", "Renovação do plano", "Perto da data combinada, às 09:00"]] : TYPES[kind];
     const [state, setState] = useState("loading"); // loading, off, on, unsupported, ios
     const [prefs, setPrefs] = useState(() => ({ ...defaults(kind), ...(loadPrefs(kind) || {}) }));
     const [busy, setBusy] = useState(false);
     const [msg, setMsg] = useState("");
     useEffect(() => {
         if (!pushSupported()) { setState(isIOS() && !isStandalone() ? "ios" : "unsupported"); return; }
-        currentSubscription().then((s) => setState(s && Notification.permission === "granted" ? "on" : "off"));
+        deviceOn(kind, auth && auth.code).then((s) => setState(s === true ? "on" : "off"));
     }, []);
     const run = async (fn, ok) => { setBusy(true); setMsg(""); try { await fn(); if (ok) setMsg(ok); } catch (e) { setMsg(e && e.message ? e.message : "Não deu certo. Tente de novo."); } setBusy(false); };
     const turnOn = () => run(async () => { await subscribePush(kind, auth, prefs); haptic("confirm"); setState("on"); }, "Avisos ligados neste aparelho.");

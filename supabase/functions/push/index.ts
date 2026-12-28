@@ -184,7 +184,7 @@ Deno.serve(async (req: Request) => {
   if (action === "subscribe") {
     const sub = body?.sub;
     if (!sub || !sub.endpoint || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) return json({ error: "inscrição inválida" }, 400);
-    const { error } = await admin.from("push_subscriptions").upsert({ owner_kind: owner.kind, owner_id: owner.id, endpoint: sub.endpoint, p256dh: sub.keys.p256dh, auth: sub.keys.auth, prefs: body?.prefs || {}, tz: String(body?.tz || "America/Sao_Paulo"), updated_at: new Date().toISOString() }, { onConflict: "endpoint" });
+    const { error } = await admin.from("push_subscriptions").upsert({ owner_kind: owner.kind, owner_id: owner.id, endpoint: sub.endpoint, p256dh: sub.keys.p256dh, auth: sub.keys.auth, prefs: body?.prefs || {}, tz: String(body?.tz || "America/Sao_Paulo"), updated_at: new Date().toISOString() }, { onConflict: "endpoint,owner_kind" });
     return error ? json({ error: "erro ao gravar" }, 500) : json({ ok: true });
   }
   if (action === "prefs") {

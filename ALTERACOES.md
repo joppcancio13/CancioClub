@@ -479,3 +479,10 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - **Servidor:** ação `bill` na função student (só leitura); configuração na linha `billing` da tabela cancio. Anotação e histórico continuam só com o professor.
   Arquivos: utils/billing.js, student/PagamentoV3.jsx (novo), professor/MensalidadesV3.jsx, shared/AvisosV3.jsx, student/StudentProfile.jsx, App.jsx, supabase/functions/student/{index.ts, bill.js}, supabase/functions/push/{index.ts, bill.js}
 - Cache v99.
+
+## v100 — contagem do plano no Hoje e o app levando o aluno a instalar e ligar os avisos
+- **Contagem:** o pagante vê sempre no Hoje quantos dias faltam pra renovar o plano, com valor e data. Nos 3 últimos dias ganha destaque. Continua dependendo do Lembrete automático ligado.
+- **Ativar o app:** cartão no Hoje, em dois passos: tela inicial e avisos. No Android o botão instala direto (quando o navegador permite); no iPhone mostra o passo a passo. Dentro do Instagram, pede pra abrir no navegador. A janela abre sozinha na primeira vez e depois no máximo uma vez por semana. Quem desligou os avisos de propósito não é chamado de novo. Sai o convite antigo, que aparecia uma vez só.
+- **Correção:** o mesmo aparelho pode receber avisos de professor e de aluno. Antes o último a ligar tirava o outro.
+  Arquivos: student/{AtivarV3.jsx (novo), PagamentoV3.jsx, StudentProfile.jsx}, utils/{install.js (novo), push.js, billing.js}, shared/AvisosV3.jsx, professor/MensalidadesV3.jsx, App.jsx, supabase/functions/push/index.ts, supabase/migrations/20261228160000_push_um_aparelho_dois_lados.sql
+- Cache v100.

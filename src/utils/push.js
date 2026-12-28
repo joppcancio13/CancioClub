@@ -32,6 +32,20 @@ const swReady = (ms = 4000) => Promise.race([navigator.serviceWorker.ready, new 
 const loadPrefs = (kind) => { try { const all = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}"); return all[kind] || null; } catch (e) { return null; } };
 const savePrefs = (kind, prefs) => { try { const all = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}"); all[kind] = prefs; localStorage.setItem(PREFS_KEY, JSON.stringify(all)); } catch (e) { } };
 
+// v100: o mesmo aparelho pode ter os dois lados (professor e aluno). A inscrição do navegador é uma só, então
+// guardamos quais lados ligaram: { prof: true | false, student: "código" | false }. Sem registro (antes da v100), vale quem tinha preferências.
+const SIDES_KEY = "cancio:avisosDe";
+const loadSides = () => { try { return JSON.parse(localStorage.getItem(SIDES_KEY) || "{}") || {}; } catch (e) { return {}; } };
+const saveSide = (kind, v) => { try { localStorage.setItem(SIDES_KEY, JSON.stringify({ ...loadSides(), [kind]: v })); } catch (e) { } };
+// true = ligado neste aparelho; "off" = a pessoa desligou de propósito; false = nunca ligou
+async function deviceOn(kind, code) {
+    const v = loadSides()[kind];
+    if (v === false) return "off";
+    const sub = await currentSubscription();
+    if (!sub || Notification.permission !== "granted") return false;
+    return kind === "student" ? (v === undefined ? !!loadPrefs(kind) : v === code) : v === true || !!loadPrefs(kind);
+}
+
 async function currentSubscription() {
     if (!pushSupported()) return null;
     try { const reg = await swReady(); return await reg.pushManager.getSubscription(); } catch (e) { return null; }
@@ -45,7 +59,7 @@ async function subscribePush(kind, auth, prefs) {
     let sub = await reg.pushManager.getSubscription();
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC_KEY) });
     await call({ action: "subscribe", who: kind, code: auth && auth.code, sub: sub.toJSON(), prefs, tz: tz() }, kind);
-    savePrefs(kind, prefs);
+    savePrefs(kind, prefs); saveSide(kind, kind === "student" ? (auth && auth.code) || true : true);
     return sub;
 }
 async function updatePushPrefs(kind, auth, prefs) {
@@ -54,9 +68,11 @@ async function updatePushPrefs(kind, auth, prefs) {
     await call({ action: "prefs", who: kind, code: auth && auth.code, endpoint: sub.endpoint, prefs, tz: tz() }, kind);
 }
 async function unsubscribePush(kind, auth) {
+    const other = await deviceOn(kind === "prof" ? "student" : "prof", loadSides().student);
+    saveSide(kind, false);
     const sub = await currentSubscription(); if (!sub) return;
     try { await call({ action: "unsubscribe", who: kind, code: auth && auth.code, endpoint: sub.endpoint }, kind); } catch (e) { }
-    try { await sub.unsubscribe(); } catch (e) { }
+    if (other !== true) try { await sub.unsubscribe(); } catch (e) { } // o outro lado ainda usa
 }
 const sendTestPush = (kind, auth) => call({ action: "test", who: kind, code: auth && auth.code }, kind);
 // acontecimento que vira aviso pro outro lado — nunca trava o app (sem rede, só não avisa)
@@ -64,4 +80,4 @@ function pushEvent(kind, payload) {
     call({ action: "event", who: kind, ...payload }, kind).catch(() => { });
 }
 
-export { VAPID_PUBLIC_KEY, pushSupported, isIOS, isStandalone, currentSubscription, subscribePush, updatePushPrefs, unsubscribePush, sendTestPush, pushEvent, loadPrefs };
+export { VAPID_PUBLIC_KEY, pushSupported, isIOS, isStandalone, deviceOn, currentSubscription, subscribePush, updatePushPrefs, unsubscribePush, sendTestPush, pushEvent, loadPrefs };

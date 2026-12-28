@@ -40,12 +40,13 @@ function claimDay(student, messages) {
     return m ? isoOf(new Date(m.date)) : null;
 }
 const withClaims = (students, messages) => (students || []).map((s) => { const c = claimDay(s, messages); return c ? { ...s, billClaim: c } : s; });
-// o que o aluno vê no Hoje: a partir de 3 dias antes, até o professor confirmar
+// o que o aluno vê no Hoje: a contagem o tempo todo (v100); near = 3 dias antes em diante, com destaque
 function billMoment(bill, today = todayISO()) {
     if (!bill || !bill.due) return { show: false };
-    const n = diffDays(bill.due, today), v = bill.value ? brl(bill.value) + ". " : "";
-    if (bill.claimed) return { show: true, late: false, title: "Pagamento avisado", sub: "Falta só o professor confirmar." };
-    return { show: n <= 3, late: n < 0, title: n < 0 ? "Pagamento em aberto" : n === 0 ? "Pagamento hoje" : "Pagamento " + inDays(n), sub: v + "Combinado pra " + dayLong(bill.due) + "." };
+    const n = diffDays(bill.due, today), v = bill.value ? brl(bill.value) + ", " : "", day = dayLong(bill.due);
+    if (bill.claimed) return { show: true, late: false, near: true, title: "Pagamento avisado", sub: "Falta só o professor confirmar." };
+    if (n < 0) return { show: true, late: true, near: true, title: "Renovação em aberto", sub: v + "combinado pra " + day };
+    return { show: true, late: false, near: n <= 3, days: n, title: n === 0 ? "Seu plano renova hoje" : n === 1 ? "Falta 1 dia pra renovar" : "Faltam " + n + " dias pra renovar", sub: v + (n === 0 ? "combinado pra hoje" : day) };
 }
 const paidText = (bill) => "Já fiz o pagamento" + (bill.value ? " de " + brl(bill.value) : "") + ", combinado pra " + dayLong(bill.due) + ".";
 // grava o pagamento e já deixa a próxima data combinada

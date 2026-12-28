@@ -35,6 +35,7 @@ import { StudentMessages, ChatHead } from "./components/student/StudentMessages"
 import { Reassessment, ReassessmentHistory, reassessDue, nextReassess, reassessInfo } from "./components/student/Reassessment";
 import { billInfo, billSummary, remindText, withClaims, billMoment, paidText } from "./utils/billing";
 import { BillCard, BillPaySheet } from "./components/student/PagamentoV3";
+import { ActivateCard } from "./components/student/AtivarV3";
 import { assignMemberNumbers, fmtSince, memberKind, MEMBER_REV } from "./utils/members";
 import { ccConfirm, ccAlert } from "./utils/confirm";
 import { restrictionFor } from "./utils/restrictions";
@@ -307,8 +308,7 @@ function CancioClub() {
     useEffect(() => { const on = () => setOnline(true), off = () => setOnline(false); window.addEventListener("online", on); window.addEventListener("offline", off); return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); }; }, []);
     const localFull = useDataStore((s) => s.localFull); // true = localStorage estourou a cota (ver saveLocal) — rede de segurança offline caiu
     const setLocalFull = useDataStore((s) => s.setLocalFull);
-    const [isStandalone, setIsStandalone] = useState(true);
-    const [profMenuOpen, setProfMenuOpen] = useState(false); // assume true até checar, pra não piscar o banner em quem já instalou
+    const [profMenuOpen, setProfMenuOpen] = useState(false);
     const [typingActive, setTypingActive] = useState(false);
     useEffect(() => {
         const isField = (el) => el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA");
@@ -317,12 +317,6 @@ function CancioClub() {
         document.addEventListener("focusin", onFocusIn);
         document.addEventListener("focusout", onFocusOut);
         return () => { document.removeEventListener("focusin", onFocusIn); document.removeEventListener("focusout", onFocusOut); };
-    }, []);
-    useEffect(() => {
-        try {
-            const inst = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true; setIsStandalone(inst || localStorage.getItem("cancio:installHintSeen") === "1"); if (!inst) localStorage.setItem("cancio:installHintSeen", "1");
-        }
-        catch (e) { }
     }, []);
     const [loadTick, setLoadTick] = useState(0);
     useEffect(() => {
@@ -1902,9 +1896,6 @@ function CancioClub() {
                         updateStudent(alunoId, mapAnamneseToFicha(formData, alunoStudent));
                     } })))),
         role === "aluno" && alunoStudent && dayEntryOpen && React.createElement(DayEntryScreen, { week: week, todayKey: todayKey, dayNames: (data?.dayNames && data.dayNames[focusId]) || {}, cardio: cardioFocus, onBegin: () => { setDay(todayKey); setExpanded(null); setDayEntryOpen(false); setAlunoTab("treino"); }, onPickOther: (k) => { setDay(k); setExpanded(null); setDayEntryOpen(false); setAlunoTab("treino"); }, onClose: () => setDayEntryOpen(false) }),
-        role === "aluno" && !isStandalone && (React.createElement("div", { style: { position: "relative", zIndex: 2, display: "flex", alignItems: "center", gap: 10, background: C.panel2, padding: "9px 16px" } },
-            React.createElement("span", { style: { flex: 1, fontFamily: F.mono, fontSize: 11, color: C.silver, lineHeight: 1.5 } }, "Para experi\u00EAncia VIP em tela cheia, adicione o Cancio Club \u00E0 sua Tela de In\u00EDcio (Compartilhar \u2192 Adicionar \u00E0 Tela de In\u00EDcio)"),
-            React.createElement("button", { onClick: () => { setIsStandalone(true); try { localStorage.setItem("cancio:installHintSeen", "1"); } catch (e) { } }, "aria-label": "Dispensar", style: { minHeight: 44, flexShrink: 0, fontFamily: F.mono, fontSize: 15, color: C.muted, background: "none", border: "none", cursor: "pointer", padding: "0 2px" } }, React.createElement(Icon, { name: "x", size: 16, stroke: 22 })))),
         React.createElement("div", { key: role + "-" + day, className: "cc-view", style: { position: "relative", zIndex: 1, maxWidth: 660, margin: "0 auto", padding: "calc(28px + env(safe-area-inset-top)) 20px 190px" } },
             !cloudSynced && (React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, background: C.panel2, borderRadius: 10, padding: "7px 14px", marginBottom: 18, width: "fit-content" } },
                 React.createElement("span", { style: { width: 7, height: 7, borderRadius: "50%", background: C.warn, flexShrink: 0 } }),
@@ -2237,6 +2228,8 @@ function CancioClub() {
                     onOpenPerfil: () => { setProfileStart(null); setProfileOpen(true); },
                     banners: React.createElement(React.Fragment, null,
                         myBill && React.createElement(BillCard, { key: "pagamento", bill: myBill, onOpen: () => setPayOpen(true) }),
+                        !(data && data.isSeed) && !demoRealRef.current && alunoStudent.code && React.createElement(ActivateCard, { key: "ativar-" + alunoStudent.code, code: alunoStudent.code,
+                            ready: !!(alunoStudent.ackAt && alunoStudent.consentAt && alunoStudent.assessmentAt) && !assessmentJustDone && !welcomeOpen && !payOpen && !profileOpen && !celebration && !shareCard && !reassessOpen }),
                         // domingo (47b): "Sua semana fechou" abre o Resumo da semana
                         todayKey === "dom" && (() => { const ws = weekSummary({ week, sessions: (data.sessions || {})[alunoId] || [], weeklyTarget }); if (!ws.done) return null; return React.createElement("button", { key: "semana", type: "button", onClick: () => setWeekOpen(true), style: { position: "relative", width: "100%", padding: "12px 14px", borderRadius: 14, border: "none", background: "rgba(46,51,61,0.82)", display: "flex", gap: 12, alignItems: "flex-start", textAlign: "left", cursor: "pointer", color: C.text, fontFamily: F.body } },
                             React.createElement("span", { style: { flex: "none", width: 38, height: 38, borderRadius: 10, background: C.bg, display: "flex", alignItems: "center", justifyContent: "center" } }, React.createElement("img", { src: SIL_URL, alt: "", style: { width: 30, height: 30 } })),
