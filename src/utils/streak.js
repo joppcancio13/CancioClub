@@ -2,17 +2,19 @@ import { DAYS } from "../styles/tokens";
 import { isoOf } from "./date";
 
 function trainingWds(wk, cardio) { return new Set(DAYS.filter((d) => (wk[d.key] || []).length > 0 || (cardio && cardio[d.key])).map((d) => d.wd)); }
+// quem tem fases de treino (v105) traz `twd.on(data)`: os dias de treino da fase daquela data
 // asOf (ISO, opcional): conta a sequência como estava naquele dia — pro card de um treino passado
 function computeStreak(twd, set, asOf) {
+    const has = (x) => (twd.on ? twd.on(isoOf(x)) : twd).has(x.getDay());
     if (!twd.size)
         return 0;
     let s = 0;
     const d = asOf ? new Date(asOf + "T00:00:00") : new Date();
     d.setHours(0, 0, 0, 0);
-    if (twd.has(d.getDay()) && !set.has(isoOf(d)))
+    if (has(d) && !set.has(isoOf(d)))
         d.setDate(d.getDate() - 1);
     for (let i = 0; i < 400; i++) {
-        if (twd.has(d.getDay())) {
+        if (has(d)) {
             if (set.has(isoOf(d)))
                 s++;
             else

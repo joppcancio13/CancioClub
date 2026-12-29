@@ -508,3 +508,11 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - No cardio livre, o "Já fiz" pergunta quando foi: hoje, ontem ou um dos 5 dias antes. A atividade entra na data certa no histórico, no diário e no card, e o recorde compara só com o que veio até aquele dia. O cardio da ficha continua na data do próprio dia.
   Arquivos: cardio/CardioLive.jsx, App.jsx
 - Cache v104.
+
+## v105 — periodização: ciclo de força por exercício e fases da divisão de treino
+- **Periodizar o exercício:** em levantamento terra, agachamento, supino e barra fixa, o professor informa o máximo e o app monta 8 semanas (técnica, volume, leve, força, pesado e teste). Cada semana tem forma, séries, repetições e carga, tudo editável. As formas vêm do leque de cada movimento: com pausa, em déficit, descida lenta, nos blocos, velocidade, sumô, romeno e outras. Na barra fixa a conta usa o peso do corpo e mostra só a carga extra.
+- **No treino:** o exercício abre na forma da semana, com o jeito de fazer e a carga pronta. A semana só avança quando o exercício é treinado. Cada forma guarda o próprio histórico: recorde e evolução do exercício normal não se misturam com as variações.
+- **Fases da divisão:** a ficha pode ter fases com semanas contadas, e a seguinte entra sozinha na segunda-feira. A fase nova começa como cópia, superior e inferior, empurrar/puxar/pernas, corpo todo ou em branco. O ciclo continua de uma fase pra outra. O que sai da ficha mantém o histórico e vai pras fases arquivadas.
+- Lembrete do treino usa a ficha da fase e da semana. Correção: a barra de abas não cobre mais os botões do treino em tela cheia antes da primeira série.
+  Arquivos: utils/{period.js (novo), cycles.js (novo), records.js, rendimento.js, streak.js, workout.js}, professor/{PeriodizarV3.jsx (novo), FasesV3.jsx (novo), DayToolsV3.jsx, ExercisePageV3.jsx}, student/{CycleNote.jsx (novo), FocusMode.jsx, HojeV3.jsx, StudentProfile.jsx, WorkoutInline.jsx, WorkoutV3.jsx}, App.jsx, supabase/functions/push/{index.ts, period.js (novo)}
+- Cache v105.

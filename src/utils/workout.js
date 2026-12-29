@@ -2,6 +2,7 @@ import { DAYS, NON_COUNTING_KINDS } from "../styles/tokens";
 import { uidShort } from "./misc";
 import { amountTxt } from "./gps";
 import { bodyOf, diaryKcal } from "./calories";
+import { flatOf, pastOf, viewNames } from "./period";
 
 const sortedHistory = (h) => [...h].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 function defaultSetPlan(n, reps) { const c = Math.max(1, parseInt(n) || 1); return Array.from({ length: c }).map(() => ({ id: uidShort(), kind: "working", reps: reps || "10" })); }
@@ -87,6 +88,7 @@ function buildDiary(data, studentId) {
     const cardioLog = ((data && data.cardioLog && data.cardioLog[studentId]) || []).filter((c) => c && !goneC.has(c.id));
     const recoveryLog = (data && data.recoveryLog && data.recoveryLog[studentId]) || {};
     const dayNames = (data && data.dayNames && data.dayNames[studentId]) || {};
+    const per = stu && stu.per, all = per ? flatOf(workouts) : null; // v105: ciclo e fases
     // 15/dez: dia só de cardio (corrida pelo GPS, esteira…) sem treino finalizado também vira um dia do diário
     const sessDates = new Set(sessions.map((s) => s.date));
     const cardioDays = [...new Set(cardioLog.filter((c) => !sessDates.has(c.date)).map((c) => c.date))].map((date) => {
@@ -100,7 +102,7 @@ function buildDiary(data, studentId) {
         const dayInfo = DAYS.find((d) => d.key === s.day);
         // sem nome próprio: "Treino de segunda" (antes ficava só "Segunda", e um treino de segunda feito na
         // quinta parecia ter sido feito na segunda)
-        const dayLabel = (dayNames && dayNames[s.day]) || (s.effort === "descanso" ? "Descanso" : dayInfo ? "Treino de " + dayInfo.full.toLowerCase() : s.day);
+        const dayLabel = (per ? viewNames(per, dayNames, s.date) : dayNames)[s.day] || (s.effort === "descanso" ? "Descanso" : dayInfo ? "Treino de " + dayInfo.full.toLowerCase() : s.day);
         const exercises = (workouts[s.day] || []).map((ex) => {
             const h = dayEntry(ex.history, s.date);
             if (!h)
@@ -108,7 +110,7 @@ function buildDiary(data, studentId) {
             const { load, reps } = daySummary(h);
             if (!load)
                 return null;
-            const priorBest = (ex.history || [])
+            const priorBest = [...(ex.history || []), ...(all ? pastOf(all, ex) : [])]
                 .filter((hh) => hh.date < s.date)
                 .map((hh) => daySummary(hh).load)
                 .filter((v) => typeof v === "number")

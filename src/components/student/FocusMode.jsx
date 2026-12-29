@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { C, F } from "../../styles/tokens";
 import { IconCheck, VideoPreview } from "./WorkoutV3";
+import { CycleNote } from "./CycleNote";
 
 // Modo tela cheia do treino (21/dez): um exercício e uma série por vez, números grandes, descanso
 // ocupando a tela e deslizar pra trocar de exercício. Não grava nada sozinho: usa as mesmas funções
@@ -161,6 +162,7 @@ function FocusMode({ rows, openId, setOpenId, skipped, pendingOf, valueOf, setDr
                         {arrow(1, i === rows.length - 1)}
                     </div>
                     <h1 style={{ margin: (short ? 10 : 14) + "px 0 0", fontFamily: F.display, fontWeight: 900, fontStretch: "75%", fontSize: (longName > 34 ? 30 : longName > 18 ? 36 : 44) - (short ? 6 : 0), lineHeight: 0.95, textTransform: "uppercase", overflowWrap: "anywhere", color: r.allDone || isSkipped ? C.text3 : C.text }}>{r.ex.name}</h1>
+                    {r.ex.wk && <div style={{ marginTop: 10 }}><CycleNote wk={r.ex.wk} big /></div>}
                     {r.ex.note && <div style={{ marginTop: 10, padding: "2px 0 2px 12px", boxShadow: `inset 2px 0 0 ${C.text2}`, fontSize: 15, lineHeight: 1.35, color: C.text2 }}>Prof.: {r.ex.note}</div>}
                     {restr && <div style={{ marginTop: 8, fontSize: 15, color: C.accent }}>● {restr.text}</div>}
                     {r.ex.url && vid === r.ex.id && <div style={{ marginTop: 12 }}><VideoPreview url={r.ex.url} /></div>}

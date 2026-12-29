@@ -8,6 +8,10 @@ import { resolveCatalog } from "../../utils/catalogMatch";
 import { daySummary, sortedHistory } from "../../utils/workout";
 import { describe } from "../student/WorkoutV3";
 import { CatalogPicker } from "../shared/CatalogPicker";
+import { CycleNote } from "../student/CycleNote";
+import { PeriodizarV3 } from "./PeriodizarV3";
+import { moveOf } from "../../utils/cycles";
+import { btnOutline, btnPrimary, LAB } from "../../styles/a2";
 
 // Exercício aberto — design v4 (42b): página própria ao tocar na linha do Editar ficha.
 // Topo com "DIA, 02 DE 06", nome e ativações por grupo; abas Prescrição | Histórico; ações no pé:
@@ -19,7 +23,9 @@ const MO = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out"
 const br = (v) => String(Math.round(v * 10) / 10).replace(".", ",");
 const mmss = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 
-function ExercisePageV3({ ex, idx, total, dayShort, onBack, onUpdate, onSwap, onDuplicate, onRemove, onDeleteRecord }) {
+function ExercisePageV3({ ex, idx, total, dayShort, onBack, onUpdate, onSwap, onDuplicate, onRemove, onDeleteRecord, cycle, weekRaw, today, bodyKg, onSaveCycle, onEndCycle }) {
+    const [per, setPer] = useState(false); // tela de periodizar
+    const inCycle = !!(ex.wk && !ex.wk.over); // a prescrição desta semana vem do ciclo
     const [tab, setTab] = useState("presc");
     const [linkOpen, setLinkOpen] = useState(false);
     const [video, setVideo] = useState(null); // rascunho do link do vídeo
@@ -30,7 +36,7 @@ function ExercisePageV3({ ex, idx, total, dayShort, onBack, onUpdate, onSwap, on
     const plan = Array.isArray(ex.setPlan) && ex.setPlan.length ? ex.setPlan : [];
     const sug = describe(ex, "9999-12-31").sets; // carga sugerida de cada série (a da última sessão)
     const commit = (np) => { const wr = (np.find((s) => !NON_COUNTING_KINDS.has(s.kind)) || {}).reps || ex.reps || "10"; onUpdate({ setPlan: np, sets: np.filter((s) => !NON_COUNTING_KINDS.has(s.kind)).length || np.length, reps: wr, planAt: Date.now() }); };
-    const cycle = (i) => { haptic("tick"); commit(plan.map((s, k) => (k === i ? { ...s, kind: ORD[(ORD.indexOf(s.kind) + 1) % 3] } : s))); };
+    const cycleKind = (i) => { haptic("tick"); commit(plan.map((s, k) => (k === i ? { ...s, kind: ORD[(ORD.indexOf(s.kind) + 1) % 3] } : s))); };
     const setReps = (i, v) => commit(plan.map((s, k) => (k === i ? { ...s, reps: v } : s)));
     const addSet = () => { const last = plan[plan.length - 1] || { kind: "working", reps: ex.reps || "10" }; commit([...plan, { id: uidShort(), kind: "working", reps: last.kind === "working" ? last.reps : ex.reps || "10" }]); };
     const rmSet = () => { if (plan.length <= 1) return; commit(plan.slice(0, -1)); };
@@ -69,21 +75,23 @@ function ExercisePageV3({ ex, idx, total, dayShort, onBack, onUpdate, onSwap, on
 
                 {tab === "presc" && (
                     <>
+                        {ex.wk && <CycleNote wk={ex.wk} />}
                         <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr 1fr 0.8fr", gap: 8, padding: "6px 0" }}>{["SÉRIE", "REPS", "CARGA", "DESC."].map((l) => <span key={l} style={COL_LABEL}>{l}</span>)}</div>
                         {plan.map((s, i) => (
                             <div key={s.id || i} style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr 1fr 0.8fr", gap: 8, alignItems: "center", minHeight: 48, boxShadow: `inset 0 -1px 0 ${C.line}` }}>
-                                <button type="button" onClick={() => cycle(i)} aria-label={"Tipo da série: " + KN[s.kind][0] + ". Tocar troca"} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 44, padding: 0, border: "none", background: "none", color: C.text, fontFamily: F.body, fontSize: 15, cursor: "pointer" }}>
+                                <button type="button" disabled={inCycle} onClick={() => cycleKind(i)} aria-label={"Tipo da série: " + KN[s.kind][0] + ". Tocar troca"} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 44, padding: 0, border: "none", background: "none", color: C.text, fontFamily: F.body, fontSize: 15, cursor: "pointer" }}>
                                     <span style={{ width: 14, height: 14, borderRadius: 3, ...KN[s.kind][1] }} />{KN[s.kind][0]}
                                 </button>
-                                <input value={s.reps || ""} onChange={(e) => setReps(i, e.target.value)} aria-label={"Repetições da série " + (i + 1)} style={{ ...inp, minHeight: 40, padding: "0 10px", fontWeight: 700, fontVariantNumeric: "tabular-nums" }} />
+                                <input value={s.reps || ""} readOnly={inCycle} onChange={(e) => setReps(i, e.target.value)} aria-label={"Repetições da série " + (i + 1)} style={{ ...inp, minHeight: 40, padding: inCycle ? 0 : "0 10px", ...(inCycle ? { background: "transparent" } : {}), fontWeight: 700, fontVariantNumeric: "tabular-nums" }} />
                                 <span style={{ fontSize: 15, color: C.text2, fontVariantNumeric: "tabular-nums" }}>{sug[i] && sug[i].suggest.load ? br(sug[i].suggest.load) + " kg" : "—"}</span>
                                 <span style={{ fontSize: 15, color: C.text2, fontVariantNumeric: "tabular-nums" }}>{s.kind === "working" ? mmss(ex.rest || 90) : "1:00"}</span>
                             </div>
                         ))}
-                        <div style={{ display: "flex", gap: 8 }}>
+                        {moveOf(ex) && onSaveCycle && <button type="button" onClick={() => { haptic("tick"); setPer(true); }} style={ex.wk && ex.wk.over ? btnPrimary : btnOutline}>{inCycle ? "Ver e mudar o ciclo" : ex.wk ? "Montar o próximo ciclo" : "Periodizar"}</button>}
+                        {!inCycle && <div style={{ display: "flex", gap: 8 }}>
                             <button type="button" onClick={addSet} style={{ flex: 1, minHeight: 48, borderRadius: 12, border: "none", background: C.panel, color: C.text, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 15, cursor: "pointer" }}>+ Série</button>
                             <button type="button" onClick={rmSet} disabled={plan.length <= 1} style={{ flex: 1, minHeight: 48, borderRadius: 12, border: "none", background: C.panel, color: plan.length > 1 ? C.text : C.text4, fontFamily: F.display, fontWeight: 900, fontStretch: "75%", letterSpacing: "0.04em", textTransform: "uppercase", fontSize: 15, cursor: "pointer" }}>− Série</button>
-                        </div>
+                        </div>}
                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                             <span style={{ ...KICKER, flex: 1 }}>Descanso das válidas</span>
                             <button type="button" onClick={() => onUpdate({ rest: Math.max(15, (ex.rest || 90) - 15) })} aria-label="Diminuir descanso" style={{ width: 44, height: 44, borderRadius: 10, border: "none", background: C.panel, color: C.text, fontSize: 18, cursor: "pointer" }}>−</button>
@@ -125,6 +133,7 @@ function ExercisePageV3({ ex, idx, total, dayShort, onBack, onUpdate, onSwap, on
                     </>
                 )}
             </div>
+            {per && <PeriodizarV3 ex={ex} cycle={cycle} weekRaw={weekRaw} today={today} bodyKg={bodyKg} onSave={onSaveCycle} onEnd={onEndCycle} onClose={() => setPer(false)} />}
             <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, padding: "10px 12px calc(12px + env(safe-area-inset-bottom, 0px))", background: `linear-gradient(to top, ${C.bg} 75%, transparent)`, display: "flex", justifyContent: "center" }}>
                 <div style={{ width: "100%", maxWidth: 600, display: "flex", gap: 6 }}>
                     {actBtn("Trocar", onSwap, null, "M200 88l-32-32 32-32M168 56h40a24 24 0 0 1 24 24v16M56 168l32 32-32 32M88 200H48a24 24 0 0 1-24-24v-16")}

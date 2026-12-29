@@ -15,6 +15,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { studentBill, billPush } from "./bill.js";
+import { viewCardio, viewNames, viewWeek } from "./period.js";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -99,7 +100,7 @@ function weekCount(st: any, localDate: string) {
   const d = new Date(localDate + "T12:00:00Z"); const mon = new Date(d); mon.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
   const start = mon.toISOString().slice(0, 10);
   const done = new Set((st.sessions || []).filter((x: any) => x.date >= start && x.date <= localDate && x.effort !== "descanso").map((x: any) => x.date)).size;
-  const planned = Number(String(st.freqWeekly || "").match(/\d+/)?.[0]) || KEYS.filter((k) => ((st.workouts || {})[k] || []).length).length;
+  const planned = Number(String(st.freqWeekly || "").match(/\d+/)?.[0]) || KEYS.filter((k) => ((viewWeek(st.per, st.workouts || {}, localDate) as any)[k] || []).length).length;
   return { done, planned };
 }
 function reassessDue(st: any) {
@@ -123,10 +124,10 @@ async function runCron(admin: any) {
       const st = await studentById(admin, row.owner_id); if (!st) continue;
       // lembrete do treino, nos dias com treino e se ainda não treinou hoje
       if (pr.lembrete !== false && window(lp, pr.lembreteHora) && (row.last_sent || {}).lembrete !== lp.date) {
-        const k = KEYS[lp.wd]; const list = ((st.workouts || {})[k] || []); const cardio = (st.cardio || {})[k];
+        const k = KEYS[lp.wd]; const list = ((viewWeek(st.per, st.workouts || {}, lp.date) as any)[k] || []); const cardio = (viewCardio(st.per, st.cardio, lp.date) as any)[k]; // v105: a ficha da fase e da semana de hoje
         const trained = (st.sessions || []).some((x: any) => x.date === lp.date);
         if ((list.length || cardio) && !trained) {
-          const name = ((st.dayNames || {})[k]) || (list.length ? "Treino" : "Cardio");
+          const name = ((viewNames(st.per, st.dayNames, lp.date) as any)[k]) || (list.length ? "Treino" : "Cardio");
           if (await send(admin, row, { type: "lembrete", title: "Hoje é dia de " + String(name).split("·")[0].trim(), body: list.length ? list.length + " exercícios te esperando." : "Dia de cardio.", url: APP_URL + "?abrir=hoje" })) sent++;
           await mark(row, "lembrete", lp.date);
         }

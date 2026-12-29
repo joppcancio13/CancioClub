@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { C, F, PILL_V3 } from "../../styles/tokens";
 import { haptic } from "../../utils/misc";
 import { beep } from "../../utils/audio";
 import { FocusMode } from "./FocusMode";
+import { CycleNote } from "./CycleNote";
 import { parseReps } from "../../utils/workout";
 import { describe, VideoPreview, lastTech, SaveMark, IconCheck, IconPin, IconChat, IconCloudOff, QUICK_REPLIES, REST_KEY, NON_WORKING_REST } from "./WorkoutV3";
 
@@ -180,6 +182,7 @@ function WorkoutInline({ list, dayDate, title, workoutStart, save, dayDone, canF
                             </button>
                             {isOpen && (
                                 <div style={{ padding: "0 0 18px", display: "flex", flexDirection: "column", gap: 12 }}>
+                                    {r.ex.wk && <CycleNote wk={r.ex.wk} />}
                                     {r.ex.note && <div style={{ padding: "2px 0 2px 12px", boxShadow: "inset 2px 0 0 #C6D2E4", display: "flex", gap: 8, fontSize: 13, lineHeight: 1.4, color: C.text2 }}><IconPin /><span>Prof.: {r.ex.note}</span></div>}
                                     {(() => { const t = lastTech(r.ex, dayDate); return t && (
                                         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
@@ -198,7 +201,7 @@ function WorkoutInline({ list, dayDate, title, workoutStart, save, dayDone, canF
                                     {r.ex.url && vidId === r.ex.id && <VideoPreview url={r.ex.url} />}
 
                                     {/* de onde vêm os números (20/nov): o mesmo que o aluno fez em cada série no último treino */}
-                                    {!r.allDone && <div style={{ fontSize: 14, color: C.text3, lineHeight: 1.45 }}>{r.ultima !== "—" ? "Já vem com o que você fez no último treino. Mudou? Toque no número." : "Primeira vez aqui. Ajuste a carga e toque no ✓."}</div>}
+                                    {!r.allDone && <div style={{ fontSize: 14, color: C.text3, lineHeight: 1.45 }}>{r.ex.wk && !r.ex.wk.over ? (r.ex.wk.mv === "barra" ? "O kg é a carga extra. 0 é só o peso do corpo." : "Já vem com a carga desta semana. Se a técnica quebrar, baixe de 5 a 10%.") : r.ultima !== "—" ? "Já vem com o que você fez no último treino. Mudou? Toque no número." : "Primeira vez aqui. Ajuste a carga e toque no ✓."}</div>}
                                     {/* a tabela das séries: cada linha registra a si mesma */}
                                     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                                         <div style={{ display: "grid", gridTemplateColumns: GRID, gap: 8, padding: "0 4px" }}>
@@ -299,14 +302,14 @@ function WorkoutInline({ list, dayDate, title, workoutStart, save, dayDone, canF
                 </div>
             )}
 
-            {focus && (
+            {focus && createPortal(
                 <FocusMode rows={rows} openId={openId} setOpenId={setOpenId} skipped={skipped} pendingOf={pendingOf} valueOf={valueOf} setDraft={setDraft}
                     check={check} fix={fix} skipSet={onSkipSet ? skipSet : null} rest={rest} setRest={setRest} now={now} clock={clock} doneSets={doneSets} allSets={allSets} pct={pct}
                     anyLeft={anyLeft} canFinalize={canFinalize} dayDone={dayDone} onFinalize={onFinalize} restrictionOf={restrictionOf} title={title} onClose={() => setFocus(false)}
                     offlineNote={pendingN > 0 ? (save && save.online ? "Ainda não chegou na nuvem. " : "Sem internet. ") + pendingN + (pendingN === 1 ? " série salva quando voltar." : " séries salvam quando voltar.") : null}
                     onRecado={(r, cur) => { const s = cur || [...r.sets].reverse().find((y) => y.done) || r.sets[0]; const v = valueOf(r, s); setSheet({ context: r.ex.name + " · " + s.label.charAt(0) + s.label.slice(1).toLowerCase() + " · " + br(v.load) + " kg × " + v.reps }); }} />
-            )}
-            {sheet && (
+            , document.body)}
+            {sheet && createPortal(
                 <div onClick={() => setSheet(null)} style={{ position: "fixed", inset: 0, zIndex: 120, background: "rgba(5,6,10,.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
                     <div onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Recado sobre a série"
                         style={{ width: "100%", maxWidth: 660, background: C.panel, borderRadius: "24px 24px 0 0", padding: "18px 16px calc(26px + env(safe-area-inset-bottom, 0px))", display: "flex", flexDirection: "column", gap: 14 }}>
@@ -325,7 +328,7 @@ function WorkoutInline({ list, dayDate, title, workoutStart, save, dayDone, canF
                         <button type="button" style={{ ...btnMain, opacity: sheetText.trim() ? 1 : 0.5 }} disabled={!sheetText.trim()} onClick={() => sendSheet(sheetText)}>Enviar recado</button>
                     </div>
                 </div>
-            )}
+            , document.body)}
         </div>
     );
 }

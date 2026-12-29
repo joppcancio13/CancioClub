@@ -33,7 +33,8 @@ function describe(ex, dayDate) {
     const today = hist.find((h) => h.date === dayDate && Array.isArray(h.entries));
     const logged = new Map((today ? today.entries : []).filter((e) => typeof e.load === "number").map((e) => [e.setId, e]));
     const skippedIds = new Set((today && Array.isArray(today.skipped)) ? today.skipped : []);
-    const before = hist.filter((h) => h.date < dayDate);
+    const own = hist.filter((h) => h.date < dayDate);
+    const before = own.length || !ex.past ? own : sortedHistory(ex.past).filter((h) => h.date < dayDate); // v105: mesma coisa feita em outra fase
     const lastH = before[before.length - 1] || null;
     const lastEntries = [...before].reverse().find((h) => Array.isArray(h.entries) && h.entries.length);
     const lastBySet = new Map(((lastEntries && lastEntries.entries) || []).map((e) => [e.setId, e]));
@@ -45,7 +46,8 @@ function describe(ex, dayDate) {
         if (working) workN += 1;
         const prev = lastBySet.get(p.id) || (lastEntries && lastEntries.entries[i]);
         const ceil = repsCeiling(p.reps);
-        const suggest = prev && typeof prev.load === "number"
+        const cyc = ex.wk && ex.wk.loads && ex.wk.loads[p.id]; // v105: no ciclo, a carga é a da semana
+        const suggest = typeof cyc === "number" ? { load: cyc, reps: ceil || 1 } : prev && typeof prev.load === "number"
             ? { load: prev.load, reps: parseReps(prev.reps) || ceil || 10 }
             : { load: p.kind === "warmup" ? r25(baseLoad * 0.5) : p.kind === "recon" ? r25(baseLoad * 0.85) : baseLoad, reps: ceil || (p.kind === "warmup" ? 12 : p.kind === "recon" ? 5 : 10) };
         const log = logged.get(p.id);

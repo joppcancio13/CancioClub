@@ -3,6 +3,7 @@ import { C, DAYS, F, KICKER } from "../../styles/tokens";
 import { haptic } from "../../utils/misc";
 import { ccConfirm } from "../../utils/confirm";
 import { EditVolumeBlock } from "./FichaV3";
+import { FasesV3 } from "./FasesV3";
 
 // Editar ficha — arrumação pedida pelo professor (16/nov): dias em abas no topo, nome do treino com
 // o botão "Trocar treino" à vista (modelo, copiar ou trocar de dia, cardio, salvar como modelo,
@@ -147,6 +148,7 @@ function DayToolsV3(props) {
     const dayFull = (DAYS.find((d) => d.key === day) || {}).full;
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 16 }}>
+            {props.onPhaseOp && <FasesV3 per={props.per} today={props.today} phase={props.phase} onPhase={props.onPhase} onOp={props.onPhaseOp} />}
             <DayTabs week={week} day={day} dayNames={dayNames} cardio={cardio} doneDays={doneDays} onPick={onPick} />
             <div style={{ display: "flex", gap: 8, alignItems: "stretch" }}>
                 <input value={(dayNames && dayNames[day]) || ""} onChange={(e) => onRename(e.target.value)} placeholder={"Nome do treino de " + dayFull} aria-label={"Nome do treino de " + dayFull}

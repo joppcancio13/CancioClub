@@ -10,6 +10,7 @@ import { AchievementsV3, achievementTracks, achievementSummary } from "./Achieve
 import { fmtMemberNo, fmtSince, memberKind, memberLine } from "../../utils/members";
 import { todayISO } from "../../utils/date";
 import { computeDayRecords } from "../../utils/records";
+import { flatOf, pastOf } from "../../utils/period";
 import { AssessmentSummary } from "../assessment/AssessmentSummary";
 import { GoalsV3 } from "./GoalsV3";
 import { BadgesView } from "./WeeklyV3";
@@ -82,7 +83,7 @@ function StudentProfile({ onOpenBill, billLine, onOpenTogether, student, week, c
     const prDates = useMemo(() => {
         const out = [];
         Object.values(week || {}).forEach((list) => (Array.isArray(list) ? list : []).forEach((ex) => {
-            new Set((ex.history || []).map((h) => h.date)).forEach((d) => { computeDayRecords([ex], d).forEach(() => out.push(d)); });
+            new Set((ex.history || []).map((h) => h.date)).forEach((d) => { computeDayRecords([student.per ? { ...ex, past: pastOf(flatOf(week), ex) } : ex], d).forEach(() => out.push(d)); });
         }));
         return out.sort();
     }, [week]);

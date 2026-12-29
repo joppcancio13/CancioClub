@@ -15,7 +15,7 @@ export function computeDayRecords(exercises, dayDate) {
         const hist = ex.history || [];
         const today = best(workEntries(dayEntry(hist, dayDate)));
         if (!today) return;
-        const prior = best(hist.filter((h) => h.date < dayDate).flatMap(workEntries));
+        const prior = best([...hist, ...(ex.past || [])].filter((h) => h.date < dayDate).flatMap(workEntries));
         if (!prior) return; // primeira vez não é recorde
         const jump = today.load - prior.load;
         if (jump > PR_MAX_JUMP_KG) return; // suspeito: não celebra

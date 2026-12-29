@@ -33,7 +33,7 @@ function estimateMinutes(rows, targetDuration) {
 }
 
 function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDate, week, dayNames, cardio, dayDone, inProgress, lastProfMsg, unreadFromProf,
-    sessions, recovery, onToggleRecovery, onCloseRest, onSwapDay, onStart, onShare, onOpenRecados, onCardio, banners, goalHint, feel, onFeel, onTellProf, weekly, onOpenBadges, onBuild, myItems, juntoItems, onTogether, togetherCount, onOpenPerfil }) {
+    sessions, recovery, onToggleRecovery, onCloseRest, onSwapDay, onStart, onShare, onOpenRecados, onCardio, banners, goalHint, feel, onFeel, onTellProf, weekly, onOpenBadges, onBuild, myItems, juntoItems, onTogether, togetherCount, onOpenPerfil, phaseLine }) {
     // dayKey: o dia da ficha que o aluno vai treinar hoje (o da semana, ou o que ele trocou em "Treinar outro dia")
     const k = dayKey || todayKey;
     const [swapOpen, setSwapOpen] = useState(false);
@@ -110,7 +110,7 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
                         </div>
                     ))}
                 </div>
-                <span style={{ fontSize: 13, color: C.text3 }}>{weekText}</span>
+                <span style={{ fontSize: 13, color: C.text3 }}>{weekText}{phaseLine ? " " + phaseLine : ""}</span>
             </div>
 
             {banners}
@@ -147,6 +147,7 @@ function HojeV3({ student, greetWord, weekLine, streak, todayKey, dayKey, dayDat
                                     <span style={{ width: 24, flex: "none", ...NUM, fontSize: 20, fontWeight: 800, color: C.text4 }}>{String(i + 1).padStart(2, "0")}</span>
                                     <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
                                         <span style={{ fontSize: 18, fontWeight: 700, color: r.allDone ? C.text4 : C.text }}>{r.ex.name}</span>
+                                        {r.ex.wk && !r.ex.wk.over && <span style={{ fontSize: 13, color: C.text3 }}>{"Semana " + (r.ex.wk.i + 1) + " de " + r.ex.wk.n + ", " + String(r.ex.wk.focus || "").toLowerCase()}</span>}
                                         {g && <button type="button" onClick={() => { haptic("tick"); goalHint.onOpen(); }} style={{ alignSelf: "flex-start", padding: 0, border: "none", background: "none", color: C.text2, fontFamily: F.body, fontStretch: "87.5%", fontSize: 13, fontWeight: 500, cursor: "pointer", textAlign: "left" }}>{goalHint.line}</button>}
                                     </span>
                                     <span style={{ flex: "none", ...NUM, fontSize: 17, fontWeight: 800, color: C.text3 }}>{r.workCount + " × " + (r.planReps || "—")}</span>
