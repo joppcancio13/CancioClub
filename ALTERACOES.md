@@ -503,3 +503,8 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - Elíptico ganha aba própria no histórico (antes ficava em Outros).
   Arquivos: utils/{gps.js, cardioStats.js, calories.js, workout.js}, cardio/{CardioLive.jsx, CardioHistory.jsx}, share/{ShareStudio.jsx, cardFormats.js}, student/{CardioV3.jsx, DiaryEntryCard.jsx}, professor/{AlunosV3.jsx, DayToolsV3.jsx}, App.jsx
 - Cache v103.
+
+## v104 — registrar cardio de um dia que passou
+- No cardio livre, o "Já fiz" pergunta quando foi: hoje, ontem ou um dos 5 dias antes. A atividade entra na data certa no histórico, no diário e no card, e o recorde compara só com o que veio até aquele dia. O cardio da ficha continua na data do próprio dia.
+  Arquivos: cardio/CardioLive.jsx, App.jsx
+- Cache v104.

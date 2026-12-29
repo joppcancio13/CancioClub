@@ -943,7 +943,7 @@ function CancioClub() {
         const live = cardioLive; setCardioLive(null);
         if (live && live.fromPlan) finishCardio(entry);
         else setData((p) => { const cl = { ...(p.cardioLog || {}) }; const lst = [...(cl[focusId] || [])]; lst.push(withKcal({ ...entry, id: uid() })); cl[focusId] = lst; const next = { ...p, cardioLog: cl }; syncStudentToCloud(next, focusId); return next; });
-        if (share && focusStudent) setShareCard({ isCardio: true, name: focusStudent.name, targetDate: entry.date, cardio: withKcal(entry), records: newRecords(entry, cardioList(data, focusId)) });
+        if (share && focusStudent) setShareCard({ isCardio: true, name: focusStudent.name, targetDate: entry.date, cardio: withKcal(entry), records: newRecords(entry, cardioList(data, focusId).filter((x) => x.date <= entry.date)) });
     };
     // card de uma atividade já salva (histórico, Diário): recorde = o que ela bateu sobre as anteriores
     const shareCardioEntry = (e) => {
@@ -1811,7 +1811,7 @@ function CancioClub() {
         // Modo aula em dia de cardio ou de descanso (v4): mesmo cronômetro do aluno, ou os itens da recuperação
         role === "prof" && profUnlocked && profView === "aluno" && fichaTab === "treino" && profViewMode === "aula" && profStudent && list.length === 0 && React.createElement(AulaRestV3, {
             key: profId + "|" + day, studentName: profStudent.name, weekday: (["DOMINGO", "SEGUNDA", "TERÇA", "QUARTA", "QUINTA", "SEXTA", "SÁBADO"])[new Date(dayDate + "T12:00:00").getDay()],
-            cardioPlan: cardioFocus[day] ? (typeof cardioFocus[day] === "object" ? cardioFocus[day] : {}) : null, lastCardio: [...focusCardioLog].reverse().find((c) => c.date < dayDate) || null,
+            cardioPlan: cardioFocus[day] ? (typeof cardioFocus[day] === "object" ? cardioFocus[day] : {}) : null, lastCardio: [...focusCardioLog].reverse().sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1)).find((c) => c.date < dayDate) || null,
             recovery: dayRecovery, onToggleRecovery: toggleRecovery,
             onCloseRest: () => { finalizeWorkout("descanso", { silent: true, dayKey: day }); setProfViewMode("edit"); setFichaTab("resumo"); window.scrollTo(0, 0); },
             onCardioDone: finishCardio, onExit: () => setProfViewMode("edit"),
@@ -1869,7 +1869,7 @@ function CancioClub() {
         })(),
         role === "aluno" && alunoStudent && cardioHistOpen && React.createElement(CardioHistory, { list: cardioList(data, alunoId), today: todayISO(), onClose: () => setCardioHistOpen(false), onNew: () => { setCardioHistOpen(false); setCardioLive({ type: "corrida" }); }, onShare: shareCardioEntry, onDelete: deleteCardio }),
         role === "aluno" && alunoStudent && goalCel && React.createElement(GoalCelebrate, { ev: goalCel.ev, level: goalCel.level, onClose: () => setGoalCel(null), onShare: (ev) => { setGoalCel(null); shareGoal(ev); } }),
-        role === "aluno" && alunoStudent && cardioLive && React.createElement(CardioLive, { kg: (bodyOf(alunoStudent) || {}).kg, onHistory: cardioLive.fromPlan ? null : () => { setCardioLive(null); setCardioHistOpen(true); }, initialType: cardioLive.type, planned: cardioLive.planned && typeof cardioLive.planned === "object" ? cardioLive.planned : null, onClose: () => setCardioLive(null), onSave: saveCardioLive }),
+        role === "aluno" && alunoStudent && cardioLive && React.createElement(CardioLive, { pickDay: !cardioLive.fromPlan, kg: (bodyOf(alunoStudent) || {}).kg, onHistory: cardioLive.fromPlan ? null : () => { setCardioLive(null); setCardioHistOpen(true); }, initialType: cardioLive.type, planned: cardioLive.planned && typeof cardioLive.planned === "object" ? cardioLive.planned : null, onClose: () => setCardioLive(null), onSave: saveCardioLive }),
         shareCard && React.createElement(React.Suspense, { fallback: React.createElement("div", { className: "cc-fade-in", style: { position: "fixed", inset: 0, zIndex: 100, background: "rgba(5,6,10,.92)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: F.mono, fontSize: 13, color: C.muted } }, "carregando…") }, React.createElement(ShareCard, { data: shareCardData, onClose: () => setShareCard(null) })),
         role === "aluno" && alunoStudent && avisosOpen && React.createElement("div", { role: "dialog", "aria-modal": "true", "aria-label": "Avisos", style: { position: "fixed", inset: 0, zIndex: 130, background: C.bg, overflowY: "auto" } }, React.createElement("div", { style: { maxWidth: 620, margin: "0 auto", padding: "calc(16px + env(safe-area-inset-top, 0px)) 20px 40px" } }, React.createElement(AvisosV3, { kind: "student", billing: !!myBill && myBill.on !== false, auth: { code: alunoStudent.code }, backLabel: "Perfil", onBack: () => setAvisosOpen(false) }))),
         role === "aluno" && alunoStudent && monthOpen && React.createElement(MonthRecap, { studentName: alunoStudent.name, week, sessions: (data.sessions || {})[alunoId] || [], year: monthOpen.year, month: monthOpen.month, onClose: () => setMonthOpen(null) }),
@@ -2267,7 +2267,7 @@ function CancioClub() {
                 React.createElement("div", { onTouchStart: onDaySwipeStart, onTouchEnd: onDaySwipeEnd, style: { display: "flex", gap: 14, marginBottom: 14 } },
                     React.createElement("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 10 } },
                         list.length === 0 && !!cardioFocus[day] && !dayDone && React.createElement(CardioV3, { key: day + "|" + dayDate, weekday: (["DOMINGO", "SEGUNDA", "TERÇA", "QUARTA", "QUINTA", "SEXTA", "SÁBADO"])[new Date(dayDate + "T12:00:00").getDay()], plan: cardioFocus[day], autoStart: cardioAuto,
-                            last: [...focusCardioLog].reverse().find((c) => c.date < dayDate) || null, bottomOffset: tabsHidden ? 0 : 84,
+                            last: [...focusCardioLog].reverse().sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1)).find((c) => c.date < dayDate) || null, bottomOffset: tabsHidden ? 0 : 84,
                             onExit: () => { setCardioAuto(false); setAlunoTab("hoje"); window.scrollTo(0, 0); }, onDone: finishCardio,
                             onGps: role === "aluno" ? () => setCardioLive({ type: guessCardioType(cardioFocus[day] && cardioFocus[day].activity), planned: cardioFocus[day], fromPlan: true }) : null }),
                         // dia sem exercício e sem cardio planejado: tela própria no padrão v3 (frente 2, 18/nov)

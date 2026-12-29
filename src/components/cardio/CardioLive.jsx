@@ -17,6 +17,13 @@ const KEY = "cancio:cardioLive";
 const EFFORTS = [["leve", "Leve"], ["moderado", "Moderado"], ["forte", "Forte"]];
 // o que o aluno anota no fim, por atividade (dist, em gps.js)
 const DIST = { km: { label: "KM DO PAINEL", ph: "ex: 5,2", hint: "os km" }, floors: { label: "ANDARES", ph: "ex: 45", hint: "os andares" }, m: { label: "METROS", ph: "ex: 2000", hint: "os metros" } };
+// v104: "Já fiz" pode ser de um dos últimos 7 dias
+const WD = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+const lastDays = () => Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(todayISO() + "T12:00:00"); d.setDate(d.getDate() - i);
+    const p = (n) => String(n).padStart(2, "0");
+    return [d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()), i === 0 ? "Hoje" : i === 1 ? "Ontem" : WD[d.getDay()] + ", " + d.getDate() + "/" + (d.getMonth() + 1)];
+});
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } };
 const store = (v) => { try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch (e) { } };
 const elapsedOf = (t, now) => (t ? t.acc + (t.paused ? 0 : (now - t.start) / 1000) : 0);
@@ -36,7 +43,7 @@ function RouteSvg({ route, h = 220 }) {
     );
 }
 
-function CardioLive({ initialType, planned, onClose, onSave, onHistory, kg }) {
+function CardioLive({ initialType, planned, onClose, onSave, onHistory, kg, pickDay }) {
     const saved = useRef(load()).current;
     const [type, setType] = useState(saved ? saved.type : initialType || "corrida");
     const act = activityOf(type);
@@ -97,7 +104,7 @@ function CardioLive({ initialType, planned, onClose, onSave, onHistory, kg }) {
         setLog({ sec, min: Math.max(1, Math.round(sec / 60)), km, kmText: km ? String(km).replace(".", ",") : "", effort: (planned && planned.effort) || null, route: act.gps ? packRoute(tr.segs) : [], splits: act.gps ? tr.splits.slice() : [] });
         setT(null); store(null); setPocket(false); setPhase("summary");
     };
-    const skipToLog = () => { haptic("tick"); setLog({ sec: 0, min: Number(planned && planned.target) || 30, km: 0, kmText: "", effort: (planned && planned.effort) || null, route: [], splits: [] }); setPhase("summary"); };
+    const skipToLog = () => { haptic("tick"); setLog({ pickDay, date: todayISO(), sec: 0, min: Number(planned && planned.target) || 30, km: 0, kmText: "", effort: (planned && planned.effort) || null, route: [], splits: [] }); setPhase("summary"); };
     const discard = () => { if (phase === "live" && !window.confirm("Descartar esta atividade?")) return; store(null); onClose(); };
     // o que foi digitado vira km (metros são guardados em km) ou andares
     const doneOf = (txt) => {
@@ -109,7 +116,7 @@ function CardioLive({ initialType, planned, onClose, onSave, onHistory, kg }) {
     const save = (share) => {
         if (!log) return;
         const durationSec = log.sec && !log.minEdited ? log.sec : log.min * 60; // tempo do cronômetro, a não ser que o aluno tenha corrigido os minutos
-        const entry = { date: todayISO(), activity: actName, type, minutes: Math.max(1, Math.round(durationSec / 60)), durationSec, ...doneOf(log.kmText), effort: log.effort || undefined, mode: act.gps && log.route.length ? "gps" : "manual" };
+        const entry = { date: log.date || todayISO(), activity: actName, type, minutes: Math.max(1, Math.round(durationSec / 60)), durationSec, ...doneOf(log.kmText), effort: log.effort || undefined, mode: act.gps && log.route.length ? "gps" : "manual" };
         if (log.route.length) entry.route = log.route;
         if (log.splits.length) entry.splits = log.splits;
         if (log.photo) entry.photo = log.photo; // foto do painel (comprovante)
@@ -233,6 +240,14 @@ function CardioLive({ initialType, planned, onClose, onSave, onHistory, kg }) {
                     <input value={log.name || ""} maxLength={24} placeholder="ex: Patins" onChange={(e) => { const v = e.target.value; setLog((l) => ({ ...l, name: v })); }}
                         style={{ height: 52, borderRadius: 12, border: "none", background: C.panel, color: C.text, fontFamily: F.body, fontSize: 17, fontWeight: 700, padding: "0 14px", outline: "none", boxSizing: "border-box", width: "100%" }} />
                 </label>
+            )}
+            {log.pickDay && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <span style={COL_LABEL}>QUANDO FOI</span>
+                    <div style={{ display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none", margin: "0 -20px", padding: "0 20px" }}>
+                        {lastDays().map(([d, l]) => { const on = d === log.date; return <button key={d} type="button" aria-pressed={on} onClick={() => { haptic("tick"); setLog((x) => ({ ...x, date: d })); }} style={{ flex: "none", height: 44, padding: "0 14px", borderRadius: 10, border: "none", background: on ? C.text : C.panel, color: on ? C.bg : C.text, fontFamily: F.body, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>{l}</button>; })}
+                    </div>
+                </div>
             )}
             {log.route.length > 0 && <div style={{ padding: 12, borderRadius: 16, background: C.panel }}><RouteSvg route={log.route} /></div>}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8 }}>
