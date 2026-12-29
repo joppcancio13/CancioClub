@@ -59,7 +59,11 @@ function strengthKcal({ kg, durationSec, sets, effort }) {
 // cardio (entrada do cardioLog). effort: leve | moderado | forte
 const BY_EFFORT = {
     ergometrica: [4.8, 6.8, 8.8], bike: [4.8, 6.8, 8.8], eliptico: [4.0, 5.0, 6.5],
-    esteira: [4.3, 8.0, 10.0], corrida: [8.0, 9.8, 11.5], caminhada: [3.0, 3.5, 4.3], outro: [3.5, 5.0, 7.0],
+    esteira: [4.3, 8.0, 10.0], corrida: [8.0, 9.8, 11.5], caminhada: [3.0, 3.5, 4.3],
+    // v103: METs aproximados do Compendium (máquina de escada em ritmo normal: 9)
+    escada: [6.0, 9.0, 10.5], remo: [4.8, 7.0, 8.5], corda: [8.8, 11.8, 12.3], natacao: [5.3, 5.8, 9.8],
+    volei: [3.0, 4.0, 6.0], futebol: [7.0, 8.0, 10.0], luta: [5.3, 7.8, 10.3], danca: [5.0, 6.5, 7.3],
+    outro: [3.5, 5.0, 7.0],
 };
 function cardioKcal(e, kg) {
     if (!e || !kg) return null;

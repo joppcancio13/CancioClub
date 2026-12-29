@@ -10,16 +10,33 @@ function haversine(a, b) {
     return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-// atividades: as de rua usam GPS; as de academia só cronômetro e o km do painel no fim
+// atividades: as de rua usam GPS; as outras, só cronômetro. v103: `dist` é o que o aluno anota no fim
+// ("km", "floors" = andares, "m" = metros, guardados em km; sem dist = só o tempo) e `unit`, como o ritmo aparece
 const ACTIVITIES = [
-    { key: "corrida", label: "Corrida", gps: true, maxSpeed: 9, unit: "pace" },
-    { key: "caminhada", label: "Caminhada", gps: true, maxSpeed: 4.5, unit: "pace" },
-    { key: "bike", label: "Bike", gps: true, maxSpeed: 25, unit: "speed" },
-    { key: "esteira", label: "Esteira", gps: false, unit: "pace" },
-    { key: "ergometrica", label: "Bike ergométrica", gps: false, unit: "speed" },
-    { key: "eliptico", label: "Elíptico", gps: false, unit: "pace" },
+    { key: "corrida", label: "Corrida", gps: true, maxSpeed: 9, unit: "pace", dist: "km" },
+    { key: "caminhada", label: "Caminhada", gps: true, maxSpeed: 4.5, unit: "pace", dist: "km" },
+    { key: "bike", label: "Bike", gps: true, maxSpeed: 25, unit: "speed", dist: "km" },
+    { key: "esteira", label: "Esteira", gym: true, unit: "pace", dist: "km" },
+    { key: "escada", label: "Escada", gym: true, unit: "floors", dist: "floors" },
+    { key: "ergometrica", label: "Bike ergométrica", gym: true, unit: "speed", dist: "km" },
+    { key: "eliptico", label: "Elíptico", gym: true, unit: "pace", dist: "km" },
+    { key: "remo", label: "Remo", gym: true, unit: "p500", dist: "m" },
+    { key: "corda", label: "Pular corda", gym: true, unit: "pace", dist: null },
+    { key: "natacao", label: "Natação", unit: "p100", dist: "m" },
+    { key: "volei", label: "Vôlei", unit: "pace", dist: null },
+    { key: "futebol", label: "Futebol", unit: "pace", dist: null },
+    { key: "luta", label: "Luta", unit: "pace", dist: null },
+    { key: "danca", label: "Dança", unit: "pace", dist: null },
+    { key: "outro", label: "Outro", unit: "pace", dist: null },
 ];
-const activityOf = (key) => ACTIVITIES.find((a) => a.key === key) || ACTIVITIES[0];
+const activityOf = (key) => (key ? ACTIVITIES.find((a) => a.key === key) || ACTIVITIES[ACTIVITIES.length - 1] : ACTIVITIES[0]);
+// registros sem `type` (antigos, ou do cardio da ficha): o tipo sai do nome escrito
+const guessType = (txt) => {
+    const s = String(txt || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    return ([[/esteira/, "esteira"], [/escad|stair/, "escada"], [/elipt/, "eliptico"], [/ergom|spinning|bike indoor/, "ergometrica"], [/bike|bicic|pedal/, "bike"], [/\bremo\b|remoergo/, "remo"], [/\bcorda\b/, "corda"],
+        [/natacao|\bnad(o|ar|ei)\b|piscina/, "natacao"], [/volei/, "volei"], [/futebol|futsal|society/, "futebol"], [/\bluta|boxe|muay|jiu|\bjudo|karate/, "luta"], [/danca|zumba|\bfit ?dance/, "danca"], [/camin/, "caminhada"], [/corr/, "corrida"]].find(([re]) => re.test(s)) || [0, "outro"])[1];
+};
+const activityFor = (e) => activityOf((e && e.type) || guessType(e && e.activity));
 
 const MAX_ACC = 35; // m — ponto com precisão pior que isso é descartado
 const MIN_STEP = 4; // m — abaixo disso é tremido do GPS parado; acumula até passar
@@ -111,11 +128,29 @@ const fmtKm = (m) => String((Math.floor(m / 10) / 100).toFixed(2)).replace(".", 
 const fmtClock = (sec) => { const s = Math.max(0, Math.round(sec)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(r).padStart(2, "0"); };
 const fmtPace = (secPerKm) => (secPerKm && Number.isFinite(secPerKm) && secPerKm < 3600 ? fmtClock(secPerKm) : "—");
 const fmtSpeed = (m, sec) => (m > 0 && sec > 0 ? String(Math.round((m / sec) * 3.6 * 10) / 10).replace(".", ",") : "—");
-// "5:12 /km" (corrida, caminhada) ou "24,3 km/h" (bike) pra um registro salvo
+// ritmo por extenso. s = segundos por km (ou por andar, na escada)
+const br = (v, d = 1) => String(Math.round(v * 10 ** d) / 10 ** d).replace(".", ",");
+function rateTxt(unit, s) {
+    if (unit === "speed") return fmtSpeed(1000, s) + " km/h";
+    if (unit === "floors") return (s > 0 ? br(60 / s) : "—") + " andares/min";
+    if (unit === "p500") return fmtPace(s / 2) + " /500 m";
+    if (unit === "p100") return fmtPace(s / 10) + " /100 m";
+    return fmtPace(s) + " /km";
+}
+// quanto fez: { n, v: "45", u: "andares" }; null quando só tem o tempo
+function amountOf(e) {
+    const a = activityFor(e), fl = Number(e.floors) || 0, km = Number(e.km) || 0;
+    if (a.dist === "floors" && fl) return { n: fl, v: String(fl), u: fl === 1 ? "andar" : "andares" };
+    if (a.dist === "m" && km) return { n: km, v: Math.round(km * 1000).toLocaleString("pt-BR"), u: "m" };
+    return km ? { n: km, v: km.toFixed(2).replace(".", ","), u: "km" } : null;
+}
+// "45 andares" ou "5,2 km", pros textos curtos (diário, lista de alunos)
+function amountTxt(e, dec = 2) { const a = amountOf(e); return !a ? null : a.u === "km" ? br(a.n, dec) + " km" : a.v + " " + a.u; }
+// "5:12 /km" (corrida, caminhada), "24,3 km/h" (bike), "7,5 andares/min" (escada) pra um registro salvo
 function rateOf(entry) {
-    const a = activityOf(entry.type), m = (Number(entry.km) || 0) * 1000, sec = Number(entry.durationSec) || (Number(entry.minutes) || 0) * 60;
-    if (!m || !sec) return { v: "—", u: a.unit === "speed" ? "km/h" : "/km", label: a.unit === "speed" ? "velocidade" : "ritmo" };
-    return a.unit === "speed" ? { v: fmtSpeed(m, sec), u: "km/h", label: "velocidade" } : { v: fmtPace((sec / m) * 1000), u: "/km", label: "ritmo" };
+    const a = activityFor(entry), n = a.dist === "floors" ? Number(entry.floors) || 0 : Number(entry.km) || 0, sec = Number(entry.durationSec) || (Number(entry.minutes) || 0) * 60;
+    const t = rateTxt(a.unit, n && sec ? sec / n : 0), i = t.indexOf(" ");
+    return { v: t.slice(0, i), u: t.slice(i + 1), label: a.unit === "speed" ? "velocidade" : "ritmo" };
 }
 
-export { ACTIVITIES, activityOf, haversine, newTrack, addPoint, breakSegment, currentPace, simplify, packRoute, projectRoute, fmtKm, fmtClock, fmtPace, fmtSpeed, rateOf };
+export { ACTIVITIES, activityOf, activityFor, guessType, amountOf, amountTxt, rateTxt, haversine, newTrack, addPoint, breakSegment, currentPace, simplify, packRoute, projectRoute, fmtKm, fmtClock, fmtPace, fmtSpeed, rateOf };

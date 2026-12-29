@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { C, F, KICKER, COL_LABEL, PROGRESS } from "../../styles/tokens";
 import { haptic } from "../../utils/misc";
+import { activityFor } from "../../utils/gps";
 
 // Cardio — design v4 (39b): dia de cardio da ficha. Nome, ALVO / ÚLTIMA / ESFORÇO e a nota do
 // professor; a barra vira um cronômetro grande que enche até o alvo, com pausar e Terminar; depois o
@@ -15,6 +16,7 @@ const KEY = "cancio:cardio";
 function CardioV3({ weekday, plan, last, autoStart, bottomOffset = 0, onExit, onDone, onGps }) {
     const p = plan && typeof plan === "object" ? plan : {};
     const activity = p.activity || "Cardio";
+    const act = activityFor({ activity }), floors = act.dist === "floors"; // v103: escada anota andares
     const target = Number(p.target) || 0; // minutos
     // cronômetro guardado no aparelho: sobrevive a recarregar a página no meio do cardio
     const [t, setT] = useState(() => { try { const v = JSON.parse(sessionStorage.getItem(KEY) || "null"); return v && v.activity === activity ? v : autoStart ? { activity, start: Date.now(), acc: 0, paused: false } : null; } catch (e) { return null; } });
@@ -28,7 +30,7 @@ function CardioV3({ weekday, plan, last, autoStart, bottomOffset = 0, onExit, on
     const start = () => { haptic("confirm"); setT({ activity, start: Date.now(), acc: 0, paused: false }); };
     const toggle = () => { haptic("tick"); setT((x) => (x.paused ? { ...x, paused: false, start: Date.now() } : { ...x, paused: true, acc: x.acc + (Date.now() - x.start) / 1000 })); };
     const stop = () => { haptic("confirm"); setLog({ min: Math.max(1, Math.round(elapsed / 60)) || target || 1, km: 0, effort: p.effort || null }); setT(null); };
-    const done = () => { if (!log) return; haptic("confirm"); onDone({ activity, minutes: log.min, km: log.km || undefined, effort: log.effort || undefined }); };
+    const done = () => { if (!log) return; haptic("confirm"); onDone({ activity, minutes: log.min, km: log.km || undefined, floors: log.floors || undefined, effort: log.effort || undefined }); };
 
     const cols = [["ALVO", target ? target + " min" : "—"], ["ÚLTIMA", last ? last.minutes + " min" : "—"], ["ESFORÇO", p.effort || "—"]];
     const btnMain = { height: 56, borderRadius: 16, border: "none", background: C.text, color: C.bg, fontFamily: F.body, fontWeight: 800, fontSize: 15, cursor: "pointer" };
@@ -64,7 +66,8 @@ function CardioV3({ weekday, plan, last, autoStart, bottomOffset = 0, onExit, on
                             <span style={{ ...COL_LABEL, color: C.text2, padding: "0 4px" }}>{activity.toUpperCase()}, COMO FOI</span>
                             <div style={{ display: "flex", gap: 8 }}>
                                 {stepper(String(log.min), "min", () => setLog((l) => ({ ...l, min: Math.max(1, l.min - 1) })), () => setLog((l) => ({ ...l, min: l.min + 1 })))}
-                                {stepper(log.km ? br(log.km) : "—", "km, opcional", () => setLog((l) => ({ ...l, km: Math.max(0, Math.round((l.km - 0.1) * 10) / 10) })), () => setLog((l) => ({ ...l, km: Math.round((l.km + 0.1) * 10) / 10 })))}
+                                {floors ? stepper(log.floors ? String(log.floors) : "—", "andares", () => setLog((l) => ({ ...l, floors: Math.max(0, (l.floors || 0) - 5) })), () => setLog((l) => ({ ...l, floors: (l.floors || 0) + 5 })))
+                                    : (act.dist || act.key === "outro") && stepper(log.km ? br(log.km) : "—", "km, opcional", () => setLog((l) => ({ ...l, km: Math.max(0, Math.round((l.km - 0.1) * 10) / 10) })), () => setLog((l) => ({ ...l, km: Math.round((l.km + 0.1) * 10) / 10 })))}
                             </div>
                             <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8 }}>
                                 {EFFORTS.map(([k, l]) => { const on = log.effort === k; return <button key={k} type="button" aria-pressed={on} onClick={() => setLog((x) => ({ ...x, effort: on ? null : k }))} style={{ height: 44, borderRadius: 10, border: "none", background: on ? C.text : "transparent", color: on ? C.bg : C.text, boxShadow: on ? "none" : `inset 0 0 0 1px ${C.outline}`, fontFamily: F.body, fontSize: 13, fontWeight: on ? 700 : 400, cursor: "pointer" }}>{l}</button>; })}
@@ -85,7 +88,7 @@ function CardioV3({ weekday, plan, last, autoStart, bottomOffset = 0, onExit, on
                         </>
                     ) : (
                         <>
-                        {onGps && <button type="button" onClick={() => { haptic("tick"); onGps(); }} style={btnSec}>Gravar com GPS, distância e ritmo</button>}
+                        {onGps && <button type="button" onClick={() => { haptic("tick"); onGps(); }} style={btnSec}>{act.gps || act.key === "outro" ? "Gravar com GPS, distância e ritmo" : "Registrar com mais detalhes"}</button>}
                         <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 8 }}>
                             <button type="button" onClick={() => { haptic("tick"); setLog({ min: target || 30, km: 0, effort: p.effort || null }); }} style={btnSec}>Já fiz</button>
                             <button type="button" onClick={start} style={btnMain}>Começar cardio</button>

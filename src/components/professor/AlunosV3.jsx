@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { C, DAYS, F, JS2KEY, PILL_V3, KICKER } from "../../styles/tokens";
 import { LAB, ACT, H1, H2, NUMF, BODY, chipA2, btnPrimary, btnOutline, btnText, field } from "../../styles/a2";
 import { describe } from "../student/WorkoutV3";
+import { amountTxt } from "../../utils/gps";
 
 // Início do professor — design v3 (design/v3/README.md, Professor 1 "Alunos" 16b e 2 "Ao vivo";
 // decisões em design/v3/DECISOES.md, 2: "na pista" atualiza a cada 30 s com a tela aberta).
@@ -123,7 +124,7 @@ function AlunosV3({ billing, rows, data, now, search, onSearch, onAdd, onOpen, o
     const cardioToday = (s) => {
         const gone = new Set(Object.entries(s.removedCardio || {}).filter(([, t]) => t > 0).map(([id]) => id));
         const cs = ((data.cardioLog && data.cardioLog[s.id]) || []).filter((c) => c && c.date === today && !gone.has(c.id));
-        return cs.length ? cs.map((c) => String(c.activity || "cardio").toLowerCase() + (Number(c.km) ? " " + br(Number(c.km)) + " km" : " " + (c.minutes || 0) + " min")).join(" + ") : null;
+        return cs.length ? cs.map((c) => String(c.activity || "cardio").toLowerCase() + " " + (amountTxt(c, 1) || (c.minutes || 0) + " min")).join(" + ") : null;
     };
     const status = (r) => {
         const ct = cardioToday(r.s);

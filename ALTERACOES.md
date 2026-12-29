@@ -496,3 +496,10 @@ Supabase: nada mudou. (Naquela época o site pronto carregava React/Supabase/gr�
 - Longe da data, o Hoje mostra só uma linha discreta ("Seu plano renova em 29 dias"), que abre os detalhes. Faltando 7 dias ou menos vira cartão, com o número grande, valor e data. Os avisos no celular não mudam.
   Arquivos: utils/billing.js, student/PagamentoV3.jsx, professor/MensalidadesV3.jsx
 - Cache v102.
+
+## v103 — mais opções de cardio
+- Entram escada, remo e pular corda (academia) e natação, vôlei, futebol, luta, dança e "Outro", com o nome escrito pelo aluno. Cada uma pede só o que mede: andares na escada, metros no remo e na natação, só o tempo nas demais. Vale no registro, no histórico (abas próprias, totais e recordes), no card, no diário e nas calorias estimadas.
+- Cardio da ficha: se o professor escreve "Escada", o aluno anota os andares.
+- Elíptico ganha aba própria no histórico (antes ficava em Outros).
+  Arquivos: utils/{gps.js, cardioStats.js, calories.js, workout.js}, cardio/{CardioLive.jsx, CardioHistory.jsx}, share/{ShareStudio.jsx, cardFormats.js}, student/{CardioV3.jsx, DiaryEntryCard.jsx}, professor/{AlunosV3.jsx, DayToolsV3.jsx}, App.jsx
+- Cache v103.

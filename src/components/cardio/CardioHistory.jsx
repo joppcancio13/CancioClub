@@ -4,8 +4,8 @@ import { C, F, KICKER, COL_LABEL, SILVER } from "../../styles/tokens";
 import { haptic } from "../../utils/misc";
 import { Icon, Caret } from "../shared/Icon";
 import { RouteSvg } from "./CardioLive";
-import { projectRoute, fmtClock, fmtPace, fmtSpeed, rateOf } from "../../utils/gps";
-import { GROUPS, EFFORTS, groupOf, secOf, kmOf, totals, weeklyKm, recordsOf, trendOf, effortsOf } from "../../utils/cardioStats";
+import { projectRoute, fmtClock, fmtPace, fmtSpeed, rateOf, rateTxt, amountOf } from "../../utils/gps";
+import { GROUPS, EFFORTS, groupOf, secOf, amtOf, goesUp, longestLabel, totals, weeklyOf, recordsOf, trendOf, effortsOf } from "../../utils/cardioStats";
 
 // Cardio — etapa 2 (15/dez): a área de cardio do aluno. Esporte no topo (Corrida / Caminhada / Bike),
 // semana, mês, ano, km por semana, recordes, evolução do ritmo e a lista das atividades; cada uma
@@ -39,14 +39,18 @@ function CardioHistory({ list, today, onClose, onNew, onShare, onDelete, prof })
     const [openId, setOpenId] = useState(null);
     const g = GROUPS.find((x) => x.key === group) || GROUPS[0];
     const mine = useMemo(() => list.filter((e) => groupOf(e).key === g.key), [list, g.key]);
-    const tot = totals(mine, today), weeks = weeklyKm(mine, today), rec = recordsOf(list, g.key), trend = trendOf(list, g.key);
+    // v103: escada mede em andares, remo e natação em metros; sem distância nenhuma (corda, vôlei…), em tempo
+    const byTime = !mine.some((e) => amtOf(e)), metric = byTime ? "time" : g.metric || "km";
+    const show = (v) => (metric === "time" ? hours(v) : metric === "floors" ? String(v) : metric === "m" ? Math.round(v * 1000).toLocaleString("pt-BR") : km2(v));
+    const mUnit = { km: "km", m: "m", floors: "andares", time: "" }[metric];
+    const tot = totals(mine, today), weeks = weeklyOf(mine, today, byTime ? secOf : amtOf), rec = recordsOf(list, g.key), trend = trendOf(list, g.key);
     const open = openId ? list.find((e) => e.id === openId) : null;
 
     const btnMain = { height: 56, borderRadius: 16, border: "none", background: C.text, color: C.bg, fontFamily: F.body, fontWeight: 800, fontSize: 15, cursor: "pointer" };
     const btnSec = { height: 52, borderRadius: 16, border: "none", background: "transparent", boxShadow: `inset 0 0 0 1px ${C.outline}`, color: C.text, fontFamily: F.body, fontWeight: 700, fontSize: 15, cursor: "pointer" };
     const num = (v, size = 30) => <span style={{ fontFamily: F.display, fontSize: size, fontWeight: 900, fontStretch: "75%", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{v}</span>;
     const section = (t) => <span style={{ ...COL_LABEL, marginTop: 8 }}>{t}</span>;
-    const rateTxt = (e) => { const r = rateOf({ ...e, type: e.type || (groupOf(e).unit === "speed" ? "bike" : "corrida") }); return r.v === "—" ? null : r.v + " " + r.u; };
+    const rateLine = (e) => { const r = rateOf(e); return r.v === "—" ? null : r.v + " " + r.u; };
 
     const shell = (title, back, children, footer) => createPortal(
         <div role="dialog" aria-modal="true" aria-label="Cardio" style={{ position: "fixed", inset: 0, zIndex: 99, background: C.bg, color: C.text, fontFamily: F.body, display: "flex", flexDirection: "column", animation: "cc-fade .25s ease" }}>
@@ -66,9 +70,9 @@ function CardioHistory({ list, today, onClose, onNew, onShare, onDelete, prof })
         const og = groupOf(open), sp = Array.isArray(open.splits) ? open.splits : [], best = sp.length ? Math.min(...sp) : null;
         const r = recordsOf(list, og.key), badges = [];
         Object.entries(r.efforts).forEach(([n, x]) => { if (x.id === open.id) badges.push("Melhor " + n + " km"); });
-        if (r.longest && r.longest.id === open.id && list.filter((e) => groupOf(e).key === og.key).length > 1) badges.push("Maior distância");
+        if (r.longest && r.longest.id === open.id && list.filter((e) => groupOf(e).key === og.key).length > 1) badges.push(longestLabel(og));
         if (r.bestAvg && r.bestAvg.id === open.id && list.filter((e) => groupOf(e).key === og.key).length > 1) badges.push(og.unit === "speed" ? "Maior velocidade média" : "Melhor ritmo médio");
-        const rate = rateTxt(open);
+        const rate = rateOf(open), amt = amountOf(open);
         const delBtn = <button type="button" onClick={() => { if (window.confirm((prof ? "Apagar esta atividade do aluno? Ela sai do histórico e dos recordes dele." : "Apagar esta atividade? Ela sai do histórico e dos recordes."))) { haptic("confirm"); onDelete(open.id); setOpenId(null); } }} style={{ minHeight: 44, border: "none", background: "none", color: C.text4, fontFamily: F.body, fontSize: 13, cursor: "pointer" }}>Apagar atividade</button>;
         return shell(String(open.activity || og.label).toUpperCase(), () => setOpenId(null),
             <>
@@ -76,7 +80,7 @@ function CardioHistory({ list, today, onClose, onNew, onShare, onDelete, prof })
                 {Array.isArray(open.route) && open.route.length > 0 && <div style={{ padding: 12, borderRadius: 16, background: C.panel }}><RouteSvg route={open.route} /></div>}
                 {open.photo && <a href={open.photo} target="_blank" rel="noreferrer" style={{ display: "block", borderRadius: 16, overflow: "hidden", background: C.panel }}><img src={open.photo} alt="Foto do painel" style={{ display: "block", width: "100%", maxHeight: 320, objectFit: "contain" }} /></a>}
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8 }}>
-                    {[[kmOf(open) ? km2(kmOf(open)) : "—", "KM"], [fmtClock(secOf(open)), "TEMPO"], [rate ? rate.split(" ")[0] : "—", og.unit === "speed" ? "KM/H" : "RITMO /KM"]].map(([v, l]) => <div key={l} style={{ display: "flex", flexDirection: "column", gap: 4 }}><span style={COL_LABEL}>{l}</span>{num(v, 34)}</div>)}
+                    {[amt && [amt.u === "km" ? km2(amt.n) : amt.v, amt.u.toUpperCase()], [fmtClock(secOf(open)), "TEMPO"], amt && rate.v !== "—" && [rate.v, og.unit === "speed" ? "KM/H" : og.unit === "floors" ? "POR MINUTO" : "RITMO " + rate.u.toUpperCase()]].filter(Boolean).map(([v, l]) => <div key={l} style={{ display: "flex", flexDirection: "column", gap: 4 }}><span style={COL_LABEL}>{l}</span>{num(v, 34)}</div>)}
                 </div>
                 {badges.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{badges.map((b) => <span key={b} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 10px", borderRadius: 10, backgroundImage: SILVER, color: C.bg, fontSize: 13, fontWeight: 800 }}><Icon name="star" size={12} stroke={10} fill color={C.bg} />{b}</span>)}</div>}
                 {sp.length > 0 && (
@@ -119,47 +123,47 @@ function CardioHistory({ list, today, onClose, onNew, onShare, onDelete, prof })
 
     // ---------- vazio ----------
     if (!list.length) return shell(prof ? "CARDIO" : "SEU CARDIO", null,
-        <span style={{ fontSize: 15, lineHeight: 1.45, color: C.text2 }}>{prof ? String(prof.name || "O aluno").split(" ")[0] + " ainda não registrou nenhum cardio. Quando gravar uma corrida, caminhada, bike ou esteira, aparece aqui com distância, ritmo e recordes." : "Ainda não tem nenhuma atividade. Grave uma corrida, caminhada ou pedalada com o GPS, ou registre a esteira com os km do painel. Distância, ritmo e recordes aparecem aqui."}</span>,
+        <span style={{ fontSize: 15, lineHeight: 1.45, color: C.text2 }}>{prof ? String(prof.name || "O aluno").split(" ")[0] + " ainda não registrou nenhum cardio. Quando gravar uma corrida, caminhada, bike ou esteira, aparece aqui com distância, ritmo e recordes." : "Ainda não tem nenhuma atividade. Grave uma corrida, caminhada ou pedalada com o GPS, ou registre a esteira, a escada, o remo e outras atividades. Distância, ritmo e recordes aparecem aqui."}</span>,
         prof ? null : <button type="button" onClick={onNew} style={btnMain}>Gravar atividade</button>);
 
     // ---------- visão geral ----------
-    const maxW = Math.max(1, ...weeks.map((w) => w.km));
+    const maxW = Math.max(0.01, ...weeks.map((w) => w.v));
     const recRows = [
-        ...(g.unit === "pace" ? EFFORTS.filter(([n]) => rec.efforts[n]).map(([n, l]) => ["Melhor " + l, fmtClock(rec.efforts[n].sec), rec.efforts[n]]) : []),
-        rec.longest && ["Maior distância", km2(rec.longest.km) + " km", rec.longest],
-        rec.bestAvg && (g.unit === "speed" ? ["Maior velocidade média", fmtSpeed(1000, rec.bestAvg.pace) + " km/h", rec.bestAvg] : ["Melhor ritmo médio", fmtPace(rec.bestAvg.pace) + " /km", rec.bestAvg]),
+        ...(g.efforts ? EFFORTS.filter(([n]) => rec.efforts[n]).map(([n, l]) => ["Melhor " + l, fmtClock(rec.efforts[n].sec), rec.efforts[n]]) : []),
+        rec.longest && [longestLabel(g), show(rec.longest.n) + (mUnit === "andares" ? "" : " " + mUnit), rec.longest],
+        rec.bestAvg && [g.unit === "speed" ? "Maior velocidade média" : "Melhor ritmo médio", rateTxt(g.unit, rec.bestAvg.pace), rec.bestAvg],
         rec.longestTime && ["Mais tempo", hours(rec.longestTime.sec), rec.longestTime],
     ].filter(Boolean);
     // gráfico de evolução: ritmo (menor é melhor → em cima) ou velocidade (maior em cima)
     const TW = 320, TH = 110;
     const tv = trend.map((p) => p.v), lo = Math.min(...tv), hi = Math.max(...tv), span = hi - lo || 1;
-    const ty = (v) => { const f = (v - lo) / span; return 14 + (g.unit === "speed" ? 1 - f : f) * (TH - 28); };
+    const ty = (v) => { const f = (v - lo) / span; return 14 + (goesUp(g) ? 1 - f : f) * (TH - 28); };
     const tx = (i) => (trend.length > 1 ? 10 + (i * (TW - 20)) / (trend.length - 1) : TW / 2);
-    const fmtT = (v) => (g.unit === "speed" ? String(Math.round(v * 10) / 10).replace(".", ",") + " km/h" : fmtPace(v) + " /km");
+    const fmtT = (v) => rateTxt(g.unit, g.unit === "speed" ? 3600 / v : g.unit === "floors" ? 60 / v : v);
 
     return shell(prof ? "CARDIO" : "SEU CARDIO", null,
         <>
             {present.length > 1 && (
-                <div role="tablist" style={{ display: "flex", gap: 8 }}>
-                    {present.map((x) => { const on = x.key === g.key; return <button key={x.key} type="button" role="tab" aria-selected={on} onClick={() => { haptic("tick"); setGroup(x.key); }} style={{ minHeight: 40, padding: "0 14px", borderRadius: 10, border: "none", background: on ? C.text : C.panel, color: on ? C.bg : C.text, fontFamily: F.body, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>{x.label}</button>; })}
+                <div role="tablist" style={{ display: "flex", gap: 8, flex: "none", overflowX: "auto", scrollbarWidth: "none", margin: "0 -20px", padding: "0 20px" }}>
+                    {present.map((x) => { const on = x.key === g.key; return <button key={x.key} type="button" role="tab" aria-selected={on} onClick={() => { haptic("tick"); setGroup(x.key); }} style={{ flex: "none", minHeight: 40, padding: "0 14px", borderRadius: 10, border: "none", background: on ? C.text : C.panel, color: on ? C.bg : C.text, fontFamily: F.body, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>{x.label}</button>; })}
                 </div>
             )}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8 }}>
                 {[["SEMANA", tot.week], ["MÊS", tot.month], ["ANO", tot.year]].map(([l, t]) => (
                     <div key={l} style={{ padding: "12px 12px 10px", borderRadius: 16, background: C.panel, display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
                         <span style={COL_LABEL}>{l}</span>
-                        <span>{num(km2(t.km))}<span style={{ fontSize: 13, color: C.text3 }}> km</span></span>
-                        <span style={{ fontSize: 11, color: C.text3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.count} {t.count === 1 ? "atividade" : "atividades"}{t.sec ? ", " + hours(t.sec) : ""}</span>
+                        <span>{num(show(byTime ? t.sec : t.amt), byTime ? 24 : 30)}{mUnit && <span style={{ fontSize: 13, color: C.text3, display: metric === "floors" ? "block" : "inline", marginTop: metric === "floors" ? 2 : 0 }}> {mUnit}</span>}</span>
+                        <span style={{ fontSize: 11, color: C.text3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.count} {t.count === 1 ? "atividade" : "atividades"}{t.sec && !byTime ? ", " + hours(t.sec) : ""}</span>
                     </div>
                 ))}
             </div>
 
-            {section("KM POR SEMANA")}
+            {section({ km: "KM", m: "METROS", floors: "ANDARES", time: "TEMPO" }[metric] + " POR SEMANA")}
             <div style={{ display: "flex", alignItems: "flex-end", gap: 6, height: 110 }}>
                 {weeks.map((w, i) => { const last = i === weeks.length - 1; const [, m, d] = w.start.split("-").map(Number); return (
                     <div key={w.start} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, height: "100%", justifyContent: "flex-end" }}>
-                        {(last || w.km === maxW) && w.km > 0 && <span style={{ fontSize: 11, fontWeight: 700, color: last ? C.text : C.text3, fontVariantNumeric: "tabular-nums" }}>{km2(w.km)}</span>}
-                        <div style={{ width: "100%", height: Math.max(3, (w.km / maxW) * 70), borderRadius: 4, background: w.km ? SILVER : C.raised, opacity: last || !w.km ? 1 : 0.55 }} />
+                        {(last || w.v === maxW) && w.v > 0 && <span style={{ fontSize: 11, fontWeight: 700, color: last ? C.text : C.text3, fontVariantNumeric: "tabular-nums" }}>{show(w.v)}</span>}
+                        <div style={{ width: "100%", height: Math.max(3, (w.v / maxW) * 70), borderRadius: 4, background: w.v ? SILVER : C.raised, opacity: last || !w.v ? 1 : 0.55 }} />
                         <span style={{ fontSize: 10, color: C.text4 }}>{d}/{m}</span>
                     </div>
                 ); })}
@@ -191,12 +195,12 @@ function CardioHistory({ list, today, onClose, onNew, onShare, onDelete, prof })
 
             {section("ATIVIDADES")}
             <div style={{ display: "flex", flexDirection: "column" }}>
-                {mine.map((e) => { const rate = rateTxt(e); return (
+                {mine.map((e) => { const rate = rateLine(e), a = amountOf(e); return (
                     <button key={e.id} type="button" onClick={() => setOpenId(e.id)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", border: "none", background: "none", boxShadow: `inset 0 -1px 0 ${C.line}`, color: C.text, textAlign: "left", cursor: "pointer", fontFamily: F.body }}>
                         <Thumb route={e.route} photo={e.photo} />
                         <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                             <span style={{ fontSize: 15, fontWeight: 700 }}>{e.activity || g.label}{effortsOf(e)[5] && rec.efforts[5] && rec.efforts[5].id === e.id ? " ★" : ""}{prof && prof.comments(e.id).length ? <span style={{ fontSize: 11, fontWeight: 600, color: C.text3 }}>{" , comentado"}</span> : null}</span>
-                            <span style={{ fontSize: 13, color: C.text3, fontVariantNumeric: "tabular-nums" }}>{[dLabel(e.date), kmOf(e) ? km2(kmOf(e)) + " km" : null, fmtClock(secOf(e)), rate].filter(Boolean).join(", ")}</span>
+                            <span style={{ fontSize: 13, color: C.text3, fontVariantNumeric: "tabular-nums" }}>{[dLabel(e.date), a ? (a.u === "km" ? km2(a.n) : a.v) + " " + a.u : null, fmtClock(secOf(e)), rate].filter(Boolean).join(", ")}</span>
                         </span>
                         <Icon name="caretRight" size={14} color={C.text4} />
                     </button>

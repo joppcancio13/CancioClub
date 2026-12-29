@@ -83,8 +83,8 @@ function cardioH(c) { return (hasRoute(c) ? 1350 : 960) + (c.together ? 130 : 0)
 function cardio(ctx, c, ball, H, k) {
     head(ctx, ball, c.date, k);
     let y = band(ctx, c.together, HEAD, k);
-    const main = c.km || c.time || "—", unit = c.km ? "km" : "", kick = c.title + (c.records.length ? "  ·  ★ " + c.records[0].toUpperCase() : "");
-    const cells = [c.km && c.time ? [c.time, "tempo"] : null, c.km ? [c.rate.v, c.rate.u === "/km" ? "ritmo /km" : "km/h"] : null, c.best ? [c.best.split(" ")[0], "melhor km"] : null].filter(Boolean);
+    const main = (c.amt && c.amt.v) || c.time || "—", unit = c.amt ? c.amt.u : "", kick = c.title + (c.records.length ? "  ·  ★ " + c.records[0].toUpperCase() : "");
+    const cells = [c.amt && c.time ? [c.time, "tempo"] : null, c.amt && c.rate.v !== "—" ? [c.rate.v, c.rate.u[0] === "/" ? "ritmo " + c.rate.u : c.rate.u] : null, c.best ? [c.best.split(" ")[0], "melhor km"] : null].filter(Boolean);
     const route = hasRoute(c), bottom = H - P;
     // quadrado: compara o tamanho que o percurso teria ao lado dos números (percurso alto) ou embaixo (percurso largo)
     const small = route && H - y < 1000, size = (w, h) => { const pts = projectRoute(c.route, w, h, 0).flat(), xs = pts.map((p) => p[0]); return Math.max(...xs) - Math.min(...xs); };
@@ -108,7 +108,7 @@ function cardio(ctx, c, ball, H, k) {
     }
     // sem percurso (esteira, bike): o número manda e as parciais entram embaixo, se couberem
     const splits = (c.splits || []).slice(0, 12), bars = splits.length > 1 && H - y > 1000 ? 250 : 0, sy = statY - bars;
-    const room = sy - y - 110, uw = unit ? 130 : 0, px = Math.min(room / 0.8, k.fitSize(ctx, main, 900, 480, R - L - uw, 120, "condensed"));
+    const room = sy - y - 110, uw = !unit ? 0 : unit === "km" ? 130 : (k.font(ctx, 700, 84), ctx.measureText(unit).width + 30), px = Math.min(room / 0.8, k.fitSize(ctx, main, 900, 480, R - L - uw, 120, "condensed"));
     const by = sy - 56; ctx.fillStyle = TEXT; k.font(ctx, 900, px, "condensed"); ctx.textAlign = "left"; ctx.fillText(main, L - px * 0.03, by);
     const w = ctx.measureText(main).width; ctx.fillStyle = MUTED; k.font(ctx, 700, 84); ctx.fillText(unit, L + w + 10, by);
     kicker(ctx, kick, by - px * 0.78 - 36, k);

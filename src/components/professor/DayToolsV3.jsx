@@ -128,7 +128,7 @@ function CardioPlan({ plan, onChange }) {
         <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: 14, borderRadius: 16, boxShadow: `inset 0 0 0 1px ${C.line}` }}>
             <span style={kicker}>DIA DE CARDIO, O QUE O ALUNO VÊ</span>
             <div style={{ display: "flex", gap: 8 }}>
-                <input value={f.activity} onChange={(e) => setF({ ...f, activity: e.target.value })} onBlur={() => save("activity", f.activity)} placeholder="Atividade (ex.: esteira inclinada)" aria-label="Atividade" style={{ ...inp, flex: 2, minWidth: 0 }} />
+                <input value={f.activity} onChange={(e) => setF({ ...f, activity: e.target.value })} onBlur={() => save("activity", f.activity)} placeholder="Atividade (ex.: esteira, escada)" aria-label="Atividade" style={{ ...inp, flex: 2, minWidth: 0 }} />
                 <input value={f.target} onChange={(e) => setF({ ...f, target: e.target.value.replace(/[^0-9]/g, "") })} onBlur={() => save("target", f.target)} inputMode="numeric" placeholder="Alvo (min)" aria-label="Alvo em minutos" style={{ ...inp, flex: 1, minWidth: 0 }} />
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8 }}>

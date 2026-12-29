@@ -1,5 +1,6 @@
 import { DAYS, NON_COUNTING_KINDS } from "../styles/tokens";
 import { uidShort } from "./misc";
+import { amountTxt } from "./gps";
 import { bodyOf, diaryKcal } from "./calories";
 
 const sortedHistory = (h) => [...h].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
@@ -91,7 +92,7 @@ function buildDiary(data, studentId) {
     const cardioDays = [...new Set(cardioLog.filter((c) => !sessDates.has(c.date)).map((c) => c.date))].map((date) => {
         const cs = cardioLog.filter((c) => c.date === date);
         const recovery = recoveryLog[date];
-        const label = cs.map((c) => c.activity + (Number(c.km) ? " " + String(Math.round(Number(c.km) * 10) / 10).replace(".", ",") + " km" : "")).join(" + ");
+        const label = cs.map((c) => c.activity + (amountTxt(c, 1) ? " " + amountTxt(c, 1) : "")).join(" + ");
         return { id: "cardio-" + date, date, day: null, cardioOnly: true, dayLabel: label || "Cardio", exercises: [], cardio: cs, durationSec: cs.reduce((n, c) => n + (Number(c.durationSec) || (Number(c.minutes) || 0) * 60), 0), recovery: recovery && (recovery.hydration || recovery.sleep || recovery.mobility) ? recovery : null, hasRecord: false };
     });
     const out = [...sessions.map((s) => ({ s })), ...cardioDays.map((c) => ({ c }))].sort((a, b) => ((a.s || a.c).date < (b.s || b.c).date ? 1 : -1)).map(({ s, c }) => {

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { C, F, SIL_URL, SIL_SMALL_URL, SELO_URL, NON_COUNTING_KINDS, SHARE_PHRASES } from "../../styles/tokens";
 import { computeDayRecords } from "../../utils/records";
-import { activityOf, projectRoute, fmtClock, fmtPace, fmtSpeed, rateOf } from "../../utils/gps";
+import { activityFor, amountOf, projectRoute, fmtClock, fmtPace, fmtSpeed, rateOf } from "../../utils/gps";
 import { drawFormat } from "./cardFormats";
 
 /* Rodada 13 — card de compartilhamento do treino do dia (story 1080×1920):
@@ -164,9 +164,9 @@ function factsCardio(c) {
     const items = cardioItems({ ...c, showKcal: false });
     return {
         title: c.title, date: c.date,
-        main: c.km ? { v: c.km, u: "km", cap: "KM" } : { v: c.time || "—", u: "", cap: "TEMPO" },
+        main: c.amt ? { v: c.amt.v, u: c.amt.u, cap: c.amt.u.toUpperCase() } : { v: c.time || "—", u: "", cap: "TEMPO" },
         stats: items.map(([v, l]) => [v, l.toLowerCase()]),
-        sub: [c.km && c.time, c.km && c.rate && c.rate.v + (c.rate.u === "/km" ? " /km" : " km/h")].filter(Boolean).join("  ·  "),
+        sub: [c.amt && c.time, c.amt && c.rate && c.rate.v + " " + c.rate.u].filter(Boolean).join("  ·  "),
     };
 }
 // Faixa: uma linha com a marca em cima e 3 números — vai em cima ou embaixo da foto
@@ -268,13 +268,13 @@ function underlayPhoto(cv, img) {
 
 /* ---------- cardio (15/dez): card com o percurso + figurinhas transparentes (números / rota) ---------- */
 function summarizeCardio(data) {
-    const e = data.cardio || {}, a = activityOf(e.type);
+    const e = data.cardio || {}, a = activityFor(e);
     const km = Number(e.km) || 0, sec = Number(e.durationSec) || (Number(e.minutes) || 0) * 60;
     const splits = Array.isArray(e.splits) ? e.splits : [];
     const best = splits.length ? Math.min(...splits) : null;
     return {
         together: data.together || null,
-        kcal: Number(e.kcal) || 0, title: String(e.activity || a.label || "Cardio").toUpperCase(), km: km ? km.toFixed(2).replace(".", ",") : null,
+        kcal: Number(e.kcal) || 0, title: String(e.activity || a.label || "Cardio").toUpperCase(), amt: amountOf(e),
         time: sec ? fmtClock(sec) : null, rate: rateOf({ ...e, km, durationSec: sec }), route: Array.isArray(e.route) ? e.route : [],
         best: best ? (a.unit === "speed" ? fmtSpeed(1000, best) + " km/h" : fmtPace(best) + " /km") : null, splits, date: dateTag(data.targetDate),
         records: Array.isArray(data.records) ? data.records.filter((r) => typeof r === "string") : [],
@@ -312,7 +312,7 @@ function drawGoalNumbers(ctx, data, ball) {
     font(ctx, 900, 26, "expanded"); spaced(ctx, "CANCIO CLUB", cx, y + 30, 8, "center");
     shadowOff(ctx); ctx.textAlign = "left";
 }
-function cardioItems(c) { return [c.km && [c.km + " km", "DISTÂNCIA"], c.time && [c.time, "TEMPO"], c.showKcal && c.kcal > 0 && ["~" + thousands(c.kcal) + " kcal", "CALORIAS"], c.km && [c.rate.v + (c.rate.u === "/km" ? " /km" : " km/h"), c.rate.u === "/km" ? "RITMO" : "VELOCIDADE"]].filter(Boolean); }
+function cardioItems(c) { return [c.amt && (/^andar/.test(c.amt.u) ? [c.amt.v, c.amt.u.toUpperCase()] : [c.amt.v + " " + c.amt.u, "DISTÂNCIA"]), c.time && [c.time, "TEMPO"], c.showKcal && c.kcal > 0 && ["~" + thousands(c.kcal) + " kcal", "CALORIAS"], c.amt && c.rate.v !== "—" && (c.rate.u === "andares/min" ? [c.rate.v, "ANDARES POR MIN"] : [c.rate.v + " " + c.rate.u, c.rate.label.toUpperCase()])].filter(Boolean); }
 function drawCardioNumbers(ctx, c, ball) {
     const cx = W / 2, items = cardioItems(c);
     const blockH = 170 + 80 + 40 + items.length * 170 + 60;

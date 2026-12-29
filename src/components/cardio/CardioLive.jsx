@@ -5,16 +5,18 @@ import { haptic } from "../../utils/misc";
 import { readPanelPhoto } from "../../utils/cardioStats";
 import { cardioKcal, fmtKcal } from "../../utils/calories";
 import { todayISO } from "../../utils/date";
-import { ACTIVITIES, activityOf, newTrack, addPoint, breakSegment, currentPace, packRoute, projectRoute, fmtKm, fmtClock, fmtPace, fmtSpeed } from "../../utils/gps";
+import { ACTIVITIES, activityOf, newTrack, addPoint, breakSegment, currentPace, packRoute, projectRoute, fmtKm, fmtClock, fmtPace, fmtSpeed, amountOf, rateOf } from "../../utils/gps";
 
 // Cardio com GPS (15/dez) — "bater de frente com o Strava": escolhe a atividade, grava tempo, distância,
 // ritmo e parciais por km, mostra o percurso no fim e salva no cardioLog do aluno (com o traçado, pra
 // virar card). No iPhone o navegador corta o GPS com a tela apagada, então a tela fica acesa (Wake Lock)
 // e existe o modo bolso: tela preta, números bem apagados, toque travado (segura pra destravar).
-// Esteira / bike ergométrica / elíptico: só cronômetro, e o km do painel no fim.
+// Sem GPS (academia e outras): só cronômetro e, no fim, o que a atividade mede (km, andares, metros ou nada).
 
 const KEY = "cancio:cardioLive";
 const EFFORTS = [["leve", "Leve"], ["moderado", "Moderado"], ["forte", "Forte"]];
+// o que o aluno anota no fim, por atividade (dist, em gps.js)
+const DIST = { km: { label: "KM DO PAINEL", ph: "ex: 5,2", hint: "os km" }, floors: { label: "ANDARES", ph: "ex: 45", hint: "os andares" }, m: { label: "METROS", ph: "ex: 2000", hint: "os metros" } };
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } };
 const store = (v) => { try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch (e) { } };
 const elapsedOf = (t, now) => (t ? t.acc + (t.paused ? 0 : (now - t.start) / 1000) : 0);
@@ -97,11 +99,17 @@ function CardioLive({ initialType, planned, onClose, onSave, onHistory, kg }) {
     };
     const skipToLog = () => { haptic("tick"); setLog({ sec: 0, min: Number(planned && planned.target) || 30, km: 0, kmText: "", effort: (planned && planned.effort) || null, route: [], splits: [] }); setPhase("summary"); };
     const discard = () => { if (phase === "live" && !window.confirm("Descartar esta atividade?")) return; store(null); onClose(); };
+    // o que foi digitado vira km (metros são guardados em km) ou andares
+    const doneOf = (txt) => {
+        const v = act.dist === "km" ? parseFloat(String(txt).replace(",", ".")) || 0 : parseInt(txt) || 0;
+        if (!v || !act.dist) return {};
+        return act.dist === "floors" ? { floors: v } : { km: act.dist === "m" ? v / 1000 : Math.round(v * 100) / 100 };
+    };
+    const actName = (type === "outro" && log && String(log.name || "").trim()) || act.label;
     const save = (share) => {
         if (!log) return;
-        const km = Math.round((parseFloat(String(log.kmText).replace(",", ".")) || 0) * 100) / 100;
         const durationSec = log.sec && !log.minEdited ? log.sec : log.min * 60; // tempo do cronômetro, a não ser que o aluno tenha corrigido os minutos
-        const entry = { date: todayISO(), activity: act.label, type, minutes: Math.max(1, Math.round(durationSec / 60)), durationSec, km: km || undefined, effort: log.effort || undefined, mode: act.gps && log.route.length ? "gps" : "manual" };
+        const entry = { date: todayISO(), activity: actName, type, minutes: Math.max(1, Math.round(durationSec / 60)), durationSec, ...doneOf(log.kmText), effort: log.effort || undefined, mode: act.gps && log.route.length ? "gps" : "manual" };
         if (log.route.length) entry.route = log.route;
         if (log.splits.length) entry.splits = log.splits;
         if (log.photo) entry.photo = log.photo; // foto do painel (comprovante)
@@ -145,7 +153,7 @@ function CardioLive({ initialType, planned, onClose, onSave, onHistory, kg }) {
                 <span style={{ fontFamily: F.display, fontSize: 38, fontWeight: 900, fontStretch: "75%", lineHeight: 1 }}>BORA?</span>
                 {onHistory && <button type="button" onClick={onHistory} style={{ minHeight: 40, padding: 0, border: "none", background: "none", color: C.text2, fontFamily: F.body, fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Seu cardio ›</button>}
             </div>
-            {[["NA RUA, COM GPS", ACTIVITIES.filter((a) => a.gps)], ["NA ACADEMIA, SEM GPS", ACTIVITIES.filter((a) => !a.gps)]].map(([label, list]) => (
+            {[["NA RUA, COM GPS", ACTIVITIES.filter((a) => a.gps)], ["NA ACADEMIA", ACTIVITIES.filter((a) => a.gym)], ["OUTRAS", ACTIVITIES.filter((a) => !a.gps && !a.gym)]].map(([label, list]) => (
                 <div key={label} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     <span style={COL_LABEL}>{label}</span>
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8 }}>
@@ -159,7 +167,7 @@ function CardioLive({ initialType, planned, onClose, onSave, onHistory, kg }) {
             {planned && planned.note && <div style={{ fontSize: 15, lineHeight: 1.45, color: C.text2 }}>{"“" + planned.note + "”"}</div>}
             <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
                 {act.gps ? <span style={{ fontSize: 13, lineHeight: 1.45, color: gps.state === "denied" ? C.accent : C.text3 }}>{gpsLine || "Procurando sinal de GPS…"}{gps.state !== "denied" && gps.state !== "off" ? (gps.state === "searching" ? " " : ". ") + "No iPhone, deixe a tela ligada: use o modo bolso durante a atividade." : ""}</span>
-                    : <span style={{ fontSize: 13, lineHeight: 1.45, color: C.text3 }}>Sem GPS: o app marca o tempo e, no fim, você coloca os km do painel do aparelho.</span>}
+                    : <span style={{ fontSize: 13, lineHeight: 1.45, color: C.text3 }}>{act.dist ? "O app marca o tempo e, no fim, você coloca " + DIST[act.dist].hint + (act.gym ? " do painel do aparelho." : ".") : "O app marca o tempo. No fim, você diz como foi."}</span>}
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 8 }}>
                     <button type="button" onClick={skipToLog} style={btnSec}>Já fiz</button>
                     <button type="button" onClick={start} style={btnMain}>Começar</button>
@@ -210,29 +218,37 @@ function CardioLive({ initialType, planned, onClose, onSave, onHistory, kg }) {
     );
 
     // resumo
-    const kmNum = parseFloat(String(log.kmText).replace(",", ".")) || 0;
     const secNow = log.sec && !log.minEdited ? log.sec : log.min * 60;
-    const sumRate = act.unit === "speed" ? fmtSpeed(kmNum * 1000, secNow) : fmtPace(kmNum ? secNow / kmNum : null);
+    const now1 = { type, activity: act.label, ...doneOf(log.kmText), durationSec: secNow, effort: log.effort };
+    const amt = amountOf(now1), sumRate = rateOf(now1), d = DIST[act.dist];
+    const photoName = act.gps || act.gym && type !== "corda" ? "Foto do painel" : "Foto";
     const best = log.splits.length ? Math.min(...log.splits) : null;
-    const kcalTxt = fmtKcal(cardioKcal({ type, activity: act.label, km: kmNum, durationSec: secNow, effort: log.effort }, kg));
+    const kcalTxt = fmtKcal(cardioKcal(now1, kg));
     return shell(
         <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "8px 20px calc(env(safe-area-inset-bottom) + 20px)", display: "flex", flexDirection: "column", gap: 18 }}>
-            <span style={{ fontFamily: F.display, fontSize: 34, fontWeight: 900, fontStretch: "75%", lineHeight: 1 }}>{act.label.toUpperCase()}</span>
+            <span style={{ fontFamily: F.display, fontSize: 34, fontWeight: 900, fontStretch: "75%", lineHeight: 1 }}>{actName.toUpperCase()}</span>
+            {type === "outro" && (
+                <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    <span style={COL_LABEL}>QUAL ATIVIDADE</span>
+                    <input value={log.name || ""} maxLength={24} placeholder="ex: Patins" onChange={(e) => { const v = e.target.value; setLog((l) => ({ ...l, name: v })); }}
+                        style={{ height: 52, borderRadius: 12, border: "none", background: C.panel, color: C.text, fontFamily: F.body, fontSize: 17, fontWeight: 700, padding: "0 14px", outline: "none", boxSizing: "border-box", width: "100%" }} />
+                </label>
+            )}
             {log.route.length > 0 && <div style={{ padding: 12, borderRadius: 16, background: C.panel }}><RouteSvg route={log.route} /></div>}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8 }}>
-                {big(kmNum ? String(kmNum.toFixed(2)).replace(".", ",") : "—", "KM", 40, true)}
+                {d && big(amt ? amt.v : "—", act.dist === "km" ? "KM" : d.label, 40, true)}
                 {big(fmtClock(secNow), "TEMPO", 40, true)}
-                {big(sumRate, act.unit === "speed" ? "KM/H" : "RITMO /KM", 40, true)}
+                {d && big(sumRate.v, act.unit === "speed" ? "KM/H" : act.unit === "floors" ? "POR MINUTO" : "RITMO " + sumRate.u.toUpperCase(), 40, true)}
             </div>
             {kcalTxt && <span style={{ marginTop: -6, fontSize: 13, color: C.text3 }}><span style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{kcalTxt}</span>{" gastas, estimativa"}</span>}
-            {/* sem GPS (ou GPS que não pegou): o aluno ajusta tempo e coloca os km do painel */}
+            {/* sem GPS (ou GPS que não pegou): o aluno ajusta tempo e coloca o que o painel mostra */}
             {(!act.gps || !log.route.length) && (
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                    <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                        <span style={COL_LABEL}>KM DO PAINEL</span>
-                        <input inputMode="decimal" placeholder="ex: 5,2" value={log.kmText} onChange={(e) => setLog((l) => ({ ...l, kmText: e.target.value.replace(/[^0-9.,]/g, "").slice(0, 6) }))}
+                <div style={{ display: "grid", gridTemplateColumns: d ? "1fr 1fr" : "1fr", gap: 8 }}>
+                    {d && <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                        <span style={COL_LABEL}>{d.label}</span>
+                        <input inputMode={act.dist === "km" ? "decimal" : "numeric"} placeholder={d.ph} value={log.kmText} onChange={(e) => { const v = act.dist === "km" ? e.target.value.replace(/[^0-9.,]/g, "").slice(0, 6) : e.target.value.replace(/\D/g, "").slice(0, act.dist === "m" ? 5 : 4); setLog((l) => ({ ...l, kmText: v })); }}
                             style={{ height: 52, borderRadius: 12, border: "none", background: C.panel, color: C.text, fontFamily: F.display, fontSize: 22, fontWeight: 800, padding: "0 14px", outline: "none", boxSizing: "border-box", width: "100%" }} />
-                    </label>
+                    </label>}
                     <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                         <span style={COL_LABEL}>MINUTOS</span>
                         <input inputMode="numeric" value={String(log.min)} onChange={(e) => { const v = parseInt(e.target.value.replace(/\D/g, "").slice(0, 3)) || 0; setLog((l) => ({ ...l, min: v, minEdited: true })); }}
@@ -245,7 +261,7 @@ function CardioLive({ initialType, planned, onClose, onSave, onHistory, kg }) {
                 <div style={{ display: "flex", alignItems: "center", gap: 12, padding: 10, borderRadius: 16, background: C.panel }}>
                     <img src={log.photo} alt="Foto do painel" style={{ width: 64, height: 64, flex: "none", borderRadius: 10, objectFit: "cover" }} />
                     <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                        <span style={{ fontSize: 15, fontWeight: 700 }}>Foto do painel</span>
+                        <span style={{ fontSize: 15, fontWeight: 700 }}>{photoName}</span>
                         <span style={{ fontSize: 13, color: C.text3 }}>Vai junto com a atividade</span>
                     </span>
                     <button type="button" onClick={() => setLog((l) => ({ ...l, photo: null }))} style={{ minHeight: 44, padding: "0 12px", border: "none", background: "none", color: C.text3, fontFamily: F.body, fontSize: 13, cursor: "pointer" }}>Tirar</button>
@@ -253,7 +269,7 @@ function CardioLive({ initialType, planned, onClose, onSave, onHistory, kg }) {
             ) : (
                 <label style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 56, padding: "0 14px", borderRadius: 16, boxShadow: "inset 0 0 0 1px " + C.line, cursor: "pointer" }}>
                     <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                        <span style={{ fontSize: 15, fontWeight: 700 }}>{photoBusy ? "Carregando foto…" : "Foto do painel"}</span>
+                        <span style={{ fontSize: 15, fontWeight: 700 }}>{photoBusy ? "Carregando foto…" : photoName}</span>
                         <span style={{ fontSize: 13, color: C.text3 }}>Opcional, comprova o treino e entra no card</span>
                     </span>
                     <span aria-hidden="true" style={{ fontSize: 22, color: C.text3 }}>+</span>
